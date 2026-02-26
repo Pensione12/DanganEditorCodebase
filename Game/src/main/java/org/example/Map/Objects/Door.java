@@ -6,6 +6,10 @@ import org.example.Map.Interactable;
 
 public class Door extends GameMapObject implements Interactable, Colideable {
 
+    private String targetmapID;
+    private int targetXPpos;
+    private int targetYpos;
+
     public Door(int width, int height, int x, int y, String imgFileName) {
         super(width, height, x, y, imgFileName);
     }

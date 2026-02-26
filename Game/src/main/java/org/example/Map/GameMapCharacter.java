@@ -16,4 +16,9 @@ public abstract class GameMapCharacter {
         this.y = y;
         this.sprites = sprites;
     }
+
+    public void setPosition(int xpos, int ypos) {
+        this.x = xpos;
+        this.y = ypos;
+    }
 }

@@ -3,6 +3,7 @@ package org.example.Map.Characters;
 import org.example.Map.Colideable;
 import org.example.Map.GameMapCharacter;
 import org.example.Map.Interactable;
+import org.example.Map.Interaction;
 
 public class NPC extends GameMapCharacter implements Interactable, Colideable {
 
@@ -16,7 +17,7 @@ public class NPC extends GameMapCharacter implements Interactable, Colideable {
     }
 
     @Override
-    public void interact() {
+    public void interact(Interaction interaction) {
         System.out.println("Starting dialogue...");
     }
 

@@ -5,7 +5,7 @@ public abstract class GameMapCharacter {
     private final int width;
     private final int height;
 
-    private int x, y;
+    protected int x, y;
 
     private String[] sprites;
 

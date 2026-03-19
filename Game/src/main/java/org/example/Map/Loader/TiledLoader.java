@@ -2,8 +2,10 @@ package org.example.Map.Loader;
 
 import com.google.gson.*;
 
+import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.FileReader;
+
 
 public class TiledLoader {
 
@@ -16,39 +18,55 @@ public class TiledLoader {
             mpData.height = json.get("height").getAsInt();
 
             JsonArray layers = json.getAsJsonArray("layers");
+            JsonArray tileSets = json.getAsJsonArray("tilesets");
 
-            for(JsonElement layerElement : layers) {
+            File tmjFile = new File(path);
+
+            for (JsonElement tsElement : tileSets) {
+                JsonObject tsObj = tsElement.getAsJsonObject();
+                System.out.println("Tileset JSON: " + tsObj);
+
+                int firstgid = tsObj.get("firstgid").getAsInt();
+
+                String tsxSource = tsObj.get("source").getAsString();
+
+                File tsxFile = new File(tmjFile.getParentFile(), tsxSource);
+
+                TiledTileSetInfo info = TileSetLoader.load(tsxFile.getAbsolutePath(), firstgid);
+                mpData.tileSets.add(new TiledTileSet(info));
+            }
+
+            for (JsonElement layerElement : layers) {
                 JsonObject layer = layerElement.getAsJsonObject();
                 String layerType = layer.get("type").getAsString();
 
 
-                if(layerType.equals("tilelayer")) {
+                if (layerType.equals("tilelayer")) {
                     int width = layer.get("width").getAsInt();
                     int height = layer.get("height").getAsInt();
 
                     JsonArray data = layer.getAsJsonArray("data");
                     int[][] tiles = new int[height][width];
 
-                    for(int idx = 0; idx < data.size(); idx++) {
+                    for (int idx = 0; idx < data.size(); idx++) {
                         int tileID = data.get(idx).getAsInt();
                         int x = idx % width;
                         int y = idx / width;
 
                         tiles[y][x] = tileID;
                     }
-                    mpData.tiles = tiles;
+                    mpData.layers.add(tiles);
                 }
 
-                if(layerType.equals("objectgroup"))
-                {
+                if (layerType.equals("objectgroup")) {
                     JsonArray objects = layer.getAsJsonArray("objects");
 
-                    for(JsonElement objElement : objects) {
+                    for (JsonElement objElement : objects) {
                         JsonObject obj = objElement.getAsJsonObject();
 
                         TiledObjectData data = new TiledObjectData();
 
-                        if(obj.has("class")){
+                        if (obj.has("class")) {
                             data.type = obj.get("class").getAsString();
                         } else if (obj.has("type")) {
                             data.type = obj.get("type").getAsString();
@@ -59,20 +77,19 @@ public class TiledLoader {
                         data.width = obj.get("width").getAsDouble();
                         data.height = obj.get("height").getAsDouble();
 
-                        if(obj.has("properties")) {
+                        if (obj.has("properties")) {
                             JsonArray props = obj.getAsJsonArray("properties");
 
-                            for(JsonElement propElement : props) {
+                            for (JsonElement propElement : props) {
                                 JsonObject prop = propElement.getAsJsonObject();
                                 String name = prop.get("name").getAsString();
                                 JsonElement valueElement = prop.get("value");
 
                                 Object value;
 
-                                if(valueElement.isJsonPrimitive()) {
+                                if (valueElement.isJsonPrimitive()) {
                                     JsonPrimitive prim = valueElement.getAsJsonPrimitive();
-
-                                    if(prim.isNumber()) {
+                                    if (prim.isNumber()) {
                                         value = prim.getAsInt();
                                     } else if (prim.isBoolean()) {
                                         value = prim.getAsBoolean();
@@ -82,7 +99,6 @@ public class TiledLoader {
                                 } else {
                                     value = null;
                                 }
-
                                 data.properties.put(name, value);
                             }
                         }

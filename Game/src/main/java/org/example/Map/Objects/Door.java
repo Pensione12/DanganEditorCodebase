@@ -37,6 +37,9 @@ public class Door extends GameMapObject implements Interactable, Colideable {
 
     @Override
     public void interact(Interaction interaction) {
+        if(interaction == null) {
+            return;
+        }
         interaction.world().changeMap(targetmapID, targetXpos, targetYpos);
         System.out.println("im interacting...sending on diff level...");
     }

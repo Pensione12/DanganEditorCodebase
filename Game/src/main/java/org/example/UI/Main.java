@@ -1,4 +1,4 @@
-package org.example;
+package org.example.UI;
 
 import javafx.application.Application;
 import javafx.scene.Scene;
@@ -8,8 +8,6 @@ import org.example.Map.Characters.Player;
 import org.example.Map.GameMap;
 import org.example.Map.Interaction;
 import org.example.Map.Loader.MapLoader;
-import org.example.Map.Loader.TiledLoader;
-import org.example.Map.Loader.TiledMapData;
 import org.example.Map.Objects.Door;
 import org.example.Map.Objects.GameMapObject;
 import org.example.World.GameWorld;
@@ -23,7 +21,17 @@ public class Main extends Application {
         primaryStage.setScene(scene);
         primaryStage.show();
 
-        GameMap map = MapLoader.loadMap("C:\\Users\\valor\\Documents\\Tiled\\Jsons\\MyDorm1.tmj");
+        Player player = new Player(1,1,185,192, new String[] {"hi.txt"});
+        GameWorld game = new GameWorld(player);
+
+
+        GameMap map = MapLoader.loadMap("C:\\Users\\valor\\Documents\\Study\\Semestralka\\stadnvla\\Game\\src\\main\\resources\\GameAssets\\MyDorm0.tmj");
+        GameMap hallway = MapLoader.loadMap("C:\\Users\\valor\\Documents\\Tiled\\hallway.tmj");
+
+        game.addMap(map);
+        game.addMap(hallway);
+
+        game.setCurrentMap(map);
 
         System.out.println("=== MAP INFO ===");
         System.out.println("ID: " + map.getId());
@@ -44,14 +52,14 @@ public class Main extends Application {
             System.out.println("-------------------");
         }
 
-        Player player = new Player(1,1,150,150, new String[] {"hi.txt"});
-        GameWorld game = new GameWorld(player);
-
-        game.setCurrentMap(map);
-
         Interaction interaction = new Interaction(player, game);
 
-        interaction.doInteraction(game.getCurrentMap().getInteractable(player.getX(), player.getY()));
+//        Interactable obj = interaction.world().getInteractableAt(player.getX(), player.getY());
+//        if(obj != null) {
+//            obj.interact(interaction);
+//        }
+
+        System.out.println("Cur level " + game.getCurrentMap());
     }
     public static void main(String[] args) {
         launch(args);

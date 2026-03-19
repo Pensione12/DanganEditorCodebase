@@ -5,12 +5,16 @@ import org.example.Map.Objects.Door;
 import org.example.Map.Objects.GameMapObject;
 import org.example.Map.Objects.Wall;
 
+import java.io.FileReader;
+
 public class MapLoader {
 
     public static GameMap loadMap(String path) {
         TiledMapData tiledData = TiledLoader.load(path);
 
-        GameMap map = new GameMap(path, tiledData.width, tiledData.height);
+        GameMap map = new GameMap(getMapID(path), tiledData.width, tiledData.height);
+
+        map.setLayers(tiledData.layers);
 
         for(TiledObjectData objData : tiledData.objects) {
             GameMapObject obj = null;
@@ -35,5 +39,10 @@ public class MapLoader {
         }
 
         return map;
+    }
+
+    private static String getMapID(String path) {
+        String filename = new java.io.File(path).getName();
+        return filename.replace(".tmj", "");
     }
 }

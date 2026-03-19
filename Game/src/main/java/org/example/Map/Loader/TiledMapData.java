@@ -7,7 +7,7 @@ public class TiledMapData {
     public int width;
     public int height;
 
-    public int[][] tiles;
-
+    public List<int[][]> layers = new ArrayList<>();
+    public List<TiledTileSet> tileSets = new ArrayList<>();
     public List<TiledObjectData> objects = new ArrayList<>();
 }

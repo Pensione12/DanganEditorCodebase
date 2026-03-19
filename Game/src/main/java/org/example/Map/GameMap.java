@@ -14,6 +14,7 @@ public class GameMap {
     private final int height;
 
     private List<GameMapObject> objs = new ArrayList<>();
+    private List<int[][]> layers = new ArrayList<>();
 
     public GameMap(String id, int width, int height) {
         this.width = width;
@@ -35,6 +36,14 @@ public class GameMap {
 
     public List<GameMapObject> getObjects() {
         return this.objs;
+    }
+
+    public void setLayers(List<int[][]> layers) {
+        this.layers = layers;
+    }
+
+    public List<int[][]> getLayers() {
+        return layers;
     }
 
     public boolean canMoveTo(int x, int y) {
@@ -60,20 +69,32 @@ public class GameMap {
     public Interactable getInteractable(int playerX, int playerY) {
         //add later, will ig return closest interactable
         // should return Interactable type obj
+        Interactable closest = null;
+        double minDist = Double.MAX_VALUE;
 
         for(GameMapObject obj : objs) {
-            if(obj instanceof Interactable) {
-                if(!((Interactable) obj).canBeInteracted()) {
-                    continue;
-                }
 
-                double dx = obj.getX();
-                double dy = obj.getY();
+            int posx = obj.getX();
+            int posy = obj.getY();
+
+            if (Math.abs(playerX - posx) > 1 || Math.abs(playerY - posy) > 1) {
+                continue;
+            }
+
+            if(obj instanceof Interactable interactable && interactable.canBeInteracted()) {
+
+                double dx = obj.getX() - playerX;
+                double dy = obj.getY() - playerY;
 
                 double distance = Math.sqrt(dx*dx + dy*dy);
+
+                if(distance < minDist) {
+                    minDist = distance;
+                    closest = interactable;
+                }
             }
         }
-        return null;
+        return closest;
     }
 
    public void moveEntity(GameMapCharacter entity, int x, int y) {

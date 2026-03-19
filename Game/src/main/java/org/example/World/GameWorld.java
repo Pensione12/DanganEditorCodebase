@@ -29,8 +29,8 @@ public class GameWorld {
         return this.player;
     }
 
-    public GameMap getCurrentMap() {
-        return this.currentMap;
+    public String getCurrentMap() {
+        return currentMap.getId();
     }
 
     public void setCurrentMap(GameMap map) {
@@ -42,13 +42,14 @@ public class GameWorld {
 
     public void changeMap(String mapId, int x, int y) {
         currentMap = maps.get(mapId);
+        if(!maps.containsKey(mapId)) {
+            System.out.println("ERROR: map not found" + mapId);
+        }
         player.setPosition(x, y);
         System.out.println("changed map to..." + mapId);
     }
 
     public Interactable getInteractableAt(int x, int y) {
-        //some logic behind chooseing interactable
-        currentMap.getInteractable(x,y);
-        return null;
+        return currentMap.getInteractable(x,y);
     }
 }

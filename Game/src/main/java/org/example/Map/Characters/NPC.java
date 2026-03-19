@@ -1,7 +1,6 @@
 package org.example.Map.Characters;
 
 import org.example.Map.Colideable;
-import org.example.Map.GameMapCharacter;
 import org.example.Map.Interactable;
 import org.example.Map.Interaction;
 

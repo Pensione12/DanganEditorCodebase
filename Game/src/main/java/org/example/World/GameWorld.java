@@ -33,11 +33,6 @@ public class GameWorld {
         return this.currentMap;
     }
 
-    public Interactable getInteractableAt(int x, int y) {
-        //some logic behind chooseing interactable
-        return null;
-    }
-
     public void setCurrentMap(GameMap map) {
         if(!(maps.containsKey(map.getId()))) {
             this.addMap(map);
@@ -49,5 +44,11 @@ public class GameWorld {
         currentMap = maps.get(mapId);
         player.setPosition(x, y);
         System.out.println("changed map to..." + mapId);
+    }
+
+    public Interactable getInteractableAt(int x, int y) {
+        //some logic behind chooseing interactable
+        currentMap.getInteractable(x,y);
+        return null;
     }
 }

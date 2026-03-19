@@ -1,9 +1,7 @@
 package org.example.Map.Characters;
 
+import org.example.Map.*;
 import org.example.Map.Colideable;
-import org.example.Map.GameMapCharacter;
-import org.example.Map.Interactable;
-import org.example.Map.Interaction;
 
 public class Player extends GameMapCharacter implements Colideable {
 
@@ -23,5 +21,6 @@ public class Player extends GameMapCharacter implements Colideable {
     public boolean blocksMovement() {
         return true;
     }
+
 }
 

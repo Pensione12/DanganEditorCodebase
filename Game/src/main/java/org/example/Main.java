@@ -7,7 +7,11 @@ import javafx.stage.Stage;
 import org.example.Map.Characters.Player;
 import org.example.Map.GameMap;
 import org.example.Map.Interaction;
+import org.example.Map.Loader.MapLoader;
+import org.example.Map.Loader.TiledLoader;
+import org.example.Map.Loader.TiledMapData;
 import org.example.Map.Objects.Door;
+import org.example.Map.Objects.GameMapObject;
 import org.example.World.GameWorld;
 
 public class Main extends Application {
@@ -19,30 +23,36 @@ public class Main extends Application {
         primaryStage.setScene(scene);
         primaryStage.show();
 
-        Player player = new Player(1,1, 1,1,
-                new String[]{"smth"});
-        GameWorld world = new GameWorld(player);
-        GameMap map1 = new GameMap(100, "classroom", 100);
-        GameMap map2 = new GameMap(100, "Halway", 100);
+        GameMap map = MapLoader.loadMap("C:\\Users\\valor\\Documents\\Tiled\\Jsons\\MyDorm1.tmj");
 
-        world.setCurrentMap(map1);
-        world.addMap(map2);
+        System.out.println("=== MAP INFO ===");
+        System.out.println("ID: " + map.getId());
+        System.out.println("Size: " + map.getWidth() + " x " + map.getHeight());
 
-        System.out.println("Current map rn " + world.getCurrentMap().getId());
+        System.out.println("\n=== OBJECTS ===");
 
-        Interaction interaction = new Interaction(player, world);
+        for (GameMapObject obj : map.getObjects()) {
 
-        Door door = new Door(10,10,1,1, "filename",
-                "Halway", 2, 2);
+            System.out.println("Object: " + obj.getClass().getSimpleName());
+            System.out.println("Position: " + obj.getX() + ", " + obj.getY());
 
-        world.getCurrentMap().addObject(door);
-        interaction.doInteraction();
+            if (obj instanceof Door door) {
+                System.out.println(" -> Target map: " + door.getTargetmapID());
+                System.out.println(" -> Target pos: " + door.getTargetXpos() + ", " + door.getTargetYpos());
+            }
 
-        System.out.println("Current map rn " + world.getCurrentMap().getId());
+            System.out.println("-------------------");
+        }
 
+        Player player = new Player(1,1,150,150, new String[] {"hi.txt"});
+        GameWorld game = new GameWorld(player);
 
+        game.setCurrentMap(map);
+
+        Interaction interaction = new Interaction(player, game);
+
+        interaction.doInteraction(game.getCurrentMap().getInteractable(player.getX(), player.getY()));
     }
-
     public static void main(String[] args) {
         launch(args);
     }

@@ -1,5 +1,9 @@
 package org.example.Map;
 
+import org.example.Map.Characters.GameMapCharacter;
+import org.example.Map.Objects.Door;
+import org.example.Map.Objects.GameMapObject;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -11,7 +15,7 @@ public class GameMap {
 
     private List<GameMapObject> objs = new ArrayList<>();
 
-    public GameMap(int width, String id, int height) {
+    public GameMap(String id, int width, int height) {
         this.width = width;
         this.id = id;
         this.height = height;
@@ -21,11 +25,12 @@ public class GameMap {
         return this.id;
     }
 
-    public boolean addObject(GameMapObject object) {
-        //dont forget to add check for posibility it cannot be added
-        //still will return true fo now
-        objs.add(object);
-        return true;
+    public int getWidth() {
+        return width;
+    }
+
+    public int getHeight() {
+        return height;
     }
 
     public List<GameMapObject> getObjects() {
@@ -33,19 +38,50 @@ public class GameMap {
     }
 
     public boolean canMoveTo(int x, int y) {
-        if(x<0 || y<0 || x >= width || y >= height) {
+        if (x < 0 || y < 0 || x >= width || y >= height) {
             return false;
         }
 
         //later add check for player and colideable
         //but check only closest to him tiles
-
         return true;
     }
 
-    public void getInteractable() {
+    public boolean addObject(GameMapObject object) {
+        for(GameMapObject obj : objs) {
+            if(obj.getX() == object.getX() && obj.getY() == object.getY()) {
+                return false;
+            }
+        }
+        objs.add(object);
+        return true;
+    }
+
+    public Interactable getInteractable(int playerX, int playerY) {
         //add later, will ig return closest interactable
         // should return Interactable type obj
-        System.out.println("Got iteractable...");
+
+        for(GameMapObject obj : objs) {
+            if(obj instanceof Interactable) {
+                if(!((Interactable) obj).canBeInteracted()) {
+                    continue;
+                }
+
+                double dx = obj.getX();
+                double dy = obj.getY();
+
+                double distance = Math.sqrt(dx*dx + dy*dy);
+            }
+        }
+        return null;
     }
+
+   public void moveEntity(GameMapCharacter entity, int x, int y) {
+       entity.setPosition(x, y);
+   }
+
+   public void moveObject(GameMapObject object, int x, int y) {
+        object.setPosition(x,y);
+   }
+
 }

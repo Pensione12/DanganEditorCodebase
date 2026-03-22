@@ -33,4 +33,16 @@ public class TiledTileSet {
         return new WritableImage(image.getPixelReader(), x, y, tileWidth, tileHeight);
     }
 
+
+    public int getTileWidth() {
+        return tileWidth;
+    }
+
+    public int getTileHeight() {
+        return tileHeight;
+    }
+
+    public int getFirstGID() {
+        return firstGID;
+    }
 }

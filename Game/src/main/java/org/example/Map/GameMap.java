@@ -98,11 +98,10 @@ public class GameMap {
     }
 
    public void moveEntity(GameMapCharacter entity, int x, int y) {
-       entity.setPosition(x, y);
+        entity.setPosition(x, y);
    }
 
    public void moveObject(GameMapObject object, int x, int y) {
         object.setPosition(x,y);
    }
-
 }

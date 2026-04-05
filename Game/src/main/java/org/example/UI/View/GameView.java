@@ -1,0 +1,89 @@
+package org.example.UI.View;
+
+import com.sun.webkit.graphics.WCGraphicsContext;
+import javafx.animation.AnimationTimer;
+import javafx.application.Application;
+import javafx.scene.Scene;
+import javafx.scene.canvas.Canvas;
+import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.image.WritableImage;
+import javafx.scene.layout.Pane;
+import javafx.stage.Stage;
+import org.example.UI.Controllers.GameKeyboardController;
+import org.example.UI.Controllers.GameOnReleasedContoller;
+import org.example.UI.DynamicRenderer;
+import org.example.World.GameWorld;
+
+public class GameView {
+    private static final double WINDOW_WIDTH = 800;
+    private static final double WINDOW_HEIGHT = 600;
+    private static final double SCALE = 2.0;
+    private long prevTick;
+
+    private final GameWorld world;
+    private final Scene scene;
+    private final GraphicsContext gc;
+    private final Canvas canvas;
+    private final WritableImage background;
+    private final AnimationTimer timer;
+
+    public GameView(GameWorld world, WritableImage background) {
+        this.world = world;
+        this.background = background;
+
+        canvas = new Canvas(WINDOW_WIDTH, WINDOW_HEIGHT);
+        gc = canvas.getGraphicsContext2D();
+
+        Pane pane = new Pane(canvas);
+        scene = new Scene(pane, WINDOW_WIDTH, WINDOW_HEIGHT);
+
+        scene.setOnKeyPressed(new GameKeyboardController(world));
+        scene.setOnKeyReleased(new GameOnReleasedContoller(world));
+
+        timer = new AnimationTimer() {
+            @Override
+            public void handle(long now) {
+                if (now - prevTick > 15_000_000) {
+                    prevTick = now;
+                    world.getPlayer().animupdate();
+                    render();
+                }
+            }
+        };
+    }
+
+    public void show(Stage stage) {
+        stage.setScene(scene);
+        stage.show();
+        timer.start();
+
+        canvas.requestFocus();
+    }
+
+    public void render() {
+        gc.clearRect(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT);
+
+        gc.save();
+        gc.setImageSmoothing(false);
+        gc.scale(SCALE, SCALE);
+
+        double offsetX = (WINDOW_WIDTH / SCALE - background.getWidth()) / 2.0;
+        double offsetY = (WINDOW_HEIGHT / SCALE - background.getHeight()) / 2.0;
+
+        gc.translate(offsetX, offsetY);
+
+        gc.drawImage(background, 0, 0);
+        DynamicRenderer.render(gc, world);
+
+        gc.restore();
+    }
+
+    public Scene getScene() {
+        return scene;
+    }
+
+    public Canvas getCanvas() {
+        return canvas;
+    }
+
+}

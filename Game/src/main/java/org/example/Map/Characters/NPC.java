@@ -4,10 +4,12 @@ import org.example.Map.Colideable;
 import org.example.Map.Interactable;
 import org.example.Map.Interaction;
 
+import java.util.Map;
+
 public class NPC extends GameMapCharacter implements Interactable, Colideable {
 
-    public NPC(int width, int height, int x, int y, String[] sprites_path) {
-        super(width, height, x, y, sprites_path);
+    public NPC(int width, int height, int x, int y, Map<SpriteStates, String> sprites) {
+        super(width, height, x, y, sprites);
     }
 
     @Override

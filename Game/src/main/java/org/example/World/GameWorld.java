@@ -29,8 +29,12 @@ public class GameWorld {
         return this.player;
     }
 
-    public String getCurrentMap() {
+    public String getCurrentMapID() {
         return currentMap.getId();
+    }
+
+    public GameMap getCurrentMap() {
+        return currentMap;
     }
 
     public void setCurrentMap(GameMap map) {

@@ -1,0 +1,21 @@
+package org.example.UI.Controllers;
+
+import javafx.event.EventHandler;
+import javafx.scene.input.KeyEvent;
+import org.example.World.GameWorld;
+
+public class GameOnReleasedContoller implements EventHandler<KeyEvent> {
+
+    private final GameWorld world;
+
+    public GameOnReleasedContoller(GameWorld world) {
+        this.world = world;
+    }
+
+    @Override
+    public void handle(KeyEvent event) {
+        if (world.getPlayer() != null) {
+            world.getPlayer().isStill = true;
+        }
+    }
+}

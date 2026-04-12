@@ -6,43 +6,29 @@ import org.example.Map.Objects.GameMapObject;
 import org.example.Map.Objects.Wall;
 
 import java.io.FileReader;
-
+/**
+ * Converts loaded data from {@link TiledLoader}
+ * Transforms Tiled objects into game-specific objects such as {@link Wall} and {@link Door}
+ * Creates {@link GameMap}.
+ */
 public class MapLoader {
-
+     /**
+     * Loads a map from path and converts it into a {@link GameMap}.
+     *
+     * @param path path to the TMJ map file
+     * @return fully initialized {@link GameMap} with layers and objects
+     */
     public static GameMap loadMap(String path) {
-        TiledMapData tiledData = TiledLoader.load(path);
-
-        GameMap map = new GameMap(getMapID(path), tiledData.width, tiledData.height);
-
-        map.setLayers(tiledData.layers);
-
-        for(TiledObjectData objData : tiledData.objects) {
-            GameMapObject obj = null;
-            System.out.println("Got obj type" + objData.type.toUpperCase());
-            switch (objData.type.toUpperCase()) {
-                case "DOOR":
-                    String targetMapID = objData.properties.get("targetMapID").toString();
-                    int targetX = (int) objData.properties.get("targetX");
-                    int targetY = (int) objData.properties.get("targetY");
-
-                    obj = new Door(objData.width, objData.height, objData.x, objData.y, targetMapID, targetX, targetY);
-                    break;
-
-                case "WALL":
-                    obj = new Wall(objData.width, objData.height, objData.x, objData.y);
-                    break;
-            }
-
-            if(obj != null) {
-                map.addObject(obj);
-            }
-        }
-
-        return map;
+        return null;
     }
 
+    /**
+     * Gets MapId for eazier refering
+     *
+     * @param path path to map
+     * @return MapId typeof String
+     */
     private static String getMapID(String path) {
-        String filename = new java.io.File(path).getName();
-        return filename.replace(".tmj", "");
+        return null;
     }
 }

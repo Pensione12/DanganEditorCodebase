@@ -7,19 +7,31 @@ import org.example.Map.Objects.GameMapObject;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Represents a single map in the game.
+ * Stores layers, objects such as walls, doors, and items
+ * Also provides collision and interaction logic
+ */
 public class GameMap {
 
+    /** Unique id for each map */
     private final String id;
+
     private final int width;
     private final int height;
 
     private List<GameMapObject> objs = new ArrayList<>();
     private List<int[][]> layers = new ArrayList<>();
 
+    /**
+     * Constuctor template for abstract class GameMap
+     *
+     * @param id unique map id
+     * @param width map width
+     * @param height map height
+     *
+     */
     public GameMap(String id, int width, int height) {
-        this.width = width;
-        this.id = id;
-        this.height = height;
     }
 
     public String getId() {
@@ -46,62 +58,56 @@ public class GameMap {
         return layers;
     }
 
-    public boolean canMoveTo(int x, int y) {
-        if (x < 0 || y < 0 || x >= width || y >= height) {
-            return false;
-        }
-
-        //later add check for player and colideable
-        //but check only closest to him tiles
-        return true;
+    /**
+     * Checks whether move into x,y is allowed
+     * Verifies map boundaries then for objects {@link Colideable}
+     *
+     *
+     * @param x target X
+     * @param y target Y
+     * @return true if move is allowed
+     */
+    public boolean canMoveTo(double x, double y) {
+        return null;
     }
 
+    /**
+     * Adds a new object to the map
+     * Objects with the same position will not be added for a second time
+     *
+     * @param object object for adding
+     * @return true if the object was added successfully, false otherwise
+     */
     public boolean addObject(GameMapObject object) {
-        for(GameMapObject obj : objs) {
-            if(obj.getX() == object.getX() && obj.getY() == object.getY()) {
-                return false;
-            }
-        }
-        objs.add(object);
-        return true;
+        return false;
     }
 
-    public Interactable getInteractable(int playerX, int playerY) {
-        //add later, will ig return closest interactable
-        // should return Interactable type obj
-        Interactable closest = null;
-        double minDist = Double.MAX_VALUE;
-
-        for(GameMapObject obj : objs) {
-
-            int posx = obj.getX();
-            int posy = obj.getY();
-
-            if (Math.abs(playerX - posx) > 1 || Math.abs(playerY - posy) > 1) {
-                continue;
-            }
-
-            if(obj instanceof Interactable interactable && interactable.canBeInteracted()) {
-
-                double dx = obj.getX() - playerX;
-                double dy = obj.getY() - playerY;
-
-                double distance = Math.sqrt(dx*dx + dy*dy);
-
-                if(distance < minDist) {
-                    minDist = distance;
-                    closest = interactable;
-                }
-            }
-        }
-        return closest;
+    /**
+     * Finds the closest interactable object near the player
+     *
+     * @param playerX player position on X
+     * @param playerY player position on Y
+     * @return nearest interactable object in interaction range, if not found = null
+     */
+    public Interactable getInteractable(double playerX, double playerY) {
+        return null;
     }
 
-   public void moveEntity(GameMapCharacter entity, int x, int y) {
-        entity.setPosition(x, y);
-   }
+    /**
+     * Moves a entity to the (x,y) position
+     * @param entity character to be moved
+     * @param x position on x to move
+     * @param y position on y to move
+     */
+    public void moveEntity(GameMapCharacter entity, int x, int y) {
+    }
 
-   public void moveObject(GameMapObject object, int x, int y) {
-        object.setPosition(x,y);
-   }
+    /**
+     * Moves a object to the (x,y) position
+     * @param object object to be moved
+     * @param x position on x to move
+     * @param y position on y to move
+     */
+    public void moveObject(GameMapObject object, int x, int y) {
+    }
 }

@@ -7,14 +7,24 @@ import org.example.Map.Interactable;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Represents the global game world state
+ * Stores the player, all loaded maps, and the currently active map
+ * It also make basic world operations such as changing maps and
+ * retrieving interactable objects near the player
+ */
 public class GameWorld {
 
     private final Map<String, GameMap> maps = new HashMap<>();
     protected GameMap currentMap;
     private Player player;
 
+    /**
+     * Constructor for GameWorld
+     *
+     * @param player player instance used in the world
+     */
     public GameWorld(Player player) {
-        this.player = player;
     }
 
     public void addMap(GameMap map) {
@@ -22,7 +32,6 @@ public class GameWorld {
     }
 
     public void setPlayer(Player plr) {
-        this.player = plr;
     }
 
     public Player getPlayer() {
@@ -34,26 +43,35 @@ public class GameWorld {
     }
 
     public GameMap getCurrentMap() {
-        return currentMap;
     }
 
+    /**
+     * Sets the active map
+     * If the map is not yet registered in the world its added automatically
+     *
+     * @param map map to become active
+     */
     public void setCurrentMap(GameMap map) {
-        if(!(maps.containsKey(map.getId()))) {
-            this.addMap(map);
-        }
-        this.currentMap = map;
     }
 
+    /**
+     * Sets active map and moves player to (x,y)
+     *
+     * @param mapId ID of the destination map
+     * @param x target player position on x
+     * @param y target player position on y
+     */
     public void changeMap(String mapId, int x, int y) {
-        currentMap = maps.get(mapId);
-        if(!maps.containsKey(mapId)) {
-            System.out.println("ERROR: map not found" + mapId);
-        }
-        player.setPosition(x, y);
-        System.out.println("changed map to..." + mapId);
     }
 
-    public Interactable getInteractableAt(int x, int y) {
+    /**
+     * Finds the closest interactable object near the player
+     *
+     * @param x player position on X
+     * @param y player position on Y
+     * @return nearest interactable object in interaction range, if not found = null
+     */
+    public Interactable getInteractableAt(double x, double y) {
         return currentMap.getInteractable(x,y);
     }
 }

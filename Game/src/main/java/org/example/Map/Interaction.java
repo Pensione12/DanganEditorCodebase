@@ -4,12 +4,22 @@ import org.example.Map.Characters.Player;
 import org.example.Map.Objects.Door;
 import org.example.World.GameWorld;
 
-//changed to record
-public record Interaction(Player player, GameWorld world) {
+/**
+ * Represents interaction context between the player and the world
+ * Acts as a bridge between the interacting player and map objects
+ */
+public record Interaction(Player player, GameWorld world){
 
-    //will be "bridge" between world and objects for interaction
-
+    /**
+     * Does interaction with the given object
+     *
+     * @param obj object to interact with
+     */
     public void doInteraction(Interactable obj) {
-        Interactable object = world.getInteractableAt(player.getX(), player.getY());
+        //example
+//        if(obj == null) {
+//            return;
+//        }
+//        obj.interact(this);
     }
 }

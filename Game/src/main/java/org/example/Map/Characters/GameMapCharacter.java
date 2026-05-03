@@ -1,55 +1,74 @@
 package org.example.Map.Characters;
 
 import javafx.scene.image.Image;
-import org.example.Map.Colideable;
 import org.example.States.SpriteStates;
 
 import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Base class for all characters on the map (player, NPC, etc.)
- * Handles position, size, and sprite states.
+ * Base class for characters
  */
-public abstract class GameMapCharacter implements Colideable {
+public abstract class GameMapCharacter {
 
-    protected int width;
-    protected int height;
+    private final int width;
+    private final int height;
 
-    protected double x;
-    protected double y;
+    public boolean isStill = true;
 
-    protected Map<SpriteStates, Image> sprites = new HashMap<>();
-    protected SpriteStates currentState = SpriteStates.STILL;
+    protected double x,y;
 
-    public GameMapCharacter(int width, int height, double x, double y, Map<SpriteStates, String> spritePaths) {
-        this.width = width;
-        this.height = height;
+    private Map<SpriteStates, Image> sprites;
+    private SpriteStates currentSprite = SpriteStates.STILL;
+
+    private int animcount = 0;
+    private boolean animflag = false;
+
+    /**
+     * Constuctor template for abstract class GameMap
+     *
+     * @param width character width
+     * @param height character height
+     * @param x characters position on x
+     * @param y characters position on y
+     * @param sprites dictionary containing path for sprite and its corresponding State
+     *
+     **/
+    public GameMapCharacter(int width, int height, double x, double y, Map<SpriteStates, String> sprites) {
         this.x = x;
         this.y = y;
-
-        loadSprites(spritePaths);
+        this.width = width;
+        this.height = height;
+        this.sprites = loadSprites(sprites);
     }
 
     /**
-     * Loads sprite images from given paths
+     * Loads and creates images for this.sprites from dictionary of paths and spriteStates
+     *
+     * @param paths dictionary of paths to images and its corresponding state
+     * @return loaded sprites, ready to be used
      */
-    private void loadSprites(Map<SpriteStates, String> spritePaths) {
-        for (Map.Entry<SpriteStates, String> entry : spritePaths.entrySet()) {
-            sprites.put(entry.getKey(), new Image(entry.getValue()));
+    private Map<SpriteStates, Image> loadSprites(Map<SpriteStates, String> paths) {
+        Map<SpriteStates, Image> load = new HashMap<>();
+
+        for(var val : paths.entrySet()) {
+            load.put(val.getKey(), new Image("file:"+val.getValue()));
         }
+
+        return load;
     }
 
-    public Image getCurrentSprite() {
-        return sprites.get(currentState);
+    public void setPosition(double xpos, double ypos) {
+        this.x = xpos;
+        this.y = ypos;
     }
 
-    public void setState(SpriteStates state) {
-        this.currentState = state;
+    public int getHeight() {
+        return height;
     }
 
-    public SpriteStates getState() {
-        return currentState;
+    public int getWidth() {
+        return width;
     }
 
     public double getX() {
@@ -60,21 +79,36 @@ public abstract class GameMapCharacter implements Colideable {
         return y;
     }
 
-    public int getWidth() {
-        return width;
+    public void setState(SpriteStates state) {
+        this.currentSprite = state;
     }
 
-    public int getHeight() {
-        return height;
+    public Image getCurrentSprite() {
+        return sprites.get(currentSprite);
     }
 
-    public void setPosition(double x, double y) {
-        this.x = x;
-        this.y = y;
-    }
+    /**
+     *  Updates currentsprite for walking or for standing still
+     *  Sets currentsprite depending of IsStill and animflag
+     *  if character is still, then SpriteStates.STILL is set
+     *  otherwise:
+     *  currentSprite = animFlag ? SpriteStates.WALK1 : SpriteStates.WALK2
+     *
+     *  animflag is updated once in 10 calls.
+     *
+     */
+    public void animupdate() {
+        if(isStill) {
+            setState(SpriteStates.STILL);
+            return;
+        }
 
-    @Override
-    public boolean blocksMovement() {
-        return true;
+        animcount++;
+
+        if(animcount >= 10) {
+            animcount = 0;
+            animflag = !animflag;
+        }
+        currentSprite = animflag ? SpriteStates.WALK1 : SpriteStates.WALK2;
     }
 }

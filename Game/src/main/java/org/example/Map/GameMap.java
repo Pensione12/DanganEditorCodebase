@@ -1,7 +1,6 @@
 package org.example.Map;
 
 import org.example.Map.Characters.GameMapCharacter;
-import org.example.Map.Objects.Door;
 import org.example.Map.Objects.GameMapObject;
 
 import java.util.ArrayList;
@@ -21,8 +20,8 @@ public class GameMap {
     private final int height;
 
     private List<GameMapObject> objs = new ArrayList<>();
-    private List<int[][]> layers = new ArrayList<>();
     private List<GameMapCharacter> characters = new ArrayList<>();
+    private List<int[][]> layers = new ArrayList<>();
 
     /**
      * Constuctor template for abstract class GameMap
@@ -97,21 +96,35 @@ public class GameMap {
             if (!(obj instanceof Colideable col) || !col.blocksMovement()) {
                 continue;
             }
-            double objLeft = obj.getX();
-            double objTop = obj.getY();
-            double objRight = objLeft + obj.getWidth();
-            double objBottom = objTop + obj.getHeight();
+            if (overlaps(playerLeft, playerTop, playerRight, playerBottom,
+                    obj.getX(), obj.getY(), obj.getWidth(), obj.getHeight())) {
+                return false;
+            }
+        }
 
-            boolean overlaps = (playerLeft < objRight) &&
-                    (playerRight > objLeft) && (playerTop < objBottom)
-                    && (playerBottom > objTop);
-
-            if (overlaps) {
+        for (GameMapCharacter character : characters) {
+            if (!(character instanceof Colideable col) || !col.blocksMovement()) {
+                continue;
+            }
+            if (overlaps(playerLeft, playerTop, playerRight, playerBottom,
+                    character.getX() * tileSize, character.getY() * tileSize,
+                    character.getWidth(), character.getHeight())) {
                 return false;
             }
         }
 
         return true;
+    }
+
+    private boolean overlaps(double left, double top, double right, double bottom,
+                             double objLeft, double objTop, double objWidth, double objHeight) {
+        double objRight = objLeft + objWidth;
+        double objBottom = objTop + objHeight;
+
+        return (left < objRight) &&
+                (right > objLeft) &&
+                (top < objBottom) &&
+                (bottom > objTop);
     }
 
     /**
@@ -139,31 +152,48 @@ public class GameMap {
      * @return nearest interactable object in interaction range, if not found = null
      */
     public Interactable getInteractable(double playerX, double playerY) {
-        //add later, will ig return closest interactable
-        // should return Interactable type obj
         Interactable closest = null;
         double minDist = Double.MAX_VALUE;
-        double maxDist = 1.0 * 16;
 
-        for(GameMapObject obj : objs) {
+        int tileSize = 16;
 
-            double posx = obj.getX();
-            double posy = obj.getY();
+        double playerCenterX = playerX * tileSize + tileSize / 2.0;
+        double playerCenterY = playerY * tileSize + tileSize / 2.0;
 
-            if(obj instanceof Interactable interactable && interactable.canBeInteracted()) {
+        double maxDist = 32;
 
-                double dx = obj.getX() - playerX * 16;
-                double dy = obj.getY() - playerY * 16;
+        for (GameMapObject obj : objs) {
+            if (obj instanceof Interactable interactable && interactable.canBeInteracted()) {
+                double objCenterX = obj.getX() + obj.getWidth() / 2.0;
+                double objCenterY = obj.getY() + obj.getHeight() / 2.0;
 
-                double distance = Math.sqrt(dx*dx + dy*dy);
+                double dx = objCenterX - playerCenterX;
+                double dy = objCenterY - playerCenterY;
+                double distance = Math.sqrt(dx * dx + dy * dy);
 
-                if(distance < minDist && distance < maxDist) {
+                if (distance < minDist && distance < maxDist) {
                     minDist = distance;
                     closest = interactable;
                 }
             }
         }
-        System.out.println(closest);
+
+        for (GameMapCharacter character : characters) {
+            if (character instanceof Interactable interactable && interactable.canBeInteracted()) {
+                double charCenterX = character.getX() * tileSize + character.getWidth() / 2.0;
+                double charCenterY = character.getY() * tileSize + character.getHeight() / 2.0;
+
+                double dx = charCenterX - playerCenterX;
+                double dy = charCenterY - playerCenterY;
+                double distance = Math.sqrt(dx * dx + dy * dy);
+
+                if (distance < minDist && distance < maxDist) {
+                    minDist = distance;
+                    closest = interactable;
+                }
+            }
+        }
+
         return closest;
     }
 
@@ -187,4 +217,3 @@ public class GameMap {
         object.setPosition(x,y);
     }
 }
-

@@ -11,8 +11,6 @@ import org.example.Map.Objects.GameMapObject;
 import org.example.Map.Objects.Wall;
 import org.example.States.SpriteStates;
 
-
-import java.io.FileReader;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -39,47 +37,64 @@ public class MapLoader {
 
         for(TiledObjectData objData : tiledData.objects) {
             GameMapObject obj = null;
-            System.out.println("Got obj type" + objData.type.toUpperCase());
+            System.out.println("Got obj type " + objData.type.toUpperCase());
             switch (objData.type.toUpperCase()) {
                 case "DOOR":
                     String targetMapID = objData.properties.get("targetMapID").toString();
-                    int targetX = (int) objData.properties.get("targetX");
-                    int targetY = (int) objData.properties.get("targetY");
+                    int targetX = ((Number) objData.properties.get("targetX")).intValue();
+                    int targetY = ((Number) objData.properties.get("targetY")).intValue();
 
                     obj = new Door(objData.width, objData.height, objData.x, objData.y, targetMapID, targetX, targetY);
                     break;
+
                 case "WALL":
                     obj = new Wall(objData.width, objData.height, objData.x, objData.y);
                     break;
+
                 case "NPC":
                     map.addCharacter(loadNPC(objData));
                     break;
             }
 
-            if (obj != null) {
+            if(obj != null) {
                 map.addObject(obj);
             }
         }
+
         return map;
     }
 
     private static NPC loadNPC(TiledObjectData objData) {
-
         String characterName = objData.name;
         String dialogueId = objData.properties.get("dialogue").toString();
 
         Map<SpriteStates, String> sprites = loadSprites(characterName);
 
-        DialogueScene dialogueScene = DialogueLoader.load("dialogues/" + dialogueId + ".json");
+        DialogueScene dialogueScene = DialogueLoader.load("C:\\Users\\valor\\Documents\\Study\\Semestralka\\stadnvla\\Game\\src\\main\\resources\\dialogues\\" + dialogueId + ".json");
+        System.out.println(dialogueId);
 
         return new NPC(
-                (int) objData.width,
-                (int) objData.height,
-                objData.x,
-                objData.y,
+                16,
+                16,
+                objData.x / 16,
+                objData.y / 16,
                 sprites,
                 dialogueScene
         );
+    }
+
+    public static Map<SpriteStates, String> loadSprites(String characterName) {
+        Map<SpriteStates, String> sprites = new HashMap<>();
+
+        String basePath = "sprites/characters/" + characterName.toLowerCase() + "/";
+
+        sprites.put(SpriteStates.STILL,"C:\\Users\\valor\\Documents\\Study\\Semestralka\\stadnvla\\Game\\src\\main\\resources\\sprites\\characters\\shuichi\\STILL.png");
+        sprites.put(SpriteStates.WALK1, "C:\\Users\\valor\\Documents\\Study\\Semestralka\\stadnvla\\Game\\src\\main\\resources\\sprites\\characters\\shuichi\\WALK1.png");
+        sprites.put(SpriteStates.WALK2, "C:\\Users\\valor\\Documents\\Study\\Semestralka\\stadnvla\\Game\\src\\main\\resources\\sprites\\characters\\shuichi\\WALK2.png");
+
+
+        System.out.println(sprites);
+        return sprites;
     }
 
     /**
@@ -92,16 +107,5 @@ public class MapLoader {
         String filename = new java.io.File(path).getName();
         return filename.replace(".tmj", "");
     }
-
-    public static Map<SpriteStates, String> loadSprites(String characterName) {
-        Map<SpriteStates, String> sprites = new HashMap<>();
-
-        String basePath = "sprites/characters/" + characterName.toLowerCase() + "/";
-
-        sprites.put(SpriteStates.STILL, basePath + "still.png");
-        sprites.put(SpriteStates.WALK1, basePath + "walk1.png");
-        sprites.put(SpriteStates.WALK2, basePath + "walk2.png");
-
-        return sprites;
-    }
 }
+

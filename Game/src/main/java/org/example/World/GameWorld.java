@@ -32,7 +32,13 @@ public class GameWorld {
     }
 
     public void addMap(GameMap map) {
+        if (map == null) {
+            System.out.println("ERROR: tried to add null map");
+            return;
+        }
+
         maps.put(map.getId(), map);
+        System.out.println("Added map: " + map.getId());
     }
 
     public void setPlayer(Player plr) {
@@ -78,8 +84,21 @@ public class GameWorld {
         if(!maps.containsKey(mapId)) {
             System.out.println("ERROR: map not found" + mapId);
         }
+
+        GameMap nextMap = maps.get(mapId);
+
+        System.out.println("Trying to change to: " + mapId);
+        System.out.println("Available maps: " + maps.keySet());
+
+        if (nextMap == null) {
+            System.out.println("ERROR: map not found: " + mapId);
+            System.out.println("Available maps: " + maps.keySet());
+            return;
+        }
+
         player.setPosition(x, y);
         System.out.println("changed map to..." + mapId);
+
     }
 
     /**

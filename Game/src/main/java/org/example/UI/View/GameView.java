@@ -12,6 +12,8 @@ import org.example.UI.Controllers.GameOnReleasedContoller;
 import org.example.UI.View.Renderers.DynamicRenderer;
 import org.example.World.GameWorld;
 
+import java.util.Map;
+
 /**
  * Main view class of the game
  * This class owns the JavaFX canvas and graphics context, manages the scene,
@@ -35,12 +37,12 @@ public class GameView {
     private final Scene scene;
     private final GraphicsContext gc;
     private final Canvas canvas;
-    private final WritableImage background;
+    private final Map<String, WritableImage> backgrounds;
     private final AnimationTimer timer;
 
-    public GameView(GameWorld world, WritableImage background) {
+    public GameView(GameWorld world, Map<String, WritableImage> backgrounds) {
         this.world = world;
-        this.background = background;
+        this.backgrounds = backgrounds;
 
         canvas = new Canvas(WINDOW_WIDTH, WINDOW_HEIGHT);
         gc = canvas.getGraphicsContext2D();
@@ -83,6 +85,17 @@ public class GameView {
      * draws the static background, and then renders dynamic entities and then draws UI elements
      */
     public void render() {
+        if (world.getCurrentMap() == null) {
+            return;
+        }
+
+        WritableImage background =
+                backgrounds.get(world.getCurrentMap().getId());
+
+        if (background == null) {
+            return;
+        }
+
         gc.clearRect(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT);
 
         gc.save();

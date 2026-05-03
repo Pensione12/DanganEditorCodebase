@@ -1,8 +1,11 @@
-package org.example.Map.Loader;
+package org.example.Map.Loader.Data;
 
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Structure which stores data for eazier work with parsing
+ */
 public class TiledMapData {
     public int width;
     public int height;

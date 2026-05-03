@@ -1,86 +1,80 @@
 package org.example.Map.Characters;
 
 import javafx.scene.image.Image;
+import org.example.Map.Colideable;
+import org.example.States.SpriteStates;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.SimpleTimeZone;
 
-public abstract class GameMapCharacter {
+/**
+ * Base class for all characters on the map (player, NPC, etc.)
+ * Handles position, size, and sprite states.
+ */
+public abstract class GameMapCharacter implements Colideable {
 
-    private final int width;
-    private final int height;
+    protected int width;
+    protected int height;
 
-    public boolean isStill = true;
+    protected double x;
+    protected double y;
 
-    protected int x,y;
+    protected Map<SpriteStates, Image> sprites = new HashMap<>();
+    protected SpriteStates currentState = SpriteStates.STILL;
 
-    private Map<SpriteStates, Image> sprites;
-    private SpriteStates currentSprite = SpriteStates.STILL;
-
-    private int animcount = 0;
-    private boolean animflag = false;
-
-    public GameMapCharacter(int width, int height, int x, int y, Map<SpriteStates, String> sprites) {
-        this.x = x;
-        this.y = y;
+    public GameMapCharacter(int width, int height, double x, double y, Map<SpriteStates, String> spritePaths) {
         this.width = width;
         this.height = height;
-        this.sprites = loadSprites(sprites);
+        this.x = x;
+        this.y = y;
+
+        loadSprites(spritePaths);
     }
 
-    private Map<SpriteStates, Image> loadSprites(Map<SpriteStates, String> paths) {
-        Map<SpriteStates, Image> load = new HashMap<>();
-
-        for(var val : paths.entrySet()) {
-            load.put(val.getKey(), new Image("file:"+val.getValue()));
+    /**
+     * Loads sprite images from given paths
+     */
+    private void loadSprites(Map<SpriteStates, String> spritePaths) {
+        for (Map.Entry<SpriteStates, String> entry : spritePaths.entrySet()) {
+            sprites.put(entry.getKey(), new Image(entry.getValue()));
         }
-
-        return load;
-
     }
 
-    public void setPosition(int xpos, int ypos) {
-        this.x = xpos;
-        this.y = ypos;
+    public Image getCurrentSprite() {
+        return sprites.get(currentState);
     }
 
-    public int getHeight() {
-        return height;
+    public void setState(SpriteStates state) {
+        this.currentState = state;
+    }
+
+    public SpriteStates getState() {
+        return currentState;
+    }
+
+    public double getX() {
+        return x;
+    }
+
+    public double getY() {
+        return y;
     }
 
     public int getWidth() {
         return width;
     }
 
-    public int getX() {
-        return x;
+    public int getHeight() {
+        return height;
     }
 
-    public int getY() {
-        return y;
+    public void setPosition(double x, double y) {
+        this.x = x;
+        this.y = y;
     }
 
-    public void setState(SpriteStates state) {
-        this.currentSprite = state;
-    }
-
-    public Image getCurrentSprite() {
-        return sprites.get(currentSprite);
-    }
-
-    public void animupdate() {
-        if(isStill) {
-            setState(SpriteStates.STILL);
-            return;
-        }
-
-        animcount++;
-
-        if(animcount >= 10) {
-            animcount = 0;
-            animflag = !animflag;
-        }
-        currentSprite = animflag ? SpriteStates.WALK1 : SpriteStates.WALK2;
+    @Override
+    public boolean blocksMovement() {
+        return true;
     }
 }

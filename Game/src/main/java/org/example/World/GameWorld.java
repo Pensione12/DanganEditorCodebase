@@ -1,5 +1,6 @@
 package org.example.World;
 
+import org.example.Dialogue.DialogueManager;
 import org.example.Map.GameMap;
 import org.example.Map.Characters.Player;
 import org.example.Map.Interactable;
@@ -7,12 +8,25 @@ import org.example.Map.Interactable;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Represents the global game world state
+ * Stores the player, all loaded maps, and the currently active map
+ * It also make basic world operations such as changing maps and
+ * retrieving interactable objects near the player
+ */
 public class GameWorld {
 
     private final Map<String, GameMap> maps = new HashMap<>();
+    private DialogueManager dialogueManager = new DialogueManager();
     protected GameMap currentMap;
     private Player player;
 
+
+    /**
+     * Constructor for GameWorld
+     *
+     * @param player player instance used in the world
+     */
     public GameWorld(Player player) {
         this.player = player;
     }
@@ -22,7 +36,10 @@ public class GameWorld {
     }
 
     public void setPlayer(Player plr) {
-        this.player = plr;
+    }
+
+    public DialogueManager getDialogueManager() {
+        return dialogueManager;
     }
 
     public Player getPlayer() {
@@ -34,16 +51,28 @@ public class GameWorld {
     }
 
     public GameMap getCurrentMap() {
-        return currentMap;
+        return this.currentMap;
     }
 
+    /**
+     * Sets the active map
+     * If the map is not yet registered in the world its added automatically
+     *
+     * @param map map to become active
+     */
     public void setCurrentMap(GameMap map) {
         if(!(maps.containsKey(map.getId()))) {
             this.addMap(map);
         }
         this.currentMap = map;
     }
-
+    /**
+     * Sets active map and moves player to (x,y)
+     *
+     * @param mapId ID of the destination map
+     * @param x target player position on x
+     * @param y target player position on y
+     */
     public void changeMap(String mapId, int x, int y) {
         currentMap = maps.get(mapId);
         if(!maps.containsKey(mapId)) {
@@ -53,7 +82,15 @@ public class GameWorld {
         System.out.println("changed map to..." + mapId);
     }
 
-    public Interactable getInteractableAt(int x, int y) {
+    /**
+     * Finds the closest interactable object near the player
+     *
+     * @param x player position on X
+     * @param y player position on Y
+     * @return nearest interactable object in interaction range, if not found = null
+     */
+    public Interactable getInteractableAt(double x, double y) {
         return currentMap.getInteractable(x,y);
     }
 }
+

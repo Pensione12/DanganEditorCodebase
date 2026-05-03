@@ -1,8 +1,6 @@
 package org.example.UI.View;
 
-import com.sun.webkit.graphics.WCGraphicsContext;
 import javafx.animation.AnimationTimer;
-import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
@@ -11,9 +9,22 @@ import javafx.scene.layout.Pane;
 import javafx.stage.Stage;
 import org.example.UI.Controllers.GameKeyboardController;
 import org.example.UI.Controllers.GameOnReleasedContoller;
-import org.example.UI.DynamicRenderer;
+import org.example.UI.View.Renderers.DynamicRenderer;
 import org.example.World.GameWorld;
 
+/**
+ * Main view class of the game
+ * This class owns the JavaFX canvas and graphics context, manages the scene,
+ * and controls the render loop using Animationtimer
+
+ * Rendering is divided into multiple steps:
+ * - clearing previous frame
+ * - applying changes
+ * - if background changes, changes it, if not ignores
+ * - renders dynamic objects
+ * - renders UI objects
+ * It reads the current state from {@link org.example.World.GameWorld} and visualizes it
+ */
 public class GameView {
     private static final double WINDOW_WIDTH = 800;
     private static final double WINDOW_HEIGHT = 600;
@@ -52,6 +63,12 @@ public class GameView {
         };
     }
 
+    /**
+     * Displays the game view   starts the render loop
+     *
+     * @param stage app window
+     */
+
     public void show(Stage stage) {
         stage.setScene(scene);
         stage.show();
@@ -60,6 +77,11 @@ public class GameView {
         canvas.requestFocus();
     }
 
+    /**
+     * Renders a single frame of the game
+     * The method clears the canvas, applies world transformation
+     * draws the static background, and then renders dynamic entities and then draws UI elements
+     */
     public void render() {
         gc.clearRect(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT);
 

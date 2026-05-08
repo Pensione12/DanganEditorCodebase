@@ -1,15 +1,19 @@
 package org.example.UI.View;
 
 import javafx.animation.AnimationTimer;
+import javafx.event.EventHandler;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.WritableImage;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
 import javafx.stage.Stage;
 import org.example.UI.Controllers.GameKeyboardController;
 import org.example.UI.Controllers.GameOnReleasedContoller;
 import org.example.UI.View.Renderers.DynamicRenderer;
+import org.example.UI.View.Renderers.HUD.DialogueHUDRenderer;
 import org.example.World.GameWorld;
 
 import java.util.Map;
@@ -28,8 +32,8 @@ import java.util.Map;
  * It reads the current state from {@link org.example.World.GameWorld} and visualizes it
  */
 public class GameView {
-    private static final double WINDOW_WIDTH = 800;
-    private static final double WINDOW_HEIGHT = 600;
+    private static final int WINDOW_WIDTH = 800;
+    private static final int WINDOW_HEIGHT = 600;
     private static final double SCALE = 2.0;
     private long prevTick;
 
@@ -52,6 +56,16 @@ public class GameView {
 
         scene.setOnKeyPressed(new GameKeyboardController(world));
         scene.setOnKeyReleased(new GameOnReleasedContoller(world));
+
+        scene.addEventHandler(MouseEvent.MOUSE_CLICKED, new EventHandler<MouseEvent>() {
+            @Override
+            public void handle(MouseEvent event) {
+                if (event.getButton() == MouseButton.PRIMARY
+                        && world.getDialogueManager().isActive()) {
+                    world.getDialogueManager().nextLine();
+                }
+            }
+        });
 
         timer = new AnimationTimer() {
             @Override
@@ -111,6 +125,8 @@ public class GameView {
         DynamicRenderer.render(gc, world);
 
         gc.restore();
+
+        DialogueHUDRenderer.render(gc, world, WINDOW_WIDTH  , WINDOW_HEIGHT);
     }
 
     public Scene getScene() {

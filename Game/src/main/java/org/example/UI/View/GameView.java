@@ -63,7 +63,11 @@ public class GameView {
             public void handle(MouseEvent event) {
                 if (event.getButton() == MouseButton.PRIMARY
                         && world.getDialogueManager().isActive()) {
-                    world.getDialogueManager().nextLine();
+                    if (DialogueHUDRenderer.isTyping()) {
+                        DialogueHUDRenderer.finishTyping();
+                    } else {
+                        world.getDialogueManager().nextLine();
+                    }
                 }
             }
         });

@@ -2,6 +2,7 @@ package org.example.Map;
 
 import org.example.Map.Characters.GameMapCharacter;
 import org.example.Map.Objects.GameMapObject;
+import org.example.UI.View.Renderers.HUD.DialogueHUDRenderer;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -80,6 +81,7 @@ public class GameMap {
      * @return true if move is allowed
      */
     public boolean canMoveTo(double x, double y) {
+
         if (x < 0 || y < 0 || x >= width || y >= height) {
             System.out.println("Cant");
             return false;

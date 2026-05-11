@@ -34,6 +34,10 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
         Player player = game.getPlayer();
         GameMap map = game.getCurrentMap();
 
+        if(game.getDialogueManager().isActive()) {
+            return;
+        }
+        
         switch (keyEvent.getCode()) {
             case W -> {
                 boolean move = map.canMoveTo(player.getX(), player.getY() -0.5);

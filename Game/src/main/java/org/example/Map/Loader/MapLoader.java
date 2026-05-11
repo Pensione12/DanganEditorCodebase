@@ -6,10 +6,9 @@ import org.example.Map.Characters.NPC;
 import org.example.Map.GameMap;
 import org.example.Map.Loader.Data.TiledMapData;
 import org.example.Map.Loader.Data.TiledObjectData;
-import org.example.Map.Objects.Door;
-import org.example.Map.Objects.GameMapObject;
-import org.example.Map.Objects.Wall;
+import org.example.Map.Objects.*;
 import org.example.States.SpriteStates;
+import org.example.World.GameWorld;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -28,7 +27,8 @@ public class MapLoader {
      * @param path path to the TMJ map file
      * @return fully initialized {@link GameMap} with layers and objects
      */
-    public static GameMap loadMap(String path) {
+    public static GameMap loadMap(String path, GameWorld world) {
+
         TiledMapData tiledData = TiledLoader.load(path);
 
         GameMap map = new GameMap(getMapID(path), tiledData.width, tiledData.height);
@@ -52,7 +52,26 @@ public class MapLoader {
                     break;
 
                 case "NPC":
-                    map.addCharacter(loadNPC(objData));
+                    map.addCharacter(loadNPC(objData, world));
+                    break;
+                case "DIALOGUE":
+                    String filename = objData.properties.get("DIALOGUE").toString();
+                    String dialogue_path = "Game/src/main/resources/Story/"
+                            + world.getCurrent_chapter().name() + "/Day" + world.getCurrent_day() + "/dialogues/" + filename;
+                    DialogueScene ds = DialogueLoader.load(dialogue_path);
+                    obj = new DialogueTrigger(objData.width, objData.height, objData.x, objData.y, ds);
+                    break;
+
+                case "BED":
+                    int bedtargetX = ((Number) objData.properties.get("targetX")).intValue();
+                    int bedtargetY = ((Number) objData.properties.get("targetY")).intValue();
+                    String dialogue = objData.properties.get("DIALOGUE").toString();
+
+                    String dialogue_p = "Game/src/main/resources/Story/"
+                            + world.getCurrent_chapter().name() + "/Day" + world.getCurrent_day() + "/dialogues/" + dialogue;
+                    DialogueScene scene = DialogueLoader.load(dialogue_p);
+
+                    obj = new Bed(objData.width, objData.height, objData.x, objData.y, bedtargetX, bedtargetY, scene);
                     break;
             }
 
@@ -64,34 +83,31 @@ public class MapLoader {
         return map;
     }
 
-    private static NPC loadNPC(TiledObjectData objData) {
+    private static NPC loadNPC(TiledObjectData objData, GameWorld world) {
         String characterName = objData.name;
         String dialogueId = objData.properties.get("dialogue").toString();
 
         Map<SpriteStates, String> sprites = loadSprites(characterName);
+        DialogueScene dialogueScene = DialogueLoader.load("Game/src/main/resources/Story/"
+                + world.getCurrent_chapter().name() + "/Day" + world.getCurrent_day() + "/dialogues/" + dialogueId + ".json");
 
-        DialogueScene dialogueScene = DialogueLoader.load("C:\\Users\\valor\\Documents\\Study\\Semestralka\\stadnvla\\Game\\src\\main\\resources\\dialogues\\" + dialogueId + ".json");
         System.out.println(dialogueId);
 
-        return new NPC(
-                16,
-                16,
-                objData.x / 16,
-                objData.y / 16,
-                sprites,
-                dialogueScene
-        );
+        return new NPC(16, 16, objData.x / 16, objData.y / 16, sprites, dialogueScene, characterName);
     }
 
     public static Map<SpriteStates, String> loadSprites(String characterName) {
         Map<SpriteStates, String> sprites = new HashMap<>();
 
-        String basePath = "sprites/characters/" + characterName.toLowerCase() + "/";
+        String basePath =
+                "C:\\Users\\valor\\Documents\\Study\\Semestralka\\stadnvla\\Game\\src\\main\\resources\\sprites\\characters\\"
+                        + characterName + "\\";
 
-        sprites.put(SpriteStates.STILL,"C:\\Users\\valor\\Documents\\Study\\Semestralka\\stadnvla\\Game\\src\\main\\resources\\sprites\\characters\\shuichi\\STILL.png");
-        sprites.put(SpriteStates.WALK1, "C:\\Users\\valor\\Documents\\Study\\Semestralka\\stadnvla\\Game\\src\\main\\resources\\sprites\\characters\\shuichi\\WALK1.png");
-        sprites.put(SpriteStates.WALK2, "C:\\Users\\valor\\Documents\\Study\\Semestralka\\stadnvla\\Game\\src\\main\\resources\\sprites\\characters\\shuichi\\WALK2.png");
-
+        sprites.put(SpriteStates.STILL, basePath + "STILL.png");
+        sprites.put(SpriteStates.WALK1, basePath + "WALK1.png");
+        sprites.put(SpriteStates.WALK2, basePath + "WALK2.png");
+        sprites.put(SpriteStates.HAPPY, basePath + "HAPPY.png");
+        sprites.put(SpriteStates.SPECIAL, basePath + "SPECIAL.png");
 
         System.out.println(sprites);
         return sprites;

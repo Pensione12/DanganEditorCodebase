@@ -13,6 +13,7 @@ public abstract class GameMapCharacter {
 
     private final int width;
     private final int height;
+    private String name;
 
     public boolean isStill = true;
 
@@ -34,12 +35,13 @@ public abstract class GameMapCharacter {
      * @param sprites dictionary containing path for sprite and its corresponding State
      *
      **/
-    public GameMapCharacter(int width, int height, double x, double y, Map<SpriteStates, String> sprites) {
+    public GameMapCharacter(int width, int height, double x, double y, Map<SpriteStates, String> sprites, String name) {
         this.x = x;
         this.y = y;
         this.width = width;
         this.height = height;
         this.sprites = loadSprites(sprites);
+        this.name = name;
     }
 
     /**
@@ -61,6 +63,10 @@ public abstract class GameMapCharacter {
     public void setPosition(double xpos, double ypos) {
         this.x = xpos;
         this.y = ypos;
+    }
+
+    public String getName() {
+        return name;
     }
 
     public int getHeight() {
@@ -85,6 +91,20 @@ public abstract class GameMapCharacter {
 
     public Image getCurrentSprite() {
         return sprites.get(currentSprite);
+    }
+
+    public Image getSprite(SpriteStates state) {
+        if (state == null) {
+            return getCurrentSprite();
+        }
+
+        Image sprite = sprites.get(state);
+
+        if (sprite == null) {
+            sprite = sprites.get(SpriteStates.STILL);
+        }
+
+        return sprite;
     }
 
     /**

@@ -29,12 +29,7 @@ public class DynamicRenderer {
      * @param game current game world
      */
     public static void render(GraphicsContext gc, GameWorld game) {
-        GameMap map = game.getCurrentMap();
-
-//      for(NPC npc : map.getNPCs()) {
-//      renderCharacter(gc, npc);
-//        } sm.h like this
-
+        renderNPCs(gc, game);
         renderPlayer(gc, game.getPlayer());
         renderInteractionsNotes(gc, game);
 
@@ -59,11 +54,11 @@ public class DynamicRenderer {
      */
     private static void renderNPCs(GraphicsContext gc, GameWorld game) {
         GameMap map = game.getCurrentMap();
+
         for (GameMapCharacter character : map.getCharacters()) {
             renderCharacter(gc, character);
         }
     }
-
 
     /**
      * Renders notification that object near is interactable
@@ -77,14 +72,12 @@ public class DynamicRenderer {
 
         Interactable interactable = game.getInteractableAt(x,y);
         if(interactable == null) {
-            System.out.println("Got null");
             return;
         }
 
         double iX =  interactable.getX() + 5;
-        double iY =  interactable.getX() - 20;
+        double iY =  interactable.getY() - 20;
 
-        System.out.println("Rednering notes!!!!!!!!");
         gc.drawImage(INTERACT_ICON, iX, iY, 16, 16);
 
     }
@@ -99,12 +92,11 @@ public class DynamicRenderer {
         Image sprite = ch.getCurrentSprite();
 
         if (sprite == null) {
-            System.out.println("sprite is null");
+            System.out.println("npcsprite is null");
             return;
         }
 
         gc.drawImage(sprite, ch.getX() * 16, ch.getY() * 16, ch.getWidth(), ch.getHeight());
-        System.out.println("rendering...");
 
     }
 }

@@ -25,7 +25,8 @@ public class TileSetLoader {
         try {
 
             File tsxfile = new File(tsxPath);
-            System.out.println("Loading TSX: " + tsxfile.getAbsolutePath());
+            System.out.println("Im getting" + tsxfile.getPath());
+            System.out.println("Loading TSX: " + tsxfile);
 
             Document doc = Jsoup.parse(tsxfile, "UTF-8", "", Parser.xmlParser());
 

@@ -1,9 +1,13 @@
 package org.example.World;
 
+import javafx.scene.image.WritableImage;
 import org.example.Dialogue.DialogueManager;
+import org.example.Map.Characters.GameMapCharacter;
 import org.example.Map.GameMap;
 import org.example.Map.Characters.Player;
 import org.example.Map.Interactable;
+import org.example.States.Chapter;
+import org.example.States.GameStates;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -21,6 +25,11 @@ public class GameWorld {
     protected GameMap currentMap;
     private Player player;
 
+    private Chapter current_chapter = Chapter.PROLOGUE;
+    private GameStates current_phaze = GameStates.DAILYLIFE;
+    private int current_day = 1;
+
+    private Map<String, WritableImage> backgrounds = new HashMap<>();
 
     /**
      * Constructor for GameWorld
@@ -41,7 +50,39 @@ public class GameWorld {
         System.out.println("Added map: " + map.getId());
     }
 
+    public int getCurrent_day() {
+        return current_day;
+    }
+
+    public void setCurrent_day(int current_day) {
+        this.current_day = current_day;
+    }
+
+    public void nextDay() {
+        this.current_day++;
+    }
+
     public void setPlayer(Player plr) {
+    }
+
+    public Map<String, WritableImage> getBackgrounds() {
+        return backgrounds;
+    }
+
+    public Chapter getCurrent_chapter() {
+        return current_chapter;
+    }
+
+    public GameStates getCurrent_phaze() {
+        return current_phaze;
+    }
+
+    public void setCurrent_chapter(Chapter current_chapter) {
+        this.current_chapter = current_chapter;
+    }
+
+    public void setCurrent_phaze(GameStates current_phaze) {
+        this.current_phaze = current_phaze;
     }
 
     public DialogueManager getDialogueManager() {
@@ -54,6 +95,10 @@ public class GameWorld {
 
     public String getCurrentMapID() {
         return currentMap.getId();
+    }
+
+    public Map<String, GameMap> getMaps() {
+        return maps;
     }
 
     public GameMap getCurrentMap() {
@@ -71,6 +116,8 @@ public class GameWorld {
             this.addMap(map);
         }
         this.currentMap = map;
+
+        System.out.println("current map set to be" + map);
     }
     /**
      * Sets active map and moves player to (x,y)
@@ -110,6 +157,24 @@ public class GameWorld {
      */
     public Interactable getInteractableAt(double x, double y) {
         return currentMap.getInteractable(x,y);
+    }
+
+    public GameMapCharacter getCharacterByName(String name) {
+        if (name == null) {
+            return null;
+        }
+
+        for (GameMapCharacter character : currentMap.getCharacters()) {
+            if (character.getName().equalsIgnoreCase(name)) {
+                return character;
+            }
+        }
+
+        if(player.getName().equalsIgnoreCase(name)) {
+            return player;
+        }
+
+        return null;
     }
 }
 

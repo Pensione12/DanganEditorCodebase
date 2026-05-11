@@ -49,9 +49,14 @@ public class TiledLoader {
 
                 String tsxSource = tsObj.get("source").getAsString();
 
-                File tsxFile = new File(tmjFile.getParentFile(), tsxSource);
+                String tsxFileName = new File(tsxSource).getName();
 
-                TiledTileSetInfo info = TileSetLoader.load(tsxFile.getAbsolutePath(), firstgid);
+                File tsxFile = new File(
+                        "Game/src/main/resources/GameAssets/Tilesets/" + tsxFileName
+                );
+
+
+                TiledTileSetInfo info = TileSetLoader.load(tsxFile.getPath(), firstgid);
                 mpData.tileSets.add(new TiledTileSet(info));
             }
 
@@ -84,6 +89,10 @@ public class TiledLoader {
                         JsonObject obj = objElement.getAsJsonObject();
 
                         TiledObjectData data = new TiledObjectData();
+
+                        if (obj.has("name")) {
+                            data.name = obj.get("name").getAsString();
+                        }
 
                         if (obj.has("class")) {
                             data.type = obj.get("class").getAsString();

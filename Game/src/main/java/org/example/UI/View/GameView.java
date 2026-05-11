@@ -45,9 +45,9 @@ public class GameView {
     private final Map<String, WritableImage> backgrounds;
     private final AnimationTimer timer;
 
-    public GameView(GameWorld world, Map<String, WritableImage> backgrounds) {
+    public GameView(GameWorld world)  {
         this.world = world;
-        this.backgrounds = backgrounds;
+        this.backgrounds = world.getBackgrounds();
 
         canvas = new Canvas(WINDOW_WIDTH, WINDOW_HEIGHT);
         gc = canvas.getGraphicsContext2D();

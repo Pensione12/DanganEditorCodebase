@@ -13,6 +13,7 @@ import javafx.stage.Stage;
 import org.example.UI.Controllers.GameKeyboardController;
 import org.example.UI.Controllers.GameOnReleasedContoller;
 import org.example.UI.View.Renderers.DynamicRenderer;
+import org.example.UI.View.Renderers.HUD.DaytimeHUDRenderer;
 import org.example.UI.View.Renderers.HUD.DialogueHUDRenderer;
 import org.example.World.GameWorld;
 
@@ -126,7 +127,8 @@ public class GameView {
 
         gc.restore();
 
-        DialogueHUDRenderer.render(gc, world, WINDOW_WIDTH  , WINDOW_HEIGHT);
+        DaytimeHUDRenderer.render(gc, world);
+        DialogueHUDRenderer.render(gc, world, WINDOW_WIDTH, WINDOW_HEIGHT);
     }
 
     public Scene getScene() {

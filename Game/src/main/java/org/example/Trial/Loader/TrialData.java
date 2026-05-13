@@ -4,14 +4,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.example.Trial.TrialManager;
-import org.example.Trial.TrialStep;
+import org.example.Trial.Loader.TrialStep;
 
 /**
  * Represents the full structure of one class trial
- * A trial is bassicly divided into {@link org.example.Trial.TrialStep} which can either be dialogue
+ * A trial is bassicly divided into {@link org.example.Trial.Loader.TrialStep} which can either be dialogue
  * or NonStopdebate
  */
-public class TrialData extends TrialManager {
+public class TrialData {
 
     private String id;
     private List<TrialStep> steps = new ArrayList<>();

@@ -1,14 +1,13 @@
 package org.example.Trial.Loader;
 
-import org.example.Trial.Loader.TrialState;
-import org.example.Trial.TrialManager;
+import org.example.States.TrialState;
 
 /**
  * Represents one step in a class trial
  * For now can be either Dialogue or NonStopDebate
  * Has path to coresponding JSON file
  */
-public class TrialStep extends TrialData {
+public class TrialStep {
 
     private TrialState type;
     private String path;

@@ -1,8 +1,9 @@
-package org.example.Trial.Loader;
+package org.example.States;
 
 /**
  * Represents cur. phaze of trial
  */
+
 public enum TrialState {
     DIALOGUE,
     NONSTOP_DEBATE

@@ -32,7 +32,6 @@ public class MapLoader {
         TiledMapData tiledData = TiledLoader.load(path);
 
         GameMap map = new GameMap(getMapID(path), tiledData.width, tiledData.height);
-
         map.setLayers(tiledData.layers);
 
         for(TiledObjectData objData : tiledData.objects) {
@@ -53,6 +52,7 @@ public class MapLoader {
 
                 case "NPC":
                     map.addCharacter(loadNPC(objData, world));
+                    world.addCharacter(loadNPC(objData, world));
                     break;
                 case "DIALOGUE":
                     String filename = objData.properties.get("DIALOGUE").toString();

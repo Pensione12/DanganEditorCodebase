@@ -8,8 +8,12 @@ import org.example.Map.Characters.Player;
 import org.example.Map.Interactable;
 import org.example.States.Chapter;
 import org.example.States.GameStates;
+import org.example.Trial.EvidenceManager;
+import org.example.Trial.TrialManager;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -21,7 +25,8 @@ import java.util.Map;
 public class GameWorld {
 
     private final Map<String, GameMap> maps = new HashMap<>();
-    private DialogueManager dialogueManager = new DialogueManager();
+    private List<GameMapCharacter> characters = new ArrayList<>();
+
     protected GameMap currentMap;
     private Player player;
 
@@ -30,6 +35,10 @@ public class GameWorld {
     private int current_day = 1;
 
     private Map<String, WritableImage> backgrounds = new HashMap<>();
+
+    private DialogueManager dialogueManager = new DialogueManager();
+    private TrialManager trialManager = new TrialManager();
+    private EvidenceManager evidenceManager = new EvidenceManager();
 
     /**
      * Constructor for GameWorld
@@ -65,6 +74,15 @@ public class GameWorld {
     public void setPlayer(Player plr) {
     }
 
+    public List<GameMapCharacter> getCharacters() {
+        return characters;
+    }
+
+    public void addCharacter(GameMapCharacter character) {
+        if(!characters.contains(character)) {
+            characters.add(character);
+        }
+    }
     public Map<String, WritableImage> getBackgrounds() {
         return backgrounds;
     }
@@ -103,6 +121,14 @@ public class GameWorld {
 
     public GameMap getCurrentMap() {
         return this.currentMap;
+    }
+
+    public TrialManager getTrialManager() {
+        return trialManager;
+    }
+
+    public EvidenceManager getEvidenceManager() {
+        return evidenceManager;
     }
 
     /**
@@ -160,13 +186,17 @@ public class GameWorld {
     }
 
     public GameMapCharacter getCharacterByName(String name) {
+
+        System.out.printf("name %s", name);
         if (name == null) {
             return null;
         }
 
-        for (GameMapCharacter character : currentMap.getCharacters()) {
-            if (character.getName().equalsIgnoreCase(name)) {
-                return character;
+        if(currentMap != null) {
+            for (GameMapCharacter character : getCharacters()) {
+                if (character.getName().equalsIgnoreCase(name)) {
+                    return character;
+                }
             }
         }
 

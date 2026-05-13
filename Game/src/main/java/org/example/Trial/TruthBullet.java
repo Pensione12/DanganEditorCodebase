@@ -8,11 +8,6 @@ public class TruthBullet {
 
     private final Evidence evidence;
 
-    /**
-     * Constuctor of bullet
-     *
-     * @param evidence evidence
-     */
     public TruthBullet(Evidence evidence) {
         this.evidence = evidence;
     }
@@ -22,10 +17,14 @@ public class TruthBullet {
     }
 
     public String getId() {
-        return evidence.getId();
+        return evidence == null ? null : evidence.getId();
     }
 
     public String getTitle() {
-        return evidence.getTitle();
+        return evidence == null ? "???" : evidence.getTitle();
+    }
+
+    public String getEvidenceId() {
+        return evidence == null ? null : evidence.getId();
     }
 }

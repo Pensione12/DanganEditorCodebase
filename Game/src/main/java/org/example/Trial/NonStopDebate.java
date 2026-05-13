@@ -14,25 +14,17 @@ import java.util.List;
  */
 public class NonStopDebate {
 
-    private final String id;
-    private final List<NonStopDebateStatement> statements = new ArrayList<>();
+    private String id;
+    private List<NonStopDebateStatement> statements = new ArrayList<>();
     private int currentStatementIndex = 0;
     private boolean finished = false;
+    private String resultDialoguePath;
 
-    /**
-     * Constuctor for NonStopDebate minigame
-     *
-     * @param id id for debate
-     */
-    public NonStopDebate(String id) {
+    public NonStopDebate() {
     }
 
-    /**
-     * Adds a statement to the debate.
-     *
-     * @param statement statement to add
-     */
-    public void addStatement(NonStopDebateStatement statement) {
+    public NonStopDebate(String id) {
+        this.id = id;
     }
 
     public String getId() {
@@ -43,29 +35,70 @@ public class NonStopDebate {
         return statements;
     }
 
+    public int getCurrentStatementIndex() {
+        return currentStatementIndex;
+    }
+
+    public String getResultDialoguePath() {
+        return resultDialoguePath;
+    }
+
+    public void addStatement(NonStopDebateStatement statement) {
+        if (statement != null) {
+            statements.add(statement);
+        }
+    }
+
     public NonStopDebateStatement getCurrentStatement() {
+        if (statements == null || statements.isEmpty()) {
+            return null;
+        }
+
+        return statements.get(currentStatementIndex);
     }
 
     public void nextStatement() {
+        if (statements == null || statements.isEmpty() || finished) {
+            return;
+        }
+
+        currentStatementIndex++;
+
+        if (currentStatementIndex >= statements.size()) {
+            currentStatementIndex = 0;
+        }
     }
 
     public boolean isFinished() {
+        return finished;
     }
 
-    /**
-     * Resets the debate to the beginning
-     * Since its cycled
-     */
     public void reset() {
+        currentStatementIndex = 0;
+        finished = false;
     }
 
-    /**
-     * Checks if {@link TruthBullet} is correct one and contractics the statement
-     * in order to end debate
-     *
-     * @param bullet truth bullet selected by the player
-     * @return true if the contradiction is correct
-     */
     public boolean checkContradiction(TruthBullet bullet) {
+        if (bullet == null || getCurrentStatement() == null) {
+            return false;
+        }
+
+        NonStopDebateStatement statement = getCurrentStatement();
+
+        if (!statement.isWeakPoint()) {
+            return false;
+        }
+
+        if (statement.getContradictionEvidenceId() == null) {
+            return false;
+        }
+
+        boolean correct = statement.getContradictionEvidenceId().equals(bullet.getEvidenceId());
+
+        if (correct) {
+            finished = true;
+        }
+
+        return correct;
     }
 }

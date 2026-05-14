@@ -1,11 +1,19 @@
 package org.example.UI.Controllers;
 
 import javafx.event.EventHandler;
+import javafx.event.EventType;
+import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import org.example.Map.Characters.Player;
 import org.example.Map.GameMap;
 import org.example.Map.Interactable;
 import org.example.Map.Interaction;
+import org.example.States.TrialState;
+import org.example.Trial.Evidence;
+import org.example.UI.View.Renderers.HUD.DialogueHUDRenderer;
+import org.example.UI.View.Renderers.HUD.TrialHUDRenderer;
 import org.example.World.GameWorld;
 
 
@@ -22,6 +30,7 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
     public GameKeyboardController(GameWorld game) {
         this.game = game;
     }
+
     /**
      * Handles key press events
      * Movement keys attempt to move if move is valid
@@ -31,50 +40,113 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
      */
     @Override
     public void handle(KeyEvent keyEvent) {
+
+        if (game.getTrialManager().isActive()) {
+            handleTrialInput(keyEvent);
+            return;
+        }
+
+        if (game.getDialogueManager().isActive()) {
+            if (keyEvent.getCode() == KeyCode.ENTER) {
+                game.getDialogueManager().nextLine();
+            }
+            return;
+        }
+
+        handleMapInput(keyEvent);
+    }
+
+    private void handleMapInput(KeyEvent keyEvent) {
         Player player = game.getPlayer();
         GameMap map = game.getCurrentMap();
 
-        if(game.getDialogueManager().isActive()) {
+        if (player == null || map == null) {
             return;
         }
-        
+
         switch (keyEvent.getCode()) {
             case W -> {
-                boolean move = map.canMoveTo(player.getX(), player.getY() -0.5);
-                if(move) {
-                    player.setPosition(player.getX(), player.getY()-0.5);
+                boolean move = map.canMoveTo(player.getX(), player.getY() - 0.5);
+                if (move) {
+                    player.setPosition(player.getX(), player.getY() - 0.5);
                     player.isStill = false;
                 }
             }
-
             case S -> {
-                boolean move = map.canMoveTo(player.getX(), player.getY()+0.5);
-                if(move) {
-                    player.setPosition(player.getX(), player.getY()+0.5);
+                boolean move = map.canMoveTo(player.getX(), player.getY() + 0.5);
+                if (move) {
+                    player.setPosition(player.getX(), player.getY() + 0.5);
                     player.isStill = false;
                 }
             }
-
             case A -> {
-                boolean move = map.canMoveTo(player.getX() -0.5, player.getY());
-                if(move) {
-                    player.setPosition(player.getX() -0.5 , player.getY());
+                boolean move = map.canMoveTo(player.getX() - 0.5, player.getY());
+                if (move) {
+                    player.setPosition(player.getX() - 0.5, player.getY());
                     player.isStill = false;
                 }
             }
-
             case D -> {
-                boolean move = map.canMoveTo(player.getX()+0.5, player.getY());
-                if(move) {
-                    player.setPosition(player.getX()+0.5, player.getY());
+                boolean move = map.canMoveTo(player.getX() + 0.5, player.getY());
+                if (move) {
+                    player.setPosition(player.getX() + 0.5, player.getY());
                     player.isStill = false;
                 }
             }
-
             case E -> {
-                Interactable interactable = game.getInteractableAt(player.getX(), player.getY());
+                Interactable interactable = game.getInteractableAt(
+                        player.getX(),
+                        player.getY()
+                );
+
                 Interaction interaction = new Interaction(game.getPlayer(), game);
                 interaction.doInteraction(interactable);
+            }
+            case T -> {
+                if (game.getEvidenceManager().getEvidenceById("door_record") == null) {
+                    game.getEvidenceManager().addEvidence(new Evidence(
+                            "door_record",
+                            "Door Record",
+                            "A record showing the door could not have been locked the whole time.",
+                            false
+                    ));
+                }
+
+                if (game.getEvidenceManager().getEvidenceById("not_door") == null) {
+
+                    game.getEvidenceManager().addEvidence(new Evidence(
+                            "not_door",
+                            "Not Door!",
+                            "A record showing the door could not have been locked the whole time.",
+                            false
+                    ));
+                }
+
+                game.getTrialManager().initTrial(
+                        "C:\\Users\\valor\\Documents\\Study\\Semestralka\\stadnvla\\Game\\src\\main\\resources\\Story\\PROLOGUE\\Trial\\trial1.json",
+                        game.getDialogueManager(),
+                        game.getEvidenceManager()
+                );
+            }
+        }
+    }
+
+    private void handleTrialInput(KeyEvent keyEvent) {
+
+        if (game.getDialogueManager().isActive()) {
+            if (keyEvent.getCode() == KeyCode.ENTER) {
+                game.getDialogueManager().nextLine();
+                game.getTrialManager().advanceAfterDialogue(game.getDialogueManager());
+            }
+            return;
+        }
+
+        if (game.getTrialManager().getCurrentState() == TrialState.NONSTOP_DEBATE) {
+            switch (keyEvent.getCode()) {
+                case ENTER -> game.getTrialManager().nextDebateStatement();
+                case TAB -> game.getTrialManager().selectNextTruthBullet();
+                case SPACE -> game.getTrialManager().shootCurrentStatement(game.getDialogueManager(),
+                        TrialHUDRenderer.isCursorOnCurrentStatement());
             }
         }
     }

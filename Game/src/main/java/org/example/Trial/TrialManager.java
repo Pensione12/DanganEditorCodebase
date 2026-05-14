@@ -142,18 +142,23 @@ public class TrialManager {
         }
     }
 
-    public boolean shootCurrentStatement(DialogueManager dialogueManager) {
+    public boolean shootCurrentStatement(DialogueManager dialogueManager, boolean hitStatement) {
         if (activeDebate == null || activeDebate.isFinished()) {
+            return false;
+        }
+
+        if (!hitStatement) {
+            message = "MISS!";
             return false;
         }
 
         boolean correct = activeDebate.checkContradiction(getSelectedTruthBullet());
 
         if (correct) {
-            message = "Correct contradiction!";
+            message = "BREAK!";
             nextStep(dialogueManager);
         } else {
-            message = "That doesn't contradict this statement.";
+            message = "WRONG!";
             activeDebate.nextStatement();
         }
 

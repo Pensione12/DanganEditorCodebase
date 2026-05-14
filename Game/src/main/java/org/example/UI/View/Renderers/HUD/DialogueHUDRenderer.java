@@ -13,6 +13,9 @@ import org.example.World.GameWorld;
 
 public class DialogueHUDRenderer {
     private static Image dialogueBoxImage;
+    private static Image trialBoxImage;
+
+    private static Image hud;
 
     private static String lastText = "";
     private static int visibleChars = 0;
@@ -23,6 +26,10 @@ public class DialogueHUDRenderer {
     private static void loadImages() {
         if (dialogueBoxImage == null) {
             dialogueBoxImage = new Image("file:"+"C:\\Users\\valor\\Documents\\Study\\Semestralka\\stadnvla\\Game\\src\\main\\resources\\GameAssets\\HUD\\dialogue_hud.png");
+        }
+
+        if(trialBoxImage == null) {
+            trialBoxImage = new Image("file:"+"C:\\Users\\valor\\Downloads\\new_danganronpa_v3__killing_harmony_class_trial_ui_by_drizzlemonster2567_dfla7o8.png");
         }
     }
 
@@ -35,6 +42,12 @@ public class DialogueHUDRenderer {
 
         if (curLine == null) {
             return;
+        }
+
+        if (world.getTrialManager().isActive()) {
+            hud = trialBoxImage;
+        } else {
+            hud = dialogueBoxImage;
         }
 
         String fullText = curLine.getText();
@@ -78,13 +91,13 @@ public class DialogueHUDRenderer {
         double boxW = 760;
         double boxH = 700;
 
-        gc.drawImage(dialogueBoxImage, boxX, boxY, boxW, boxH);
+        System.out.println(hud);
+        gc.drawImage(hud, boxX, boxY, boxW, boxH);
 
         gc.setFill(getDialogueColor(DialogueType.HELP));
         gc.setFont(Font.font("Arial", FontWeight.BOLD, 17));
         gc.fillText("Mouse1 -> SKIP/NEXT", 510, 567);
     }
-
 
     private static void drawSpeakerName(GraphicsContext gc, DialogueLine curLine, int windowWidth, int windowHeight) {
         String speaker = curLine.getSpeaker();

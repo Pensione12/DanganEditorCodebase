@@ -106,7 +106,7 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
                 if (game.getEvidenceManager().getEvidenceById("door_record") == null) {
                     game.getEvidenceManager().addEvidence(new Evidence(
                             "door_record",
-                            "Door Record",
+                            "Door oppened",
                             "A record showing the door could not have been locked the whole time.",
                             false
                     ));
@@ -116,8 +116,8 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
 
                     game.getEvidenceManager().addEvidence(new Evidence(
                             "not_door",
-                            "Not Door!",
-                            "A record showing the door could not have been locked the whole time.",
+                            "Missing key",
+                            "Victim didnt have their key on them",
                             false
                     ));
                 }
@@ -127,6 +127,10 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
                         game.getDialogueManager(),
                         game.getEvidenceManager()
                 );
+            }
+
+            case TAB -> {
+                game.toggleInventory();
             }
         }
     }
@@ -145,8 +149,17 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
             switch (keyEvent.getCode()) {
                 case ENTER -> game.getTrialManager().nextDebateStatement();
                 case TAB -> game.getTrialManager().selectNextTruthBullet();
-                case SPACE -> game.getTrialManager().shootCurrentStatement(game.getDialogueManager(),
-                        TrialHUDRenderer.isCursorOnCurrentStatement());
+                case SPACE -> {
+                    boolean hitStatement = TrialHUDRenderer.isCursorOnCurrentStatement();
+                    boolean correct = game.getTrialManager().shootCurrentStatement(
+                            game.getDialogueManager(),
+                            hitStatement
+                    );
+
+                    if (correct) {
+                        TrialHUDRenderer.showCounter();
+                    }
+                }
             }
         }
     }

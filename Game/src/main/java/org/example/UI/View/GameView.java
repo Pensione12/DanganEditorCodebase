@@ -10,34 +10,27 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
 import javafx.stage.Stage;
+import org.example.States.TrialState;
 import org.example.UI.Controllers.GameKeyboardController;
 import org.example.UI.Controllers.GameOnReleasedContoller;
 import org.example.UI.View.Renderers.DynamicRenderer;
 import org.example.UI.View.Renderers.HUD.DaytimeHUDRenderer;
 import org.example.UI.View.Renderers.HUD.DialogueHUDRenderer;
+import org.example.UI.View.Renderers.HUD.InventoryHUDRenderer;
+import org.example.UI.View.Renderers.HUD.TrialHUDRenderer;
 import org.example.World.GameWorld;
 
 import java.util.Map;
 
 /**
- * Main view class of the game
- * This class owns the JavaFX canvas and graphics context, manages the scene,
- * and controls the render loop using Animationtimer
-
- * Rendering is divided into multiple steps:
- * - clearing previous frame
- * - applying changes
- * - if background changes, changes it, if not ignores
- * - renders dynamic objects
- * - renders UI objects
- * It reads the current state from {@link org.example.World.GameWorld} and visualizes it
+ * Main view class of the game.
+ * Simple version: if trial is active, render trial screen instead of map screen.
  */
 public class GameView {
     private static final int WINDOW_WIDTH = 800;
     private static final int WINDOW_HEIGHT = 600;
     private static final double SCALE = 2.0;
     private long prevTick;
-
     private final GameWorld world;
     private final Scene scene;
     private final GraphicsContext gc;
@@ -58,18 +51,8 @@ public class GameView {
         scene.setOnKeyPressed(new GameKeyboardController(world));
         scene.setOnKeyReleased(new GameOnReleasedContoller(world));
 
-        scene.addEventHandler(MouseEvent.MOUSE_CLICKED, new EventHandler<MouseEvent>() {
-            @Override
-            public void handle(MouseEvent event) {
-                if (event.getButton() == MouseButton.PRIMARY
-                        && world.getDialogueManager().isActive()) {
-                    if (DialogueHUDRenderer.isTyping()) {
-                        DialogueHUDRenderer.finishTyping();
-                    } else {
-                        world.getDialogueManager().nextLine();
-                    }
-                }
-            }
+        scene.setOnMouseMoved(event -> {
+            TrialHUDRenderer.setMousePosition(event.getX(), event.getY());
         });
 
         timer = new AnimationTimer() {
@@ -77,45 +60,41 @@ public class GameView {
             public void handle(long now) {
                 if (now - prevTick > 15_000_000) {
                     prevTick = now;
-                    world.getPlayer().animupdate();
+
+                    if (!world.getTrialManager().isActive()) {
+                        world.getPlayer().animupdate();
+                    }
+
                     render();
                 }
             }
         };
     }
 
-    /**
-     * Displays the game view   starts the render loop
-     *
-     * @param stage app window
-     */
-
     public void show(Stage stage) {
         stage.setScene(scene);
         stage.show();
         timer.start();
-
         canvas.requestFocus();
     }
 
-    /**
-     * Renders a single frame of the game
-     * The method clears the canvas, applies world transformation
-     * draws the static background, and then renders dynamic entities and then draws UI elements
-     */
     public void render() {
+        gc.clearRect(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT);
+
+        // Trial screen has priority.
+        if (world.getTrialManager().isActive()) {
+            TrialHUDRenderer.render(gc, world, WINDOW_WIDTH, WINDOW_HEIGHT);
+            return;
+        }
+
         if (world.getCurrentMap() == null) {
             return;
         }
 
-        WritableImage background =
-                backgrounds.get(world.getCurrentMap().getId());
-
+        WritableImage background = backgrounds.get(world.getCurrentMap().getId());
         if (background == null) {
             return;
         }
-
-        gc.clearRect(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT);
 
         gc.save();
         gc.setImageSmoothing(false);
@@ -128,6 +107,7 @@ public class GameView {
 
         gc.drawImage(background, 0, 0);
         DynamicRenderer.render(gc, world);
+        InventoryHUDRenderer.render(gc, world);
 
         gc.restore();
 
@@ -142,5 +122,4 @@ public class GameView {
     public Canvas getCanvas() {
         return canvas;
     }
-
 }

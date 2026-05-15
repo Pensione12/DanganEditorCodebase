@@ -188,8 +188,6 @@ public class GameWorld {
     }
 
     public GameMapCharacter getCharacterByName(String name) {
-
-        System.out.printf("name %s", name);
         if (name == null) {
             return null;
         }

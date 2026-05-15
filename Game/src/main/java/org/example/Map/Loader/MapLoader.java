@@ -10,7 +10,6 @@ import org.example.Map.Objects.*;
 import org.example.States.SpriteStates;
 import org.example.World.GameWorld;
 
-import java.io.File;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -44,8 +43,14 @@ public class MapLoader {
                     int targetX = ((Number) objData.properties.get("targetX")).intValue();
                     int targetY = ((Number) objData.properties.get("targetY")).intValue();
 
+                    if(targetMapID.equalsIgnoreCase("NULL")) {
+                        targetMapID = "";
+                        targetX = -1;
+                        targetY = -1;
+                    }
+
                     boolean isLocked = (boolean) objData.properties.get("islocked");
-                    String requiredKeyName = "";
+                    String requiredKeyName = "NULL";
                     String dname = "";
                     DialogueScene ds = null;
 
@@ -77,8 +82,8 @@ public class MapLoader {
                     break;
 
                 case "BED":
-                    int bedtargetX = ((Number) objData.properties.get("targetX")).intValue();
-                    int bedtargetY = ((Number) objData.properties.get("targetY")).intValue();
+                    int bedtargetX = (int) objData.properties.get("targetX");
+                    int bedtargetY = (int) objData.properties.get("targetY");
                     String dialogue = objData.properties.get("DIALOGUE").toString();
 
                     String dialogue_p = "Game/src/main/resources/Story/"
@@ -155,7 +160,7 @@ public class MapLoader {
      * @return MapId typeof String
      */
     private static String getMapID(String path) {
-        String filename = new File(path).getName();
+        String filename = new java.io.File(path).getName();
         return filename.replace(".tmj", "");
     }
 }

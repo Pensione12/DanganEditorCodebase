@@ -51,9 +51,6 @@ public class DaytimeHUDRenderer {
         int frameIndex = (animationCounter / speed) % sunFrames.length;
 
         Image currentFrame = sunFrames[frameIndex];
-        System.out.println(frameIndex);
-        System.out.println(currentFrame);
-
         drawRotatingRing(gc);
         gc.drawImage(currentFrame, 725,  25, 64, 64);
     }

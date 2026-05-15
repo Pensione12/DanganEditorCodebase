@@ -91,7 +91,6 @@ public class DialogueHUDRenderer {
         double boxW = 760;
         double boxH = 700;
 
-        System.out.println(hud);
         gc.drawImage(hud, boxX, boxY, boxW, boxH);
 
         gc.setFill(getDialogueColor(DialogueType.HELP));
@@ -123,7 +122,6 @@ public class DialogueHUDRenderer {
             String testLine = line + word + " ";
 
             if(testLine.length() > maxWidth) {
-                System.out.println("Im bigger");
                 gc.fillText(line, x, currentY);
                 line = word + " ";
                 currentY += lineHeight;

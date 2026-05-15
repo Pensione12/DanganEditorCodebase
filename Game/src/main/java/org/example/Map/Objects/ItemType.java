@@ -6,5 +6,6 @@ package org.example.Map.Objects;
 public enum ItemType {
     KEY,
     EVIDENCE,
-    NOTE
+    NOTE,
+    NORMAL
 }

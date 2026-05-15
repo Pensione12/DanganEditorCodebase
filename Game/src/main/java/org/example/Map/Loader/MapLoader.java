@@ -10,6 +10,7 @@ import org.example.Map.Objects.*;
 import org.example.States.SpriteStates;
 import org.example.World.GameWorld;
 
+import java.io.File;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -43,7 +44,20 @@ public class MapLoader {
                     int targetX = ((Number) objData.properties.get("targetX")).intValue();
                     int targetY = ((Number) objData.properties.get("targetY")).intValue();
 
-                    obj = new Door(objData.width, objData.height, objData.x, objData.y, targetMapID, targetX, targetY);
+                    boolean isLocked = (boolean) objData.properties.get("islocked");
+                    String requiredKeyName = "";
+                    String dname = "";
+                    DialogueScene ds = null;
+
+                    if(isLocked) {
+                        requiredKeyName = objData.properties.get("keyname").toString();
+                        dname = objData.properties.get("DIALOGUE").toString();
+                        String dpath = "Game/src/main/resources/Story/"
+                                + world.getCurrent_chapter().name() + "/Day" + world.getCurrent_day() + "/dialogues/" + dname;
+                        ds = DialogueLoader.load(dpath);
+                    }
+
+                    obj = new Door(objData.width, objData.height, objData.x, objData.y, targetMapID, targetX, targetY, isLocked, requiredKeyName, ds);
                     break;
 
                 case "WALL":
@@ -58,8 +72,8 @@ public class MapLoader {
                     String filename = objData.properties.get("DIALOGUE").toString();
                     String dialogue_path = "Game/src/main/resources/Story/"
                             + world.getCurrent_chapter().name() + "/Day" + world.getCurrent_day() + "/dialogues/" + filename;
-                    DialogueScene ds = DialogueLoader.load(dialogue_path);
-                    obj = new DialogueTrigger(objData.width, objData.height, objData.x, objData.y, ds);
+                    DialogueScene dialogue_s = DialogueLoader.load(dialogue_path);
+                    obj = new DialogueTrigger(objData.width, objData.height, objData.x, objData.y, dialogue_s);
                     break;
 
                 case "BED":
@@ -72,6 +86,27 @@ public class MapLoader {
                     DialogueScene scene = DialogueLoader.load(dialogue_p);
 
                     obj = new Bed(objData.width, objData.height, objData.x, objData.y, bedtargetX, bedtargetY, scene);
+                    break;
+
+                case "ITEM":
+                    String itemName = objData.properties.get("name").toString();
+                    String itemType = objData.properties.get("itemtype").toString().toUpperCase();
+
+                    ItemType type;
+
+                    try {
+                        type = ItemType.valueOf(itemType);
+                    } catch (Exception e) {
+                        type = ItemType.NORMAL;
+                    }
+
+                    obj = new Item(
+                            objData.width,
+                            objData.height,
+                            objData.x,
+                            objData.y,
+                            itemName,
+                            type);
                     break;
             }
 
@@ -120,7 +155,7 @@ public class MapLoader {
      * @return MapId typeof String
      */
     private static String getMapID(String path) {
-        String filename = new java.io.File(path).getName();
+        String filename = new File(path).getName();
         return filename.replace(".tmj", "");
     }
 }

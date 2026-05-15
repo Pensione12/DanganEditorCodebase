@@ -1,5 +1,7 @@
 package org.example.Map.Objects;
 
+import org.example.Dialogue.DialogueManager;
+import org.example.Dialogue.DialogueScene;
 import org.example.Map.Colideable;
 import org.example.Map.Interactable;
 import org.example.Map.Interaction;
@@ -16,6 +18,8 @@ public class Door extends GameMapObject implements Interactable, Colideable {
     private final int targetXpos;
     private final int targetYpos;
     private boolean isLocked;
+    private String requiredKeyName;
+    private DialogueScene ds;
 
     /**
      * Constructor of door
@@ -29,11 +33,14 @@ public class Door extends GameMapObject implements Interactable, Colideable {
      * @param targetYpos target Y tile position
      */
     public Door(double width, double height, double x, double y,
-                String targetmapID, int targetXpos, int targetYpos) {
+                String targetmapID, int targetXpos, int targetYpos, boolean isLocked, String requiredKeyName, DialogueScene ds) {
         super(width, height, x, y);
         this.targetmapID = targetmapID;
         this.targetYpos = targetYpos;
         this.targetXpos = targetXpos;
+        this.isLocked = isLocked;
+        this.requiredKeyName = requiredKeyName;
+        this.ds = ds;
     }
 
     public double getX() {
@@ -86,12 +93,29 @@ public class Door extends GameMapObject implements Interactable, Colideable {
      */
     @Override
     public void interact(Interaction interaction) {
-        if(interaction == null) {
+        if (interaction == null) {
             return;
         }
+
+        if (isLocked()) {
+            if (hasRequiredKey(interaction)) {
+                setLocked(false);
+                interaction.player().removeItemByName(requiredKeyName);
+            } else {
+                interaction.world().getDialogueManager().startDialogue(ds);
+                return;
+            }
+        }
+
         interaction.world().changeMap(targetmapID, targetXpos, targetYpos);
-        System.out.println("im interacting...sending on diff level...");
+    }
+
+    private boolean hasRequiredKey(Interaction interaction) {
+        if (requiredKeyName == null) {
+            return false;
+        }
+
+        return interaction.player().getInventory().stream().anyMatch(item -> item.getName().equals(requiredKeyName));
     }
 
 }
-

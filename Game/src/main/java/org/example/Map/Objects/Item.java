@@ -1,7 +1,9 @@
 package org.example.Map.Objects;
 
+import javafx.scene.image.Image;
 import org.example.Map.Interactable;
 import org.example.Map.Interaction;
+
 
 /**
  * Represents an item on the map
@@ -14,6 +16,8 @@ public class Item extends GameMapObject implements Interactable {
     private boolean pickedUp = false;
     private ItemType type;
 
+    private final Image image;
+
     /**
      * Constructor of item
      *
@@ -25,6 +29,13 @@ public class Item extends GameMapObject implements Interactable {
      * @param type item type {@link ItemType}
      */
     public Item(double width, double height, double x, double y, String name, ItemType type) {
+        super(width, height, x, y);
+        this.name = name;
+        this.type = type;
+
+        image = new Image("file:" +
+                "C:\\Users\\valor\\Documents\\Study\\Semestralka\\stadnvla\\Game\\src\\main\\resources\\GameAssets\\HUD\\"
+                + name + ".png");
     }
 
     /**
@@ -53,7 +64,12 @@ public class Item extends GameMapObject implements Interactable {
      */
     @Override
     public void interact(Interaction interaction) {
-        // pick up logic
+        if (pickedUp) {
+            return;
+        }
+
+        pickedUp = true;
+        interaction.player().addtoInventory(this);
     }
 
     public boolean isPickedUp() {
@@ -66,5 +82,9 @@ public class Item extends GameMapObject implements Interactable {
 
     public ItemType getType() {
         return type;
+    }
+
+    public Image getImage() {
+        return image;
     }
 }

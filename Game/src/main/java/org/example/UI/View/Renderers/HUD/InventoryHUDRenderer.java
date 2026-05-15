@@ -1,0 +1,81 @@
+package org.example.UI.View.Renderers.HUD;
+
+import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.image.Image;
+import javafx.scene.paint.Color;
+import javafx.scene.text.Font;
+import org.example.Map.Objects.Item;
+import org.example.World.GameWorld;
+
+import java.util.HashMap;
+import java.util.Map;
+
+public class InventoryHUDRenderer {
+
+    private static final double BOX_X = 100;
+    private static final double BOX_Y = 100;
+    private static final double BOX_W = 230;
+    private static final double BOX_H = 100;
+
+
+    public static void render(GraphicsContext gc, GameWorld game) {
+        if (!game.isInventoryOpen()) {
+            return;
+        }
+
+        drawInventoryBox(gc);
+        drawItems(gc, game);
+    }
+
+    private static void drawInventoryBox(GraphicsContext gc) {
+        gc.setFill(Color.rgb(0, 0, 0, 0.55));
+        gc.fillRoundRect(BOX_X, BOX_Y, BOX_W, BOX_H, 12, 12);
+
+        gc.setStroke(Color.WHITE);
+        gc.setLineWidth(2);
+        gc.strokeRoundRect(BOX_X, BOX_Y, BOX_W, BOX_H, 12, 12);
+
+        gc.setFill(Color.WHITE);
+        gc.setFont(Font.font("Arial", 14));
+        gc.fillText("Inventory", BOX_X + 15, BOX_Y + 20);
+    }
+
+    private static void drawItems(GraphicsContext gc, GameWorld game) {
+        int size = 32;
+        int gap = 8;
+
+        double startX = BOX_X + 15;
+        double startY = BOX_Y + 38;
+
+        int maxColumns = (int) ((BOX_W - 30) / (size + gap));
+        System.out.println("this");
+        System.out.println(game.getPlayer().getInventory().size());
+
+        for (int i = 0; i < game.getPlayer().getInventory().size(); i++) {
+            Item item = game.getPlayer().getInventory().get(i);
+            System.out.println("Im here");
+            System.out.println(item);
+
+            int col = i % maxColumns;
+            int row = i / maxColumns;
+
+            double x = startX + col * (size + gap);
+            double y = startY + row * (size + gap);
+
+            if (y + size > BOX_Y + BOX_H - 8) {
+                break;
+            }
+
+            gc.setFill(Color.rgb(255, 255, 255, 0.15));
+            gc.fillRoundRect(x - 3, y - 3, size + 6, size + 6, 6, 6);
+
+            gc.drawImage(
+                    item.getImage(),
+                    x,
+                    y,
+                    size,
+                    size
+            );
+        }
+    }
+}

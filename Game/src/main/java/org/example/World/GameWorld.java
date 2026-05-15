@@ -40,6 +40,8 @@ public class GameWorld {
     private TrialManager trialManager = new TrialManager();
     private EvidenceManager evidenceManager = new EvidenceManager();
 
+    private boolean inventoryOpen = false;
+
     /**
      * Constructor for GameWorld
      *
@@ -205,6 +207,14 @@ public class GameWorld {
         }
 
         return null;
+    }
+
+    public boolean isInventoryOpen() {
+        return inventoryOpen;
+    }
+
+    public void toggleInventory() {
+        inventoryOpen = !inventoryOpen;
     }
 }
 

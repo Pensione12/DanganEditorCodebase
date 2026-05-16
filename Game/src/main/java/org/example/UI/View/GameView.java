@@ -81,9 +81,14 @@ public class GameView {
     public void render() {
         gc.clearRect(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT);
 
-        // Trial screen has priority.
         if (world.getTrialManager().isActive()) {
             TrialHUDRenderer.render(gc, world, WINDOW_WIDTH, WINDOW_HEIGHT);
+
+            if (TrialHUDRenderer.isHudfinished()) {
+                TrialHUDRenderer.resetHudExitFinished();
+                world.getTrialManager().continueAfterCounter(world.getDialogueManager());
+            }
+
             return;
         }
 

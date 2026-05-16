@@ -1,17 +1,21 @@
 package org.example.UI.Controllers;
 
+import javafx.animation.PauseTransition;
+import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.event.EventType;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.util.Duration;
 import org.example.Map.Characters.Player;
 import org.example.Map.GameMap;
 import org.example.Map.Interactable;
 import org.example.Map.Interaction;
 import org.example.States.TrialState;
 import org.example.Trial.Evidence;
+import org.example.Trial.TrialManager;
 import org.example.UI.View.Renderers.HUD.DialogueHUDRenderer;
 import org.example.UI.View.Renderers.HUD.TrialHUDRenderer;
 import org.example.World.GameWorld;
@@ -157,7 +161,7 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
                     );
 
                     if (correct) {
-                        TrialHUDRenderer.showCounter();
+                        TrialHUDRenderer.startCorrectHitSequence();
                     }
                 }
             }

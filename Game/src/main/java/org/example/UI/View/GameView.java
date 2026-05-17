@@ -84,11 +84,10 @@ public class GameView {
         if (world.getTrialManager().isActive()) {
             TrialHUDRenderer.render(gc, world, WINDOW_WIDTH, WINDOW_HEIGHT);
 
-            if (TrialHUDRenderer.isHudfinished()) {
-                TrialHUDRenderer.resetHudExitFinished();
+            if (TrialHUDRenderer.isCorrectHitFinished()) {
+                TrialHUDRenderer.resetCorrectHitFinished();
                 world.getTrialManager().continueAfterCounter(world.getDialogueManager());
             }
-
             return;
         }
 

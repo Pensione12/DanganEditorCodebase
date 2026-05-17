@@ -100,15 +100,24 @@ public class Door extends GameMapObject implements Interactable, Colideable {
         if (isLocked()) {
             if (hasRequiredKey(interaction)) {
                 setLocked(false);
-                interaction.player().removeItemByName(requiredKeyName);
+                boolean deleted = interaction.player().removeItemByName(requiredKeyName);
+
+                if(deleted) {
+                    System.out.println("OK");
+                } else {
+                    System.out.println("ERROR");
+                }
             } else {
                 interaction.world().getDialogueManager().startDialogue(ds);
                 return;
             }
         }
 
-        interaction.world().changeMap(targetmapID, targetXpos, targetYpos);
+        if(!(this.targetmapID.equalsIgnoreCase("NULL"))) {
+            interaction.world().changeMap(targetmapID, targetXpos, targetYpos);
+        }
     }
+
 
     private boolean hasRequiredKey(Interaction interaction) {
         if (requiredKeyName == null) {

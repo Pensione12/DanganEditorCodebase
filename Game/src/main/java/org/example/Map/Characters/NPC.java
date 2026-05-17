@@ -1,16 +1,20 @@
 package org.example.Map.Characters;
 
-import org.example.Dialogue.DialogueLoader;
 import org.example.Dialogue.DialogueScene;
 import org.example.Map.Colideable;
 import org.example.Map.Interactable;
 import org.example.Map.Interaction;
 import org.example.States.SpriteStates;
-import org.example.World.GameWorld;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 public class NPC extends GameMapCharacter implements Interactable, Colideable {
+
+    private DialogueScene dialogueScene;
+    private List<String> requiredItemNames = new ArrayList<>();
+    private DialogueScene missingItemDialogueScene = null;;
 
     /**
      * Constructor for NPC
@@ -18,14 +22,16 @@ public class NPC extends GameMapCharacter implements Interactable, Colideable {
      * @param height character height
      * @param x characters position on x
      * @param y characters position on y
-     * @param sprites dictionary containing path for sprite and its corresponding State
-     * @param dialoguePath path to dialogue for npc
+     * @param sprites dictionary containing image and its corresponding State
+     * @param dialogueScene dialogue scene for npc
+     * @param name npcs name
      */
-    private DialogueScene dialogueScene;
-
-    public NPC(int width, int height, int x, int y, Map<SpriteStates, String> sprites, DialogueScene dialoguePath) {
-        super(width, height, x, y, sprites);
-        this.dialogueScene = DialogueLoader.load(dialoguePath.getId());
+    public NPC(int width, int height, int x, int y, Map<SpriteStates, String> sprites, DialogueScene dialogueScene, String name,
+               List<String> requiredItemNames, DialogueScene missingItemDialogueScene) {
+        super(width, height, x, y, sprites, name);
+        this.dialogueScene = dialogueScene;
+        this.requiredItemNames = requiredItemNames;
+        this.missingItemDialogueScene = missingItemDialogueScene;
     }
 
     /**
@@ -46,9 +52,17 @@ public class NPC extends GameMapCharacter implements Interactable, Colideable {
      */
     @Override
     public void interact(Interaction interaction) {
-        if (dialogueScene != null) {
-            interaction.world().getDialogueManager().startDialogue(dialogueScene);
+        if (!requiredItemNames.isEmpty() && !hasAllRequiredItems(interaction)) {
+            if (missingItemDialogueScene != null) {
+                interaction.world().getDialogueManager().startDialogue(missingItemDialogueScene);
+                for(String name : requiredItemNames) {
+                    interaction.player().removeItemByName(name);
+                }
+            }
+            return;
         }
+
+        interaction.world().getDialogueManager().startDialogue(dialogueScene);
     }
 
     /**
@@ -56,6 +70,16 @@ public class NPC extends GameMapCharacter implements Interactable, Colideable {
      */
     @Override
     public boolean blocksMovement() {
+        return true;
+    }
+
+    private boolean hasAllRequiredItems(Interaction interaction) {
+        for (String itemName : requiredItemNames) {
+            if (!interaction.player().hasItem(itemName)) {
+                return false;
+            }
+        }
+
         return true;
     }
 }

@@ -35,7 +35,7 @@ public class Item extends GameMapObject implements Interactable {
 
         image = new Image("file:" +
                 "C:\\Users\\valor\\Documents\\Study\\Semestralka\\stadnvla\\Game\\src\\main\\resources\\GameAssets\\HUD\\"
-                + name + ".png");
+                + "key_dorm" + ".png");
     }
 
     /**

@@ -5,6 +5,7 @@ import org.example.Dialogue.DialogueScene;
 import org.example.Map.Colideable;
 import org.example.Map.Interactable;
 import org.example.Map.Interaction;
+import org.example.Save.SaveManager;
 import org.example.World.GameWorldLoader;
 
 import java.util.Map;
@@ -37,6 +38,10 @@ public class Bed extends GameMapObject implements Interactable, Colideable {
 
     @Override
     public void interact(Interaction interaction) {
+        //save
+        SaveManager.save(interaction.world());
+
+        //interact (dialogue/chngemap)
         interaction.world().getDialogueManager().startDialogue(scene);
         interaction.world().nextDay();
         GameWorldLoader.loadDay(interaction.world());

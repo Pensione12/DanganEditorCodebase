@@ -1,0 +1,125 @@
+package org.example.Save;
+
+import org.example.Map.GameMap;
+import org.example.Map.Objects.Item;
+import org.example.Map.Objects.ItemType;
+import org.example.States.Chapter;
+import org.example.World.GameWorld;
+import org.example.World.GameWorldLoader;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.util.Properties;
+
+public class SaveManager {
+
+    private static final String SAVE_FILE = "save.properties";
+
+    public static void save(GameWorld world) {
+        try {
+            Properties save = new Properties();
+
+            save.setProperty("chapter", world.getCurrent_chapter().name());
+            save.setProperty("day", String.valueOf(world.getCurrent_day()));
+
+            save.setProperty("mapID", world.getCurrentMap().getId());
+
+            save.setProperty("playerX", String.valueOf(world.getPlayer().getX()));
+            save.setProperty("playerY", String.valueOf(world.getPlayer().getY()));
+
+            saveInventory(world, save);
+
+            FileOutputStream out = new FileOutputStream(SAVE_FILE);
+            save.store(out, "Game Save");
+
+            //todo add logger for that
+            System.out.println("game saved");
+            out.close();
+
+        } catch (Exception e) {
+            System.out.println(e);
+        }
+    }
+
+    private static void saveInventory(GameWorld world, Properties save) {
+        int inventorySize = world.getPlayer().getInventory().size();
+
+        save.setProperty("inventorySize", String.valueOf(inventorySize));
+
+        for (int i = 0; i < inventorySize; i++) {
+            Item item = world.getPlayer().getInventory().get(i);
+
+            save.setProperty("inventory." + i + ".name", item.getName());
+            save.setProperty("inventory." + i + ".type", item.getType().name());
+        }
+    }
+
+    public static boolean saveExists() {
+        return new File(SAVE_FILE).exists();
+    }
+
+    public static void load(GameWorld world) {
+        try {
+            Properties save = new Properties();
+
+            FileInputStream in = new FileInputStream(SAVE_FILE);
+            save.load(in);
+            in.close();
+
+            Chapter chapter = Chapter.valueOf(save.getProperty("chapter"));
+            int day = Integer.parseInt(save.getProperty("day"));
+
+            String mapID = save.getProperty("mapID");
+            double playerX = Double.parseDouble(save.getProperty("playerX"));
+            double playerY = Double.parseDouble(save.getProperty("playerY"));
+
+            world.setCurrent_chapter(chapter);
+            world.setCurrent_day(day);
+
+            GameWorldLoader.loadDay(world);
+
+            world.changeMap(
+                    mapID,
+                    (int) playerX,
+                    (int) playerY
+            );
+
+            loadInventory(world, save);
+            removePickedUpItemsFromAllMaps(world);
+
+        } catch (Exception e) {
+            System.out.println(e);
+        }
+    }
+
+    private static void removePickedUpItemsFromAllMaps(GameWorld world) {
+        for (GameMap map : world.getMaps().values()) {
+            map.getObjects().removeIf(obj -> {
+                if (!(obj instanceof Item item)) {
+                    return false;
+                }
+
+                return world.getPlayer().getInventory().stream()
+                        .anyMatch(invItem -> invItem.getName().equals(item.getName()));
+            });
+        }
+    }
+
+    private static void loadInventory(GameWorld world, Properties save) {
+        world.getPlayer().getInventory().clear();
+
+        int inventorySize = Integer.parseInt(save.getProperty("inventorySize", "0"));
+
+        for (int i = 0; i < inventorySize; i++) {
+            String name = save.getProperty("inventory." + i + ".name");
+            String typeText = save.getProperty("inventory." + i + ".type");
+
+            ItemType type = ItemType.valueOf(typeText);
+
+            Item item = new Item(16, 16, 0, 0, name, type);
+
+            world.getPlayer().addtoInventory(item);
+        }
+    }
+}

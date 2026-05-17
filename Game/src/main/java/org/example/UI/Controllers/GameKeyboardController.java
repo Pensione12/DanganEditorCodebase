@@ -1,25 +1,18 @@
 package org.example.UI.Controllers;
 
-import javafx.animation.PauseTransition;
-import javafx.event.ActionEvent;
+
 import javafx.event.EventHandler;
-import javafx.event.EventType;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
-import javafx.scene.input.MouseButton;
-import javafx.scene.input.MouseEvent;
-import javafx.util.Duration;
 import org.example.Map.Characters.Player;
 import org.example.Map.GameMap;
 import org.example.Map.Interactable;
 import org.example.Map.Interaction;
+import org.example.Save.SaveManager;
 import org.example.States.TrialState;
 import org.example.Trial.Evidence;
-import org.example.Trial.TrialManager;
-import org.example.UI.View.Renderers.HUD.DialogueHUDRenderer;
 import org.example.UI.View.Renderers.HUD.TrialHUDRenderer;
 import org.example.World.GameWorld;
-
 
 /**
  * Handles keyboard input during gameplay
@@ -110,7 +103,7 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
                 if (game.getEvidenceManager().getEvidenceById("door_record") == null) {
                     game.getEvidenceManager().addEvidence(new Evidence(
                             "door_record",
-                            "Door oppened",
+                            "28 ударов ножом",
                             "A record showing the door could not have been locked the whole time.",
                             false
                     ));
@@ -120,7 +113,7 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
 
                     game.getEvidenceManager().addEvidence(new Evidence(
                             "not_door",
-                            "Missing key",
+                            "Непридумал",
                             "Victim didnt have their key on them",
                             false
                     ));
@@ -132,10 +125,8 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
                         game.getEvidenceManager()
                 );
             }
-
-            case TAB -> {
-                game.toggleInventory();
-            }
+            case TAB -> game.toggleInventory();
+            case U -> SaveManager.load(game);
         }
     }
 
@@ -154,11 +145,14 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
                 case ENTER -> game.getTrialManager().nextDebateStatement();
                 case TAB -> game.getTrialManager().selectNextTruthBullet();
                 case SPACE -> {
+                    if (TrialHUDRenderer.isBulletShotActive() || TrialHUDRenderer.isCorrectHitActive()) {
+                        return;
+                    }
+
                     boolean hitStatement = TrialHUDRenderer.isCursorOnCurrentStatement();
-                    boolean correct = game.getTrialManager().shootCurrentStatement(
-                            game.getDialogueManager(),
-                            hitStatement
-                    );
+                    boolean correct = game.getTrialManager().shootCurrentStatement(hitStatement);
+
+                    TrialHUDRenderer.startBulletShot(correct);
 
                     if (correct) {
                         TrialHUDRenderer.startCorrectHitSequence();

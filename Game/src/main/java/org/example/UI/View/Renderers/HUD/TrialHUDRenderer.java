@@ -237,7 +237,6 @@ public class TrialHUDRenderer {
         bulletTargetX = mouseX;
         bulletTargetY = mouseY;
 
-        // start from sky/right side
         bulletStartX = bulletTargetX + 350;
         bulletStartY = bulletTargetY - 100;
 
@@ -263,7 +262,6 @@ public class TrialHUDRenderer {
                 t = 1.0;
             }
 
-            // gravity-like acceleration
             double eased = t * t;
 
             bulletCurrentX = bulletStartX + (bulletTargetX - bulletStartX) * eased;
@@ -360,7 +358,6 @@ public class TrialHUDRenderer {
             return;
         }
 
-        // wait until bullet reaches cursor
         if (bulletShotFrame < BULLET_FLY_DURATION) {
             return;
         }
@@ -674,11 +671,7 @@ public class TrialHUDRenderer {
     private static void drawCounterSpeedLines(GraphicsContext gc) {
         gc.drawImage(
                 counterImage,
-
-                // source crop
                 520, 575, 460, 550,
-
-                // destination
                 0, -100, 800, 700
         );
     }

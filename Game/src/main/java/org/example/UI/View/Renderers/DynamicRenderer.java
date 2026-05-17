@@ -5,6 +5,8 @@ import javafx.scene.image.Image;
 import org.example.Map.Characters.GameMapCharacter;
 import org.example.Map.GameMap;
 import org.example.Map.Interactable;
+import org.example.Map.Objects.GameMapObject;
+import org.example.Map.Objects.Item;
 import org.example.World.GameWorld;
 
 /**
@@ -31,6 +33,7 @@ public class DynamicRenderer {
     public static void render(GraphicsContext gc, GameWorld game) {
         renderNPCs(gc, game);
         renderPlayer(gc, game.getPlayer());
+        renderItems(gc, game);
         renderInteractionsNotes(gc, game);
 
         //gc.drawImage(); // dont forget to add player animation logic in gamemapcharacter later
@@ -98,5 +101,28 @@ public class DynamicRenderer {
 
         gc.drawImage(sprite, ch.getX() * 16, ch.getY() * 16, ch.getWidth(), ch.getHeight());
 
+    }
+
+    private static void renderItems(GraphicsContext gc, GameWorld game) {
+        GameMap map = game.getCurrentMap();
+        for (GameMapObject obj : map.getObjects()) {
+            if (!(obj instanceof Item item)) {
+                continue;
+            }
+
+            if (item.isPickedUp()) {
+                continue;
+            }
+
+            Image sprite = item.getImage();
+
+            gc.drawImage(
+                    sprite,
+                    item.getX(),
+                    item.getY(),
+                    item.getWidth(),
+                    item.getHeight()
+            );
+        }
     }
 }

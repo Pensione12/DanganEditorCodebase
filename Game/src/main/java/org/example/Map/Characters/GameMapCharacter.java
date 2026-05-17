@@ -94,9 +94,6 @@ public abstract class GameMapCharacter {
     }
 
     public Image getSprite(SpriteStates state) {
-        if (state == null) {
-            return getCurrentSprite();
-        }
 
         Image sprite = sprites.get(state);
 

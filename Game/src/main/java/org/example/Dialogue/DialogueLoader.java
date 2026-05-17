@@ -15,11 +15,14 @@ public class DialogueLoader {
      * @return Loaded DialogueScene ready to begin
      */
     public static DialogueScene load(String path) {
+
         try (FileReader reader = new FileReader(path)) {
             Gson gson = new Gson();
+            System.out.println("Loaded dialogue" + path);
             return gson.fromJson(reader, DialogueScene.class);
         } catch (Exception e) {
-            System.out.println("ERROR: Could not load dialogue " + path);
+            System.out.println(e);
+            System.out.println("ERROR: Could not load dialogue" + path);
             return null;
         }
     }

@@ -21,7 +21,6 @@ public class TrialManager {
     private NonStopDebate activeDebate;
     private int currentStepIndex = 0;
     private boolean active = false;
-    private String message = "";
 
     private final List<TruthBullet> truthBullets = new ArrayList<>();
     private int selectedBulletIndex = 0;
@@ -29,10 +28,10 @@ public class TrialManager {
     public void initTrial(String trialPath, DialogueManager dialogueManager, EvidenceManager investigationEvidence) {
         TrialData trial = TrialLoader.load(trialPath);
         createTruthBulletsFromEvidence(investigationEvidence);
-        startTrial(trial, dialogueManager, investigationEvidence);
+        startTrial(trial, dialogueManager);
     }
 
-    public void startTrial(TrialData trial, DialogueManager dialogueManager, EvidenceManager investigationEvidence) {
+    public void startTrial(TrialData trial, DialogueManager dialogueManager) {
         if (trial == null || trial.getSteps() == null || trial.getSteps().isEmpty()) {
             System.out.println("Cannot start empty trial.");
             return;
@@ -42,7 +41,6 @@ public class TrialManager {
         this.currentStepIndex = 0;
         this.active = true;
         this.activeDebate = null;
-        this.message = "Class trial started.";
 
         beginCurrentStep(dialogueManager);
     }
@@ -76,7 +74,6 @@ public class TrialManager {
         this.activeDebate = null;
         this.currentStepIndex = 0;
         this.active = false;
-        this.message = "Trial finished.";
     }
 
     public void advanceAfterDialogue(DialogueManager dialogueManager) {
@@ -118,7 +115,6 @@ public class TrialManager {
             activeDebate = null;
             DialogueScene scene = DialogueLoader.load(step.getPath());
             dialogueManager.startDialogue(scene);
-            message = "Dialogue step.";
             return;
         }
 
@@ -126,13 +122,11 @@ public class TrialManager {
             activeDebate = TrialLoader.loadDebate(step.getPath());
 
             if (activeDebate == null) {
-                message = "Could not load debate. Skipping step.";
                 nextStep(dialogueManager);
                 return;
             }
 
             activeDebate.reset();
-            message = "Nonstop Debate! Find the contradiction.";
         }
     }
 
@@ -142,27 +136,21 @@ public class TrialManager {
         }
     }
 
-    public boolean shootCurrentStatement(DialogueManager dialogueManager, boolean hitStatement) {
+    public boolean shootCurrentStatement(boolean hitStatement) {
         if (activeDebate == null || activeDebate.isFinished()) {
             return false;
         }
 
         if (!hitStatement) {
-            message = "MISS!";
             return false;
         }
 
         boolean correct = activeDebate.checkContradiction(getSelectedTruthBullet());
-
-        if (correct) {
-            message = "BREAK!";
-            nextStep(dialogueManager);
-        } else {
-            message = "WRONG!";
-            activeDebate.nextStatement();
-        }
-
         return correct;
+    }
+
+    public void continueAfterCounter(DialogueManager dialogueManager) {
+        nextStep(dialogueManager);
     }
 
     public void selectNextTruthBullet() {
@@ -199,10 +187,6 @@ public class TrialManager {
         return truthBullets;
     }
 
-    public String getMessage() {
-        return message;
-    }
-
     /**
      * @return current trial step, or null if no trial is active
      */
@@ -222,11 +206,4 @@ public class TrialManager {
         return active;
     }
 
-    public TrialData getActiveTrial() {
-        return activeTrial;
-    }
-
-    public int getCurrentStepIndex() {
-        return currentStepIndex;
-    }
 }

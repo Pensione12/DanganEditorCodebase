@@ -13,9 +13,6 @@ public class DialogueScene {
     private String end;
     private List<DialogueLine> lines = new ArrayList<>();
 
-    public DialogueScene() {
-    }
-
     public DialogueScene(String id, String start, String end, List<DialogueLine> lines) {
         this.id = id;
         this.start = start;
@@ -39,3 +36,4 @@ public class DialogueScene {
         return lines;
     }
 }
+

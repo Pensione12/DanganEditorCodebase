@@ -1,7 +1,6 @@
 package org.example.Map.Objects;
 
 import org.example.Dialogue.DialogueScene;
-import org.example.Map.Colideable;
 import org.example.Map.Interactable;
 import org.example.Map.Interaction;
 
@@ -33,8 +32,6 @@ public class DialogueTrigger extends GameMapObject implements Interactable {
 
     @Override
     public void interact(Interaction interaction) {
-        System.out.println(scene.getLines());
-        System.out.println("Printing");
         interaction.world().getDialogueManager().startDialogue(scene);
     }
 }

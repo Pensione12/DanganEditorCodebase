@@ -50,25 +50,36 @@ public class Player extends GameMapCharacter {
         inventory.add(item);
     }
 
-    public void removeFromInventory(Item item) {
-        if (item == null) {
-            return;
-        }
-
-        inventory.remove(item);
-    }
-
-    public void removeItemByName(String itemName) {
+    public boolean removeItemByName(String itemName) {
         if (itemName == null) {
-            return;
+            return false;
         }
 
         for (Item item : inventory) {
             if (item.getName().equals(itemName)) {
                 inventory.remove(item);
+                return true;
             }
         }
+
+        return false;
     }
+
+    public boolean hasItem(String itemName) {
+        if(itemName == null) {
+            return false;
+        }
+
+        for(Item item : inventory) {
+            if(item.getName().equalsIgnoreCase(itemName)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+
 }
 
 

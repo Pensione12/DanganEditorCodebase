@@ -5,14 +5,8 @@ import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
 import javafx.scene.image.WritableImage;
-import javafx.scene.paint.Color;
-import javafx.scene.text.Font;
-import javafx.scene.text.FontWeight;
 import org.example.Map.Loader.Data.TiledMapData;
 import org.example.Map.Loader.Data.TiledTileSet;
-import org.example.World.GameWorld;
-
-
 /**
  * Renders static map content into a cached background image
  * Responcible for drawing layer of Tiled from structure {@link TiledMapData}
@@ -21,14 +15,6 @@ import org.example.World.GameWorld;
  * from dynamic rendering
  */
 public class BackgroundRenderer {
-
-    private static Image daytimeHudImage;
-
-    private static void loadImages() {
-        if (daytimeHudImage == null) {
-            daytimeHudImage = new Image("file:"+"C:\\Users\\valor\\Downloads\\daytime_transparent.png");
-        }
-    }
 
     /**
      * Renders background of a map into an image

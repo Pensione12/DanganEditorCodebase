@@ -15,13 +15,14 @@ public class DialogueManager {
      */
     public void startDialogue(DialogueScene scene) {
         if (scene == null || scene.getLines() == null || scene.getLines().isEmpty()) {
-            System.out.println("Cannot start empty dialogue");
             return;
         }
 
         this.activeScene = scene;
         this.currentIndex = 0;
         this.active = true;
+
+        printCurrentLine();
     }
 
     /**
@@ -38,6 +39,8 @@ public class DialogueManager {
         if (currentIndex >= activeScene.getLines().size()) {
             endDialogue();
         }
+
+        printCurrentLine();
     }
 
     public DialogueLine getCurrentLine() {
@@ -71,5 +74,13 @@ public class DialogueManager {
 
     public int getCurrentIndex() {
         return currentIndex;
+    }
+
+    private void printCurrentLine() {
+        DialogueLine curLine = getCurrentLine();
+
+        if (curLine != null) {
+            System.out.println("cur_line: " + curLine.getText());
+        }
     }
 }

@@ -7,6 +7,8 @@ import org.example.Map.Loader.Data.TiledMapData;
 import org.example.Map.Loader.MapLoader;
 import org.example.Map.Loader.TiledLoader;
 import org.example.UI.View.Renderers.BackgroundRenderer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.File;
 import java.util.Map;
@@ -21,13 +23,15 @@ import java.util.Map;
  * from the file
  */
 public class GameWorldLoader {
-
+    private static final Logger LOG = LoggerFactory.getLogger(GameWorldLoader.class);
     /**
      * Loads world configuration from the given file
      *
      * @param world main instance of world to be cleaned and renewed
      */
     public static void loadDay(GameWorld world) {
+        LOG.info("INFO: loading Day... {}", world.getCurrent_day());
+
         String folder = "Game/src/main/resources/Story/"
                 + world.getCurrent_chapter().toString()
                 + "/Day"
@@ -39,7 +43,7 @@ public class GameWorldLoader {
         world.getMaps().clear();
         world.getBackgrounds().clear();
 
-        System.out.println("Looking for maps in: " + mapsFolder.getAbsolutePath());
+        LOG.debug("Looking for maps in: {}", mapsFolder.getAbsolutePath());
 
         for (File file : mapsFolder.listFiles()) {
             if (file.getName().endsWith(".tmj")) {

@@ -5,6 +5,8 @@ import org.example.Map.Loader.Data.TiledMapData;
 import org.example.Map.Loader.Data.TiledObjectData;
 import org.example.Map.Loader.Data.TiledTileSet;
 import org.example.Map.Loader.Data.TiledTileSetInfo;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -21,7 +23,7 @@ import java.io.FileReader;
  * Uses gson library for working with Jsons.
  */
 public class TiledLoader {
-
+    private static final Logger LOG = LoggerFactory.getLogger(TiledLoader.class);
     /**
      * Loads Tiled map data from a file.
      *
@@ -43,8 +45,7 @@ public class TiledLoader {
 
             for (JsonElement tsElement : tileSets) {
                 JsonObject tsObj = tsElement.getAsJsonObject();
-                System.out.println("Tileset JSON: " + tsObj);
-
+                LOG.info("INFO: Tileset JSON: " + tsObj);
                 int firstgid = tsObj.get("firstgid").getAsInt();
 
                 String tsxSource = tsObj.get("source").getAsString();
@@ -135,10 +136,10 @@ public class TiledLoader {
                 }
             }
         } catch (FileNotFoundException e) {
-            System.out.println("ERROR: No such map found");
+            LOG.error("ERROR: No map found by path: " + path);
             throw new RuntimeException(e);
         } catch (Exception e) {
-            System.out.println("ERROR: Exception occured pretty bad" + e);
+            LOG.error("ERROR: Exception occured:" + e);
         }
         return mpData;
     }

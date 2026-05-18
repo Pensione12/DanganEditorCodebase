@@ -10,6 +10,9 @@ import org.example.States.Chapter;
 import org.example.States.GameStates;
 import org.example.Trial.EvidenceManager;
 import org.example.Trial.TrialManager;
+import org.example.UI.Controllers.GameKeyboardController;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -23,6 +26,7 @@ import java.util.Map;
  * retrieving interactable objects near the player
  */
 public class GameWorld {
+    private static final Logger LOG = LoggerFactory.getLogger(GameWorld.class);
 
     private final Map<String, GameMap> maps = new HashMap<>();
     private List<GameMapCharacter> characters = new ArrayList<>();
@@ -54,12 +58,12 @@ public class GameWorld {
 
     public void addMap(GameMap map) {
         if (map == null) {
-            System.out.println("ERROR: tried to add null map");
+            LOG.warn("WARNING: Trying to add non map object");
             return;
         }
 
         maps.put(map.getId(), map);
-        System.out.println("Added map: " + map.getId());
+        LOG.warn("INFO: Map added successfully {}", map.getId());
     }
 
     public int getCurrent_day() {
@@ -146,7 +150,7 @@ public class GameWorld {
         }
         this.currentMap = map;
 
-        System.out.println("current map set to be" + map);
+        LOG.info("INFO: Setting map to be {}", map.getId());
     }
     /**
      * Sets active map and moves player to (x,y)
@@ -158,22 +162,21 @@ public class GameWorld {
     public void changeMap(String mapId, int x, int y) {
         currentMap = maps.get(mapId);
         if(!maps.containsKey(mapId)) {
-            System.out.println("ERROR: map not found" + mapId);
+            LOG.error("ERROR: map not found {}", mapId);
         }
 
         GameMap nextMap = maps.get(mapId);
 
-        System.out.println("Trying to change to: " + mapId);
-        System.out.println("Available maps: " + maps.keySet());
+        LOG.info("Trying to change to: {}", mapId);
+        LOG.warn("INFO: Available maps {}", maps.keySet());
 
         if (nextMap == null) {
-            System.out.println("ERROR: map not found: " + mapId);
-            System.out.println("Available maps: " + maps.keySet());
+            LOG.error("ERROR: map not found: {}", mapId);
             return;
         }
 
         player.setPosition(x, y);
-        System.out.println("changed map to..." + mapId);
+        LOG.info("INFO: Changed map to {}", nextMap.getId());
 
     }
 

@@ -5,6 +5,8 @@ import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.parser.Parser;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.File;
 
@@ -13,7 +15,7 @@ import java.io.File;
  * Uses JSoup to parse XML and extract tile size and image path
  */
 public class TileSetLoader {
-
+    private static final Logger LOG = LoggerFactory.getLogger(TileSetLoader.class);
     /**
      * Loads tileset data from a TSX file
      *
@@ -25,8 +27,8 @@ public class TileSetLoader {
         try {
 
             File tsxfile = new File(tsxPath);
-            System.out.println("Im getting" + tsxfile.getPath());
-            System.out.println("Loading TSX: " + tsxfile);
+
+            LOG.info("INFO: Loading TSX path: " + tsxfile.getPath());
 
             Document doc = Jsoup.parse(tsxfile, "UTF-8", "", Parser.xmlParser());
 
@@ -43,14 +45,12 @@ public class TileSetLoader {
             File pngfile = new File(tsxfile.getParentFile(), png);
             info.imagePath = pngfile.getAbsolutePath();
 
-            System.out.println("PNG relative: " + png);
-            System.out.println("PNG resolved: " + pngfile.getAbsolutePath());
-
-
+            LOG.info("INFO: PNG resolved for tileset" + png);
             return info;
 
         } catch (Exception e) {
-            throw new RuntimeException("not loaded tilset" + tsxPath + e);
+            LOG.error("ERROR: TilesetLoader exception: " + e);
+            return null;
         }
     }
 }

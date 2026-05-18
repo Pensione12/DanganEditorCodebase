@@ -8,10 +8,11 @@ import org.example.Map.Interaction;
 import org.example.Save.SaveManager;
 import org.example.World.GameWorldLoader;
 
-import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class Bed extends GameMapObject implements Interactable, Colideable {
-
+    private static final Logger LOG = LoggerFactory.getLogger(Bed.class);
     private final DialogueScene scene;
     private final int targetXpos;
     private final int targetYpos;
@@ -38,6 +39,7 @@ public class Bed extends GameMapObject implements Interactable, Colideable {
 
     @Override
     public void interact(Interaction interaction) {
+        LOG.info("INFO: Interacting with BED");
         //save
         SaveManager.save(interaction.world());
 

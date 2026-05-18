@@ -15,6 +15,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /**
  * Converts loaded data from {@link TiledLoader}
  * Transforms Tiled objects into game-specific objects such as {@link Wall} and {@link Door}
@@ -22,7 +25,7 @@ import java.util.Map;
  */
 public class MapLoader {
 
-
+    private static final Logger LOG = LoggerFactory.getLogger(MapLoader.class);
     /**
      * Loads a map from path and converts it into a {@link GameMap}.
      *
@@ -38,7 +41,7 @@ public class MapLoader {
 
         for(TiledObjectData objData : tiledData.objects) {
             GameMapObject obj = null;
-            System.out.println("Got obj type " + objData.type.toUpperCase());
+            LOG.info("INFO: Imported object typeof: " + objData.type.toUpperCase());
             switch (objData.type.toUpperCase()) {
                 case "DOOR":
                     String targetMapID = "NULL";
@@ -204,7 +207,7 @@ public class MapLoader {
         sprites.put(SpriteStates.HAPPY, basePath + "HAPPY.png");
         sprites.put(SpriteStates.SPECIAL, basePath + "SPECIAL.png");
 
-        System.out.println(sprites);
+        LOG.info("INFO: Loaded sprites: " + sprites);
         return sprites;
     }
 

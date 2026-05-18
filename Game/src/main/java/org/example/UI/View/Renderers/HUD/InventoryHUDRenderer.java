@@ -1,14 +1,10 @@
 package org.example.UI.View.Renderers.HUD;
 
 import javafx.scene.canvas.GraphicsContext;
-import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import org.example.Map.Objects.Item;
 import org.example.World.GameWorld;
-
-import java.util.HashMap;
-import java.util.Map;
 
 public class InventoryHUDRenderer {
 
@@ -48,13 +44,9 @@ public class InventoryHUDRenderer {
         double startY = BOX_Y + 38;
 
         int maxColumns = (int) ((BOX_W - 30) / (size + gap));
-        System.out.println("this");
-        System.out.println(game.getPlayer().getInventory().size());
 
         for (int i = 0; i < game.getPlayer().getInventory().size(); i++) {
             Item item = game.getPlayer().getInventory().get(i);
-            System.out.println("Im here");
-            System.out.println(item);
 
             int col = i % maxColumns;
             int row = i / maxColumns;

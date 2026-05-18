@@ -4,15 +4,20 @@ package org.example.UI.Controllers;
 import javafx.event.EventHandler;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import org.example.Dialogue.DialogueScene;
 import org.example.Map.Characters.Player;
 import org.example.Map.GameMap;
 import org.example.Map.Interactable;
 import org.example.Map.Interaction;
 import org.example.Save.SaveManager;
 import org.example.States.TrialState;
+import org.example.Trial.Choice;
 import org.example.Trial.Evidence;
+import org.example.Trial.TrialManager;
 import org.example.UI.View.Renderers.HUD.TrialHUDRenderer;
 import org.example.World.GameWorld;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Handles keyboard input during gameplay
@@ -21,6 +26,7 @@ import org.example.World.GameWorld;
  * and triggering interactions with nearby objects
  */
 public class GameKeyboardController implements EventHandler<KeyEvent> {
+    private static final Logger LOG = LoggerFactory.getLogger(GameKeyboardController.class);
 
     private final GameWorld game;
 
@@ -37,7 +43,6 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
      */
     @Override
     public void handle(KeyEvent keyEvent) {
-
         if (game.getTrialManager().isActive()) {
             handleTrialInput(keyEvent);
             return;
@@ -61,6 +66,7 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
             return;
         }
 
+        LOG.info("INFO: Pressed..." + keyEvent.getCode());
         switch (keyEvent.getCode()) {
             case W -> {
                 boolean move = map.canMoveTo(player.getX(), player.getY() - 0.5);
@@ -110,7 +116,6 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
                 }
 
                 if (game.getEvidenceManager().getEvidenceById("not_door") == null) {
-
                     game.getEvidenceManager().addEvidence(new Evidence(
                             "not_door",
                             "Непридумал",
@@ -156,6 +161,24 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
 
                     if (correct) {
                         TrialHUDRenderer.startCorrectHitSequence();
+                    }
+                }
+            }
+        }
+
+        if (game.getTrialManager().getCurrentState() == TrialState.CHOICE) {
+            switch (keyEvent.getCode()) {
+                case W -> game.getTrialManager().moveChoiceUp();
+                case S -> game.getTrialManager().moveChoiceDown();
+
+                case ENTER -> {
+                    Choice choice = game.getTrialManager().confirmChoice();
+
+                    if (choice != null && choice.isCorrect()) {
+                        game.getTrialManager().continueAfterMinigame(
+                                game.getDialogueManager());
+                    } else if (choice != null) {
+                        game.getDialogueManager().startDialogue(choice.getWrong_dialogue());
                     }
                 }
             }

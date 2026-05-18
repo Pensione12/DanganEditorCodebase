@@ -3,9 +3,11 @@ package org.example.Map.Objects;
 import org.example.Dialogue.DialogueScene;
 import org.example.Map.Interactable;
 import org.example.Map.Interaction;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class DialogueTrigger extends GameMapObject implements Interactable {
-
+    private static final Logger LOG = LoggerFactory.getLogger(DialogueTrigger.class);
     private final DialogueScene scene;
 
     /**
@@ -32,6 +34,7 @@ public class DialogueTrigger extends GameMapObject implements Interactable {
 
     @Override
     public void interact(Interaction interaction) {
+        LOG.info("INFO: Interacting with DIALOGUETRIGGER");
         interaction.world().getDialogueManager().startDialogue(scene);
     }
 }

@@ -15,7 +15,11 @@ import org.example.Trial.NonStopDebateStatement;
 import org.example.Trial.TrialManager;
 import org.example.Trial.TruthBullet;
 import org.example.World.GameWorld;
+import org.example.Trial.Choice;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
+import java.util.List;
 import java.util.Random;
 
 /**
@@ -68,7 +72,6 @@ public class TrialHUDRenderer {
     private static long lastTypeTime = 0;
 
     private static final long TYPE_DELAY = 30_000_000;
-
 
     //flying text
     private static double debateTextX = 850;
@@ -124,7 +127,6 @@ public class TrialHUDRenderer {
 
     //bullet mechanic
     private static boolean bulletShotActive = false;
-    private static boolean bulletShotFinished = false;
     private static boolean bulletShotWasCorrect;
     private static int bulletShotFrame = 0;
 
@@ -139,10 +141,6 @@ public class TrialHUDRenderer {
 
     private static double bulletCurrentX;
     private static double bulletCurrentY;
-
-    private static double bulletPreviousX;
-    private static double bulletPreviousY;
-
 
     public static void render(GraphicsContext gc, GameWorld world, int width, int height) {
         if (!world.getTrialManager().isActive()) {
@@ -161,6 +159,19 @@ public class TrialHUDRenderer {
         if (trialManager.getCurrentState() == TrialState.NONSTOP_DEBATE) {
             renderNonstopDebateMode(gc, world, width, height);
         }
+        if (trialManager.getCurrentState() == TrialState.CHOICE) {
+            renderChoiceMode(gc, world, width, height);
+        }
+    }
+
+    private static void renderChoiceMode(GraphicsContext gc, GameWorld world, int width, int height) {
+        TrialManager trialManager = world.getTrialManager();
+
+        if (world.getDialogueManager().isActive()) {
+            renderDialogueMode(gc, world, width, height);
+            return;
+        }
+        drawChoiceBar(gc, trialManager, width, height);
     }
 
     private static void renderDialogueMode(GraphicsContext gc, GameWorld world, int width, int height) {
@@ -170,6 +181,64 @@ public class TrialHUDRenderer {
         drawTrialHudImage(gc, width, height);
         drawTrialDialogue(gc, world);
     }
+
+    private static void drawChoiceBar(GraphicsContext gc, TrialManager trialManager, int width, int height) {
+        List<Choice> choices = trialManager.getCurrentChoices();
+
+        if (choices == null || choices.isEmpty()) {
+            return;
+        }
+
+        int selected = trialManager.getSelectedChoiceIndex();
+
+        double boxW = 560;
+        double optionH = 52;
+        double gap = 12;
+
+        double startX = (width - boxW) / 2.0;
+        double startY = height - 270;
+
+        String question = trialManager.getChoiceQuestion();
+
+        gc.setFont(Font.font("Arial", FontWeight.EXTRA_BOLD, 24));
+
+        if (question != null && !question.isBlank()) {
+            gc.setStroke(Color.BLACK);
+            gc.setLineWidth(5);
+            gc.strokeText(question, startX, startY - 28);
+
+            gc.setFill(Color.WHITE);
+            gc.fillText(question, startX, startY - 28);
+        }
+
+        gc.setFont(Font.font("Arial", FontWeight.EXTRA_BOLD, 22));
+
+        for (int i = 0; i < choices.size(); i++) {
+            double y = startY + i * (optionH + gap);
+
+            boolean isSelected = i == selected;
+
+            gc.setFill(isSelected
+                    ? Color.rgb(190, 20, 55, 0.9)
+                    : Color.rgb(0, 0, 0, 0.75));
+
+            gc.fillRoundRect(startX, y, boxW, optionH, 16, 16);
+
+            gc.setStroke(isSelected ? Color.WHITE : Color.GRAY);
+            gc.setLineWidth(isSelected ? 4 : 2);
+            gc.strokeRoundRect(startX, y, boxW, optionH, 16, 16);
+
+            gc.setFill(Color.WHITE);
+
+            if (isSelected) {
+                gc.fillText("▶", startX + 20, y + 34);
+            }
+
+            gc.fillText(choices.get(i).getText(), startX + 65, y + 34);
+        }
+    }
+
+
 
     private static void renderNonstopDebateMode(GraphicsContext gc, GameWorld world, int width, int height) {
         updateCorrectHitSequence();
@@ -218,9 +287,6 @@ public class TrialHUDRenderer {
         hideTrialSprite = false;
     }
 
-    public static boolean isBulletShotFinished() {
-        return bulletShotFinished;
-    }
 
     public static void startBulletShot(boolean correct) {
 
@@ -229,7 +295,6 @@ public class TrialHUDRenderer {
         }
 
         bulletShotActive = true;
-        bulletShotFinished = false;
         bulletShotWasCorrect = correct;
         bulletShotFrame = 0;
 
@@ -242,9 +307,6 @@ public class TrialHUDRenderer {
 
         bulletCurrentX = bulletStartX;
         bulletCurrentY = bulletStartY;
-
-        bulletPreviousX = bulletStartX;
-        bulletPreviousY = bulletStartY;
     }
 
     private static void updateBulletShot() {
@@ -253,9 +315,6 @@ public class TrialHUDRenderer {
         }
 
         if (bulletShotFrame < BULLET_FLY_DURATION) {
-            bulletPreviousX = bulletCurrentX;
-            bulletPreviousY = bulletCurrentY;
-
             double t = bulletShotFrame / (double) BULLET_FLY_DURATION;
 
             if (t > 1.0) {
@@ -272,17 +331,8 @@ public class TrialHUDRenderer {
 
         if (bulletShotFrame >= BULLET_TOTAL_DURATION) {
             bulletShotActive = false;
-            bulletShotFinished = true;
             bulletShotFrame = 0;
         }
-    }
-
-    public static boolean wasBulletShotCorrect() {
-        return bulletShotWasCorrect;
-    }
-
-    public static void resetBulletShotFinished() {
-        bulletShotFinished = false;
     }
 
     public static boolean isBulletShotActive() {
@@ -507,6 +557,8 @@ public class TrialHUDRenderer {
 
         gc.restore();
     }
+
+
 
     private static void drawTrialDialogue(GraphicsContext gc, GameWorld world) {
         DialogueLine curLine = world.getDialogueManager().getCurrentLine();

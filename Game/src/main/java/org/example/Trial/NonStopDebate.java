@@ -1,5 +1,8 @@
 package org.example.Trial;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -13,6 +16,7 @@ import java.util.List;
  * player finds it
  */
 public class NonStopDebate {
+    private static final Logger LOG = LoggerFactory.getLogger(NonStopDebate.class);
 
     private String id;
     private List<NonStopDebateStatement> statements = new ArrayList<>();
@@ -58,6 +62,7 @@ public class NonStopDebate {
     }
 
     public void nextStatement() {
+        LOG.info("INFO: next statement...");
         if (statements == null || statements.isEmpty() || finished) {
             return;
         }
@@ -79,6 +84,7 @@ public class NonStopDebate {
     }
 
     public boolean checkContradiction(TruthBullet bullet) {
+        LOG.info("INFO: Checking contradiction...");
         if (bullet == null || getCurrentStatement() == null) {
             return false;
         }

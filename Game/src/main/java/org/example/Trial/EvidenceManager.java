@@ -1,5 +1,9 @@
 package org.example.Trial;
 
+import org.example.Map.GameMap;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -16,6 +20,11 @@ public class EvidenceManager {
      * @param evidence evidence for adding
      */
     public void addEvidence(Evidence evidence) {
+        if (evidence == null) {
+            return;
+        }
+
+        evidenceList.add(evidence);
     }
 
     /**
@@ -25,6 +34,17 @@ public class EvidenceManager {
      * @return matching evidence, or null if not found
      */
     public Evidence getEvidenceById(String id) {
+        if (id == null) {
+            return null;
+        }
+
+        for (Evidence evidence : evidenceList) {
+            if (id.equals(evidence.getId())) {
+                return evidence;
+            }
+        }
+
+        return null;
     }
 
     public List<Evidence> getEvidenceList() {

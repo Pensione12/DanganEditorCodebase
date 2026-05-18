@@ -1,6 +1,8 @@
 package org.example.Dialogue;
 
 import com.google.gson.Gson;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.FileReader;
 
@@ -8,7 +10,7 @@ import java.io.FileReader;
  * Loads dialogue scenes from JSON files using Gson lib
  */
 public class DialogueLoader {
-
+    private static final Logger LOG = LoggerFactory.getLogger(DialogueLoader.class);
     /**
      * Loads dialogues from json to DialogueScene
      * @param path path to json
@@ -18,11 +20,10 @@ public class DialogueLoader {
 
         try (FileReader reader = new FileReader(path)) {
             Gson gson = new Gson();
-            System.out.println("Loaded dialogue" + path);
+            LOG.info("INFO: Loading dialogue...{}", path);
             return gson.fromJson(reader, DialogueScene.class);
         } catch (Exception e) {
-            System.out.println(e);
-            System.out.println("ERROR: Could not load dialogue" + path);
+            LOG.error("ERROR: Could not load dialogue {}", path);
             return null;
         }
     }

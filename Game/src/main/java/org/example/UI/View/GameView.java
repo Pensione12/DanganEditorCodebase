@@ -11,6 +11,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
 import javafx.stage.Stage;
 import org.example.States.TrialState;
+import org.example.Trial.NonStopDebate;
 import org.example.UI.Controllers.GameKeyboardController;
 import org.example.UI.Controllers.GameOnReleasedContoller;
 import org.example.UI.View.Renderers.DynamicRenderer;
@@ -19,6 +20,8 @@ import org.example.UI.View.Renderers.HUD.DialogueHUDRenderer;
 import org.example.UI.View.Renderers.HUD.InventoryHUDRenderer;
 import org.example.UI.View.Renderers.HUD.TrialHUDRenderer;
 import org.example.World.GameWorld;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.Map;
 
@@ -27,18 +30,25 @@ import java.util.Map;
  * Simple version: if trial is active, render trial screen instead of map screen.
  */
 public class GameView {
+    private static final Logger LOG = LoggerFactory.getLogger(GameView.class);
+
     private static final int WINDOW_WIDTH = 800;
     private static final int WINDOW_HEIGHT = 600;
     private static final double SCALE = 2.0;
+
     private long prevTick;
+
     private final GameWorld world;
+
     private final Scene scene;
     private final GraphicsContext gc;
     private final Canvas canvas;
-    private final Map<String, WritableImage> backgrounds;
     private final AnimationTimer timer;
 
+    private final Map<String, WritableImage> backgrounds;
+
     public GameView(GameWorld world)  {
+        LOG.info("INFO: Starting UI...");
         this.world = world;
         this.backgrounds = world.getBackgrounds();
 
@@ -86,7 +96,7 @@ public class GameView {
 
             if (TrialHUDRenderer.isCorrectHitFinished()) {
                 TrialHUDRenderer.resetCorrectHitFinished();
-                world.getTrialManager().continueAfterCounter(world.getDialogueManager());
+                world.getTrialManager().continueAfterMinigame(world.getDialogueManager());
             }
             return;
         }
@@ -97,6 +107,7 @@ public class GameView {
 
         WritableImage background = backgrounds.get(world.getCurrentMap().getId());
         if (background == null) {
+            LOG.warn("WARNING: Backgrounds for levels are empty");
             return;
         }
 

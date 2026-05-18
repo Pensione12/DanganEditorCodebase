@@ -1,11 +1,14 @@
 package org.example.Save;
 
 import org.example.Map.GameMap;
+import org.example.Map.Objects.Door;
 import org.example.Map.Objects.Item;
 import org.example.Map.Objects.ItemType;
 import org.example.States.Chapter;
 import org.example.World.GameWorld;
 import org.example.World.GameWorldLoader;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -14,10 +17,12 @@ import java.util.Properties;
 
 public class SaveManager {
 
+    private static final Logger LOG = LoggerFactory.getLogger(SaveManager.class);
     private static final String SAVE_FILE = "save.properties";
 
     public static void save(GameWorld world) {
         try {
+            LOG.info("INFO: Saving...");
             Properties save = new Properties();
 
             save.setProperty("chapter", world.getCurrent_chapter().name());
@@ -33,12 +38,11 @@ public class SaveManager {
             FileOutputStream out = new FileOutputStream(SAVE_FILE);
             save.store(out, "Game Save");
 
-            //todo add logger for that
-            System.out.println("game saved");
+            LOG.info("INFO: Gave saved...");
             out.close();
 
         } catch (Exception e) {
-            System.out.println(e);
+            LOG.error("ERROR: Couldn't save. Excpetion " + e);
         }
     }
 
@@ -61,6 +65,7 @@ public class SaveManager {
 
     public static void load(GameWorld world) {
         try {
+            LOG.info("INFO: Loading game...");
             Properties save = new Properties();
 
             FileInputStream in = new FileInputStream(SAVE_FILE);
@@ -88,8 +93,10 @@ public class SaveManager {
             loadInventory(world, save);
             removePickedUpItemsFromAllMaps(world);
 
+            LOG.info("INFO: Game loaded...");
+
         } catch (Exception e) {
-            System.out.println(e);
+            LOG.error("ERROR: Couldn't load a game. Exception" + e);
         }
     }
 
@@ -107,6 +114,7 @@ public class SaveManager {
     }
 
     private static void loadInventory(GameWorld world, Properties save) {
+        LOG.info("INFO: Loading inventory...");
         world.getPlayer().getInventory().clear();
 
         int inventorySize = Integer.parseInt(save.getProperty("inventorySize", "0"));
@@ -121,5 +129,6 @@ public class SaveManager {
 
             world.getPlayer().addtoInventory(item);
         }
+        LOG.info("INFO: Inventory loaded");
     }
 }

@@ -1,5 +1,7 @@
 package org.example.Trial;
 
+import org.example.Trial.TruthBullet;
+
 /**
  * Represents a piece of evidence collected during investigation using {@link org.example.Map.Objects.Item}
  * Evidence can later be used in trial minimodes

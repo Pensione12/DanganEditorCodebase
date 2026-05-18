@@ -4,9 +4,12 @@ import org.example.Dialogue.DialogueLoader;
 import org.example.Dialogue.DialogueManager;
 import org.example.Dialogue.DialogueScene;
 import org.example.States.TrialState;
+import org.example.Trial.Loader.ChoiceData;
 import org.example.Trial.Loader.TrialData;
 import org.example.Trial.Loader.TrialLoader;
 import org.example.Trial.Loader.TrialStep;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,16 +19,23 @@ import java.util.List;
  * DialogueManager stays separate: TrialManager only asks it to start dialogue steps.
  */
 public class TrialManager {
+    private static final Logger LOG = LoggerFactory.getLogger(TrialManager.class);
 
     private TrialData activeTrial;
     private NonStopDebate activeDebate;
+    private ChoiceData activeChoice;
+
     private int currentStepIndex = 0;
     private boolean active = false;
 
     private final List<TruthBullet> truthBullets = new ArrayList<>();
     private int selectedBulletIndex = 0;
 
+    private List<Choice> currentChoices = new ArrayList<>();
+    private int selectedChoiceIndex = 0;
+
     public void initTrial(String trialPath, DialogueManager dialogueManager, EvidenceManager investigationEvidence) {
+        LOG.info("INFO: Starting trial...\n " + trialPath);
         TrialData trial = TrialLoader.load(trialPath);
         createTruthBulletsFromEvidence(investigationEvidence);
         startTrial(trial, dialogueManager);
@@ -33,7 +43,7 @@ public class TrialManager {
 
     public void startTrial(TrialData trial, DialogueManager dialogueManager) {
         if (trial == null || trial.getSteps() == null || trial.getSteps().isEmpty()) {
-            System.out.println("Cannot start empty trial.");
+            LOG.warn("WARNING: Cannot start an empty trial");
             return;
         }
 
@@ -53,8 +63,6 @@ public class TrialManager {
             return;
         }
 
-
-
         for (Evidence evidence : investigationEvidence.getEvidenceList()) {
             if (evidence == null) {
                 continue;
@@ -66,7 +74,11 @@ public class TrialManager {
 
             truthBullets.add(new TruthBullet(evidence));
         }
-        System.out.println("Created " + truthBullets.size() + " truth bullets from investigation evidence.");
+        LOG.info("INFO: Created " + truthBullets.size() + " truth bullets from investigation evidence");
+    }
+
+    public int getSelectedChoiceIndex() {
+        return selectedChoiceIndex;
     }
 
     public void endTrial() {
@@ -89,6 +101,7 @@ public class TrialManager {
     }
 
     public void nextStep(DialogueManager dialogueManager) {
+        LOG.info("INFO: Next statement...");
         if (!active || activeTrial == null) {
             return;
         }
@@ -105,6 +118,7 @@ public class TrialManager {
 
     private void beginCurrentStep(DialogueManager dialogueManager) {
         TrialStep step = getCurrentStep();
+        LOG.info("INFO: Current step..." + getCurrentStep().getType());
 
         if (step == null) {
             endTrial();
@@ -128,6 +142,24 @@ public class TrialManager {
 
             activeDebate.reset();
         }
+
+        if (step.getType() == TrialState.CHOICE) {
+            activeDebate = null;
+
+            activeChoice = TrialLoader.loadChoice(step.getPath());
+
+            currentChoices.clear();
+            selectedChoiceIndex = 0;
+
+            if (activeChoice == null
+                    || activeChoice.getChoices() == null
+                    || activeChoice.getChoices().isEmpty()) {
+                nextStep(dialogueManager);
+                return;
+            }
+
+            currentChoices.addAll(activeChoice.getChoices());
+        }
     }
 
     public void nextDebateStatement() {
@@ -149,7 +181,7 @@ public class TrialManager {
         return correct;
     }
 
-    public void continueAfterCounter(DialogueManager dialogueManager) {
+    public void continueAfterMinigame(DialogueManager dialogueManager) {
         nextStep(dialogueManager);
     }
 
@@ -168,7 +200,7 @@ public class TrialManager {
 
     public TrialState getCurrentState() {
         TrialStep step = getCurrentStep();
-        return step == null ? null : step.getType();
+        return step.getType();
     }
 
     public NonStopDebate getActiveDebate() {
@@ -206,4 +238,50 @@ public class TrialManager {
         return active;
     }
 
+    public String getChoiceQuestion() {
+        if (activeChoice == null || activeChoice.getQuestion() == null) {
+            return "";
+        }
+
+        return activeChoice.getQuestion();
+    }
+
+    public void moveChoiceUp() {
+        if (currentChoices.isEmpty()) {
+            return;
+        }
+
+        selectedChoiceIndex--;
+
+        if (selectedChoiceIndex < 0) {
+            selectedChoiceIndex = currentChoices.size() - 1;
+        }
+    }
+
+    public void moveChoiceDown() {
+        if (currentChoices.isEmpty()) {
+            return;
+        }
+
+        selectedChoiceIndex++;
+
+        if (selectedChoiceIndex >= currentChoices.size()) {
+            selectedChoiceIndex = 0;
+        }
+    }
+
+    public Choice confirmChoice() {
+        if (currentChoices.isEmpty()) {
+            return null;
+        }
+
+        Choice selected = currentChoices.get(selectedChoiceIndex);
+
+        selectedChoiceIndex = 0;
+        return selected;
+    }
+
+    public List<Choice> getCurrentChoices() {
+        return currentChoices;
+    }
 }

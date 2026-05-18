@@ -5,6 +5,8 @@ import org.example.Dialogue.DialogueScene;
 import org.example.Map.Colideable;
 import org.example.Map.Interactable;
 import org.example.Map.Interaction;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Represents a door on the map
@@ -13,6 +15,7 @@ import org.example.Map.Interaction;
  * after interacting
  */
 public class Door extends GameMapObject implements Interactable, Colideable {
+    private static final Logger LOG = LoggerFactory.getLogger(Door.class);
 
     private final String targetmapID;
     private final int targetXpos;
@@ -93,21 +96,22 @@ public class Door extends GameMapObject implements Interactable, Colideable {
      */
     @Override
     public void interact(Interaction interaction) {
-        if (interaction == null) {
-            return;
-        }
+        LOG.info("Interacting with DOOR");
 
         if (isLocked()) {
+            LOG.info("DOOR is locked");
             if (hasRequiredKey(interaction)) {
                 setLocked(false);
                 boolean deleted = interaction.player().removeItemByName(requiredKeyName);
 
                 if(deleted) {
-                    System.out.println("OK");
+                    LOG.info("INFO: Deleted items from inventory after interacting with DOOR");
                 } else {
-                    System.out.println("ERROR");
+                    LOG.error("ERROR: failed to delete items from inventory after interacting with DOOR");
                 }
+
             } else {
+                LOG.info("INFO: Can't open a door");
                 interaction.world().getDialogueManager().startDialogue(ds);
                 return;
             }
@@ -121,6 +125,7 @@ public class Door extends GameMapObject implements Interactable, Colideable {
 
     private boolean hasRequiredKey(Interaction interaction) {
         if (requiredKeyName == null) {
+            LOG.error("ERROR: RequiredKeyName is null");
             return false;
         }
 

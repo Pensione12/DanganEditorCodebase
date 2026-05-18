@@ -7,7 +7,10 @@ import org.example.Map.GameMap;
 import org.example.Map.Interactable;
 import org.example.Map.Objects.GameMapObject;
 import org.example.Map.Objects.Item;
+import org.example.UI.View.Renderers.HUD.DialogueHUDRenderer;
 import org.example.World.GameWorld;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Renders dynamic game objects that may change every frame.
@@ -19,6 +22,7 @@ import org.example.World.GameWorld;
  * and draws objects based on their current position and sprite state
  */
 public class DynamicRenderer {
+    private static final Logger LOG = LoggerFactory.getLogger(DynamicRenderer.class);
 
     private static final Image INTERACT_ICON =
             new Image("file:" + "C:\\Users\\valor\\Downloads\\icons8-exclamation-mark-48.png");
@@ -35,8 +39,6 @@ public class DynamicRenderer {
         renderPlayer(gc, game.getPlayer());
         renderItems(gc, game);
         renderInteractionsNotes(gc, game);
-
-        //gc.drawImage(); // dont forget to add player animation logic in gamemapcharacter later
     }
 
     /**
@@ -95,7 +97,7 @@ public class DynamicRenderer {
         Image sprite = ch.getCurrentSprite();
 
         if (sprite == null) {
-            System.out.println("npcsprite is null");
+            LOG.warn("WARNING: npcsprite is null");
             return;
         }
 
@@ -115,14 +117,7 @@ public class DynamicRenderer {
             }
 
             Image sprite = item.getImage();
-
-            gc.drawImage(
-                    sprite,
-                    item.getX(),
-                    item.getY(),
-                    item.getWidth(),
-                    item.getHeight()
-            );
+            gc.drawImage(sprite, item.getX(), item.getY(), item.getWidth(), item.getHeight());
         }
     }
 }

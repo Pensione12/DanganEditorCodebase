@@ -2,7 +2,8 @@ package org.example.Map;
 
 import org.example.Map.Characters.GameMapCharacter;
 import org.example.Map.Objects.GameMapObject;
-import org.example.UI.View.Renderers.HUD.DialogueHUDRenderer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,6 +15,7 @@ import java.util.List;
  */
 public class GameMap {
 
+    private static final Logger LOG = LoggerFactory.getLogger(GameMap.class);
     /** Unique id for each map */
     private final String id;
 
@@ -83,7 +85,7 @@ public class GameMap {
     public boolean canMoveTo(double x, double y) {
 
         if (x < 0 || y < 0 || x >= width || y >= height) {
-            System.out.println("Cant");
+            LOG.warn("WARNING: Can't move to x: " + x + " y: " + y);
             return false;
         }
 

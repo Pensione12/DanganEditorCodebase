@@ -1,7 +1,5 @@
 package org.example.Map.Objects;
 
-import org.example.Map.GameMap;
-
 /**
  * Base class for representing all objects placed on the game map
  * Subclasses define specific behavior for example collision or interaction

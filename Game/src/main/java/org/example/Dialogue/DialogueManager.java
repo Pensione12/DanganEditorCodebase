@@ -1,9 +1,13 @@
 package org.example.Dialogue;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /**
  * Manages the currently active dialogue scene and its progression
  */
 public class DialogueManager {
+    private static final Logger LOG = LoggerFactory.getLogger(DialogueManager.class);
 
     private DialogueScene activeScene;
     private int currentIndex = 0;
@@ -80,7 +84,7 @@ public class DialogueManager {
         DialogueLine curLine = getCurrentLine();
 
         if (curLine != null) {
-            System.out.println("cur_line: " + curLine.getText());
+            LOG.info("INFO: cur_line: {}", curLine.getText());
         }
     }
 }

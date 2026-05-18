@@ -6,5 +6,6 @@ package org.example.States;
 
 public enum TrialState {
     DIALOGUE,
-    NONSTOP_DEBATE
+    NONSTOP_DEBATE,
+    CHOICE
 }

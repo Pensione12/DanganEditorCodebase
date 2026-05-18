@@ -36,7 +36,6 @@ public class Main extends Application {
         world.setCurrent_chapter(Chapter.PROLOGUE);
         world.setCurrent_day(1);
 
-
         GameWorldLoader.loadDay(world);
 
         GameView gameView = new GameView(world);

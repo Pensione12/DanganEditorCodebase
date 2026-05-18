@@ -10,28 +10,20 @@ import org.example.Dialogue.DialogueScene;
 import org.example.Map.Characters.GameMapCharacter;
 import org.example.States.DialogueType;
 import org.example.World.GameWorld;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class DialogueHUDRenderer {
-    private static Image dialogueBoxImage;
-    private static Image trialBoxImage;
+    private static final Logger LOG = LoggerFactory.getLogger(DialogueHUDRenderer.class);
 
-    private static Image hud;
+    private static final Image dialogueBoxImage = new Image("file:"+
+            "C:\\Users\\valor\\Documents\\Study\\Semestralka\\stadnvla\\Game\\src\\main\\resources\\GameAssets\\HUD\\dialogue_hud.png");;
 
     private static String lastText = "";
     private static int visibleChars = 0;
     private static long lastTypeTime = 0;
 
     private static final long TYPE_DELAY = 30_000_000;
-
-    private static void loadImages() {
-        if (dialogueBoxImage == null) {
-            dialogueBoxImage = new Image("file:"+"C:\\Users\\valor\\Documents\\Study\\Semestralka\\stadnvla\\Game\\src\\main\\resources\\GameAssets\\HUD\\dialogue_hud.png");
-        }
-
-        if(trialBoxImage == null) {
-            trialBoxImage = new Image("file:"+"C:\\Users\\valor\\Downloads\\new_danganronpa_v3__killing_harmony_class_trial_ui_by_drizzlemonster2567_dfla7o8.png");
-        }
-    }
 
     public static void render(GraphicsContext gc, GameWorld world, int width, int height) {
         if (!world.getDialogueManager().isActive()) {
@@ -42,12 +34,6 @@ public class DialogueHUDRenderer {
 
         if (curLine == null) {
             return;
-        }
-
-        if (world.getTrialManager().isActive()) {
-            hud = trialBoxImage;
-        } else {
-            hud = dialogueBoxImage;
         }
 
         String fullText = curLine.getText();
@@ -69,8 +55,6 @@ public class DialogueHUDRenderer {
 
         DialogueLine new_dialogue = new DialogueLine(curLine.getSpeaker(), curLine.getEmotion(), shownText, curLine.getType());
 
-        loadImages();
-
         drawCurrentSpeakerSprite(gc, world, new_dialogue);
         drawDialogueImage(gc, width, height);
         drawSpeakerName(gc, new_dialogue, width, height);
@@ -91,7 +75,7 @@ public class DialogueHUDRenderer {
         double boxW = 760;
         double boxH = 700;
 
-        gc.drawImage(hud, boxX, boxY, boxW, boxH);
+        gc.drawImage(dialogueBoxImage, boxX, boxY, boxW, boxH);
 
         gc.setFill(getDialogueColor(DialogueType.HELP));
         gc.setFont(Font.font("Arial", FontWeight.BOLD, 17));
@@ -110,8 +94,6 @@ public class DialogueHUDRenderer {
 
         gc.fillText(speaker, 90, 458);
     }
-
-
 
     private static void drawtextinbounce(GraphicsContext gc, String text, int x, int y, int maxWidth, int lineHeight) {
         String[] words = text.split(" ");
@@ -152,13 +134,14 @@ public class DialogueHUDRenderer {
         GameMapCharacter character = world.getCharacterByName(curLine.getSpeaker());
 
         if (character == null) {
+            LOG.warn("WARNING: Character is null");
             return;
         }
 
         Image sprite = character.getSprite(curLine.getEmotion());
 
         if (sprite == null) {
-            System.out.println("Current sprite is null for: " + curLine.getSpeaker());
+            LOG.warn("WARNING: Current sprite is null for: " + curLine.getSpeaker());
             return;
         }
 

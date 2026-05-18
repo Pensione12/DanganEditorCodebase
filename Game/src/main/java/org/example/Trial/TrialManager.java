@@ -14,6 +14,9 @@ import org.slf4j.LoggerFactory;
 import java.util.ArrayList;
 import java.util.List;
 
+import javafx.application.Platform;
+import javafx.concurrent.Task;
+
 /**
  * Controls class trial flow.
  * DialogueManager stays separate: TrialManager only asks it to start dialogue steps.
@@ -34,6 +37,16 @@ public class TrialManager {
     private List<Choice> currentChoices = new ArrayList<>();
     private int selectedChoiceIndex = 0;
 
+    private int health;
+    private final int maxHealth = 8;
+
+    private int timeLeft;
+    private final int maxTime = 300;
+
+    private Task<Void> timerTask;
+    private Thread timerThread;
+
+
     public void initTrial(String trialPath, DialogueManager dialogueManager, EvidenceManager investigationEvidence) {
         LOG.info("INFO: Starting trial...\n " + trialPath);
         TrialData trial = TrialLoader.load(trialPath);
@@ -51,7 +64,10 @@ public class TrialManager {
         this.currentStepIndex = 0;
         this.active = true;
         this.activeDebate = null;
+        this.health = maxHealth;
+        this.timeLeft = maxTime;
 
+        startTrialTimer(dialogueManager);
         beginCurrentStep(dialogueManager);
     }
 
@@ -86,6 +102,8 @@ public class TrialManager {
         this.activeDebate = null;
         this.currentStepIndex = 0;
         this.active = false;
+
+        stopTrialTimer();
     }
 
     public void advanceAfterDialogue(DialogueManager dialogueManager) {
@@ -283,5 +301,103 @@ public class TrialManager {
 
     public List<Choice> getCurrentChoices() {
         return currentChoices;
+    }
+
+    public int getHealth() {
+        return health;
+    }
+
+    public int getMaxHealth() {
+        return maxHealth;
+    }
+
+    public void setHealth(int health) {
+        this.health = Math.max(0, Math.min(health, maxHealth));
+    }
+
+    public void damage(int amount) {
+        setHealth(health - amount);
+    }
+
+    public void heal(int amount) {
+        setHealth(health + amount);
+    }
+
+    public boolean isDead() {
+        return health <= 0;
+    }
+
+    public int getTimeLeft() {
+        return timeLeft;
+    }
+
+    public int getMaxTime() {
+        return maxTime;
+    }
+
+    public void setTimeLeft(int timeLeft) {
+        this.timeLeft = Math.max(0, Math.min(timeLeft, maxTime));
+    }
+
+    public void decreaseTime(int amount) {
+        setTimeLeft(timeLeft - amount);
+    }
+
+    private boolean shouldDecreaseTotalTime() {
+        return this.getCurrentState() == TrialState.NONSTOP_DEBATE
+                || this.getCurrentState() == TrialState.CHOICE;
+    }
+
+    public boolean isTimeUp() {
+        return timeLeft <= 0;
+    }
+
+    public void resetTrialStats() {
+        health = maxHealth;
+        timeLeft = maxTime;
+    }
+
+    public void startTrialTimer(DialogueManager dialogueManager) {
+        stopTrialTimer();
+
+        timerTask = new Task<>() {
+            @Override
+            protected Void call() throws Exception {
+                LOG.info("INFO: Thread is up to count");
+                while (!isCancelled()) {
+                    Thread.sleep(1000);
+
+                    if (isCancelled()) {
+                        break;
+                    }
+
+                    Platform.runLater(() -> {
+                        if (!dialogueManager.isActive() && shouldDecreaseTotalTime()) {
+                            decreaseTime(1);
+                        }
+
+                        if (isTimeUp()) {
+                            LOG.info("INFO: Time is up. Thread goes sleeping");
+                            stopTrialTimer();
+                        }
+                    });
+                }
+
+                return null;
+            }
+        };
+
+        timerThread = new Thread(timerTask);
+        timerThread.setDaemon(true);
+        timerThread.start();
+    }
+
+    public void stopTrialTimer() {
+        if (timerTask != null) {
+            timerTask.cancel();
+            timerTask = null;
+        }
+
+        timerThread = null;
     }
 }

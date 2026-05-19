@@ -9,11 +9,13 @@ import org.example.Map.GameMap;
 import org.example.Map.Interactable;
 import org.example.Map.Interaction;
 import org.example.Save.SaveManager;
+import org.example.States.GameStates;
 import org.example.States.TrialState;
 import org.example.Trial.Choice;
 import org.example.Trial.Evidence;
 import org.example.UI.View.Renderers.HUD.TrialHUDRenderer;
 import org.example.World.GameWorld;
+import org.example.World.GameWorldLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -139,6 +141,7 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
             if (keyEvent.getCode() == KeyCode.ENTER) {
                 game.getDialogueManager().nextLine();
                 game.getTrialManager().advanceAfterDialogue(game.getDialogueManager());
+                handleTrialFinished();
             }
             return;
         }
@@ -186,6 +189,16 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
                 }
             }
         }
+    }
+
+    private void handleTrialFinished() {
+        if (game.getTrialManager().isActive()) {
+            return;
+        }
+
+        game.getStoryManager().advanceAfterTrial();
+        GameWorldLoader.loadDay(game);
+        game.setCurrent_phaze(GameStates.DAILYLIFE);
     }
 }
 

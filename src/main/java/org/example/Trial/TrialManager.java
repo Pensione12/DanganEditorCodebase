@@ -102,8 +102,9 @@ public class TrialManager {
         this.activeDebate = null;
         this.currentStepIndex = 0;
         this.active = false;
-
         stopTrialTimer();
+
+
     }
 
     public void advanceAfterDialogue(DialogueManager dialogueManager) {

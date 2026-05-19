@@ -83,7 +83,8 @@ public class StoryManager {
     }
 
     public String getRoot() {
-        return "src/main/resources/Story/" + getChapterFolder() + "/" + getDayFolder() + "/";
+        return "src/main/resources/Story/"
+                + getChapterFolder() + "/" + getDayFolder() + "/";
     }
 
     public String getTrialPath() {

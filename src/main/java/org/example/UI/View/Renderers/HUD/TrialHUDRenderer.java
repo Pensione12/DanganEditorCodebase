@@ -7,6 +7,7 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import org.example.Dialogue.DialogueLine;
 import org.example.Map.Characters.GameMapCharacter;
+import org.example.Sound.SoundManager;
 import org.example.States.DialogueType;
 import org.example.States.NonstopdebateText;
 import org.example.States.TrialState;
@@ -216,6 +217,10 @@ public class TrialHUDRenderer {
     private static void renderNonstopDebateMode(GraphicsContext gc, GameWorld world, int width, int height) {
         updateCorrectHitSequence();
         updateBulletShot();
+
+        if(bulletShotFrame == BULLET_FLY_DURATION) {
+            SoundManager.play("hit");
+        }
 
         TrialManager trialManager = world.getTrialManager();
         NonStopDebate debate = trialManager.getActiveDebate();

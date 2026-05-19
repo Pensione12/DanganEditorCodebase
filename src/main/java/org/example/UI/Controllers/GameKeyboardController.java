@@ -9,6 +9,7 @@ import org.example.Map.GameMap;
 import org.example.Map.Interactable;
 import org.example.Map.Interaction;
 import org.example.Save.SaveManager;
+import org.example.Sound.SoundManager;
 import org.example.States.GameStates;
 import org.example.States.TrialState;
 import org.example.Trial.Choice;
@@ -154,6 +155,8 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
                     if (TrialHUDRenderer.isBulletShotActive() || TrialHUDRenderer.isCorrectHitActive()) {
                         return;
                     }
+
+                    SoundManager.play("shot");
 
                     boolean hitStatement = TrialHUDRenderer.isCursorOnCurrentStatement();
                     boolean correct = game.getTrialManager().shootCurrentStatement(hitStatement);

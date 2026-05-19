@@ -1,0 +1,25 @@
+{
+  "id": "sayaka_intro",
+  "start": "start",
+  "end": "end",
+  "lines": [
+    {
+      "speaker": "",
+      "emotion": "",
+      "text": "*LOCKED*",
+      "type": "IMPORTANT"
+    },
+    {
+      "speaker": "Nagito Komaeda",
+      "emotion": "EXCITED",
+      "text": "This isnt my dorm. Its locked",
+      "type": "NORMAL"
+    },
+    {
+      "speaker": "",
+      "emotion": "",
+      "text": "I should check elsewhere",
+      "type": "NORMAL"
+    }
+  ]
+}

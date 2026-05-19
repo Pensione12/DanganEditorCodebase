@@ -1,0 +1,25 @@
+{
+  "id": "sayaka_intro",
+  "start": "start",
+  "end": "end",
+  "lines": [
+    {
+      "speaker": "",
+      "emotion": "",
+      "text": "This is my bed...im sleeping here",
+      "type": "THOUGHTS"
+    },
+    {
+      "speaker": "Nagito Komaeda",
+      "emotion": "EXCITED",
+      "text": "Wonderful day! Time to find someone!",
+      "type": "NORMAL"
+    },
+    {
+      "speaker": "",
+      "emotion": "",
+      "text": "I jumped out of bed and went somewhere else",
+      "type": "IMPORTANT"
+    }
+  ]
+}

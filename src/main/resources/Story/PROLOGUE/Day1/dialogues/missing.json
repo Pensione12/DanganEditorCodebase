@@ -1,0 +1,31 @@
+{
+  "id": "sayaka_intro",
+  "start": "start",
+  "end": "end",
+  "lines": [
+    {
+      "speaker": "Nagito Komaeda",
+      "emotion": "EXCITED",
+      "text": "Привет! Знаешь кто убийца",
+      "type": "NORMAL"
+    },
+    {
+      "speaker": "Shuichi Saihara",
+      "emotion": "SPECIAL",
+      "text": "Ага, но мне нужны деньги",
+      "type": "IMPORTANT"
+    },
+    {
+      "speaker": "Nagito Komaeda",
+      "emotion": "HAPPY",
+      "text": "Блин...надо найти",
+      "type": "THOUGHTS"
+    },
+    {
+      "speaker": "Nagito Komaeda",
+      "emotion": "SPECIAL",
+      "text": "Где же я видел...",
+      "type": "THOUGHTS"
+    }
+  ]
+}

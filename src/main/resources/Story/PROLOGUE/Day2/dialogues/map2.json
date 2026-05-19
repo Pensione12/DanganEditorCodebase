@@ -1,0 +1,25 @@
+{
+  "id": "sayaka_intro",
+  "start": "start",
+  "end": "end",
+  "lines": [
+    {
+      "speaker": "",
+      "emotion": "",
+      "text": "Красивий комод!",
+      "type": "THOUGHTS"
+    },
+    {
+      "speaker": "Nagito Komaeda",
+      "emotion": "EXCITED",
+      "text": "Боже як же я крутий",
+      "type": "NORMAL"
+    },
+    {
+      "speaker": "",
+      "emotion": "",
+      "text": "Я побіг в коридор",
+      "type": "IMPORTANT"
+    }
+  ]
+}

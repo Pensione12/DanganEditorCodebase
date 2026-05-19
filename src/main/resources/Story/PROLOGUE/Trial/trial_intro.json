@@ -1,0 +1,17 @@
+{
+  "id": "trial_intro",
+  "lines": [
+    {
+      "speaker": "Nagito Komaeda",
+      "emotion": "HAPPY",
+      "text": "The class trial will now begin.",
+      "type": "IMPORTANT"
+    },
+    {
+      "speaker": "Shuichi Saihara",
+      "emotion": "HAPPY",
+      "text": "Find the contradiction and shoot it with the correct Truth Bullet.",
+      "type": "NORMAL"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "id": "sayaka_intro",
+  "start": "start",
+  "end": "end",
+  "lines": [
+    {
+      "speaker": "",
+      "emotion": "",
+      "text": "That was a long day...time to sleep",
+      "type": "THOUGHTS"
+    },
+    {
+      "speaker": "",
+      "emotion": "",
+      "text": "im sleeping",
+      "type": "NORMAL"
+    },
+    {
+      "speaker": "",
+      "emotion": "",
+      "text": "I jumped out of bed and went somewhere else",
+      "type": "IMPORTANT"
+    }
+  ]
+}

@@ -18,8 +18,12 @@ import javafx.application.Platform;
 import javafx.concurrent.Task;
 
 /**
- * Controls class trial flow.
- * DialogueManager stays separate: TrialManager only asks it to start dialogue steps.
+ * Controls class trial progression and trial-specific gameplay state.
+ * The trial manager owns the active trial data, current trial step, nonstop
+ * debate state, choice state, truth bullets, health, timer, and flags used to
+ * determine when a trial has finished.
+ * Input controllers call this manager to advance trial dialogue,
+ * continue after minigames, and apply damage or healing.
  */
 public class TrialManager {
     private static final Logger LOG = LoggerFactory.getLogger(TrialManager.class);
@@ -54,6 +58,14 @@ public class TrialManager {
         startTrial(trial, dialogueManager);
     }
 
+    /**
+     * Starts a class trial from the first step.
+     * This method stores the active trial, resets trial progress, prepares trial
+     * stats, creates truth bullets from available evidence, and begins the first
+     * trial step.
+     *
+     * @param trial trial data loaded from JSON
+     */
     public void startTrial(TrialData trial, DialogueManager dialogueManager) {
         if (trial == null || trial.getSteps() == null || trial.getSteps().isEmpty()) {
             LOG.warn("WARNING: Cannot start an empty trial");
@@ -97,16 +109,26 @@ public class TrialManager {
         return selectedChoiceIndex;
     }
 
+    /**
+     * Ends the active trial and marks it as finished.
+     * The active trial is cleared, the step index is reset, and the finished flag
+     * is enabled so the game controller can advance the story chapter.
+     */
     public void endTrial() {
         this.activeTrial = null;
         this.activeDebate = null;
         this.currentStepIndex = 0;
         this.active = false;
         stopTrialTimer();
-
-
     }
 
+
+    /**
+     * Advances the trial after trial dialogue has finished.
+     * This should be called after the active dialogue manager becomes inactive.
+     * If the current trial step was dialogue, the trial proceeds to the next step.
+     * @param dialogueManager dialogue manager used to check whether dialogue ended
+     */
     public void advanceAfterDialogue(DialogueManager dialogueManager) {
         if (!active || dialogueManager.isActive()) {
             return;
@@ -119,6 +141,11 @@ public class TrialManager {
         }
     }
 
+    /**
+     * Advances the trial to the next step.
+     * If there are no more steps, the trial is ended and marked as finished.
+     * Otherwise the next step is started based on its json when it was loaded
+     */
     public void nextStep(DialogueManager dialogueManager) {
         LOG.info("INFO: Next statement...");
         if (!active || activeTrial == null) {
@@ -198,6 +225,13 @@ public class TrialManager {
         return activeDebate.checkContradiction(getSelectedTruthBullet());
     }
 
+    /**
+     * Continues the trial after a minigame step is completed.
+     * This is used after nonstop debate or choice selection.
+     * The manager advances to next step
+     *
+     * @param dialogueManager dialogue manager used if the next step starts dialogue
+     */
     public void continueAfterMinigame(DialogueManager dialogueManager) {
         nextStep(dialogueManager);
     }

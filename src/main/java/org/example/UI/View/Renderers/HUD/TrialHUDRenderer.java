@@ -23,9 +23,16 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Renders all class trial UI:
- * - trial dialogue
- * - nonstop debate
+ * Renders all class trial UI states.
+ * This renderer handles trial dialogue
+ * nonstop debate, truth bullets, choice
+ * selection, cursor targeting, bullet shooting animation
+ * correct hit effects,
+ * HUD transitions,
+ * and trial status elements such as health and timer.
+ * All state used for animation is stored
+ * statically because the renderer is
+ * called every frame from {@link org.example.UI.View.GameView}
  */
 public class TrialHUDRenderer {
     private static final Logger LOG = LoggerFactory.getLogger(TrialHUDRenderer.class);
@@ -116,6 +123,21 @@ public class TrialHUDRenderer {
     private static double bulletCurrentX;
     private static double bulletCurrentY;
 
+
+    /**
+     * Renders the current class trial screen.
+     * The method checks the current trial state and renders based on correct mode:
+     * dialogue
+     * nonstop debate
+     * choice selection.
+     * If no trial is
+     * active, nothing is drawn.
+     *
+     * @param gc graphics context used for drawing
+     * @param world active game world containing trial and dialogue state
+     * @param width current canvas width
+     * @param height current canvas height
+     */
     public static void render(GraphicsContext gc, GameWorld world, int width, int height) {
         if (!world.getTrialManager().isActive()) {
             return;

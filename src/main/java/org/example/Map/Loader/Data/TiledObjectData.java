@@ -10,7 +10,9 @@ import java.util.Map;
  */
 public class TiledObjectData {
 
-    /** Type of object (for example {@link org.example.Map.Objects.Door} {@link org.example.Map.Objects.Wall} */
+    /*
+     * Type of object (for example {@link org.example.Map.Objects.Door} {@link org.example.Map.Objects.Wall}
+     */
     public String type;
     public String name;
     public int x;

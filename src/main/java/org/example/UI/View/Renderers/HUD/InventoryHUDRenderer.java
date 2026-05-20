@@ -7,6 +7,12 @@ import javafx.scene.text.Font;
 import org.example.Map.Objects.Item;
 import org.example.World.GameWorld;
 
+
+/**
+ * Renders the player's inventory overlay.
+ * The inventory HUD is drawn only when the inventory is open. It displays a
+ * panel and the items currently stored in the players inventory.
+ */
 public class InventoryHUDRenderer {
 
     private static final double BOX_X = 100;
@@ -14,7 +20,12 @@ public class InventoryHUDRenderer {
     private static final double BOX_W = 230;
     private static final double BOX_H = 100;
 
-
+    /**
+     * Draws the inventory HUD when the inventory is open.
+     *
+     * @param gc graphics context
+     * @param game GameWorld for info about inventory
+     */
     public static void render(GraphicsContext gc, GameWorld game) {
         if (!game.isInventoryOpen()) {
             return;

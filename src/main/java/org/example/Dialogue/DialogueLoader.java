@@ -17,7 +17,6 @@ public class DialogueLoader {
      * @return Loaded DialogueScene ready to begin
      */
     public static DialogueScene load(String path) {
-
         try (FileReader reader = new FileReader(path)) {
             Gson gson = new Gson();
             LOG.info("INFO: Loading dialogue...{}", path);

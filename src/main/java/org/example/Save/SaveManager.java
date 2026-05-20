@@ -13,11 +13,19 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.util.Properties;
 
+
+/**
+ * Saves and loads game state data.
+ */
 public class SaveManager {
 
     private static final Logger LOG = LoggerFactory.getLogger(SaveManager.class);
     private static final String SAVE_FILE = "save.properties";
 
+    /**
+     * Handles save behavior.
+     * @param world GameWorld to save is current state
+     */
     public static void save(GameWorld world) {
         try {
             LOG.info("INFO: Saving...");
@@ -44,6 +52,11 @@ public class SaveManager {
         }
     }
 
+    /**
+     * Handles save inventory behavior.
+     * @param world GameWorld to take inventory
+     * @param save value used by this operation.
+     */
     private static void saveInventory(GameWorld world, Properties save) {
         int inventorySize = world.getPlayer().getInventory().size();
 
@@ -58,6 +71,10 @@ public class SaveManager {
         }
     }
 
+    /**
+     * Loads data from the path and converts it into the game data model.
+     * @param world data to be inserted there
+     */
     public static void load(GameWorld world) {
         try {
             LOG.info("INFO: Loading game...");
@@ -95,6 +112,11 @@ public class SaveManager {
         }
     }
 
+
+    /**
+     * Handles remove picked up items from all maps behavior.
+     * @param world gameworld for data
+     */
     private static void removePickedUpItemsFromAllMaps(GameWorld world) {
         for (GameMap map : world.getMaps().values()) {
             map.getObjects().removeIf(obj -> {
@@ -108,6 +130,12 @@ public class SaveManager {
         }
     }
 
+
+    /**
+     * Handles load inventory behavior.
+     * @param world GameWorld for info
+     * @param save save data
+     */
     private static void loadInventory(GameWorld world, Properties save) {
         LOG.info("INFO: Loading inventory...");
         world.getPlayer().getInventory().clear();

@@ -25,6 +25,9 @@ import org.slf4j.LoggerFactory;
  * This controller processes movement keys (W, A, S, D)
  * and interaction key (E), updating the player position
  * and triggering interactions with nearby objects
+ * T for test class trial
+ * U for load last save
+ * L for switching toggle logs
  */
 public class GameKeyboardController implements EventHandler<KeyEvent> {
     private static final Logger LOG = LoggerFactory.getLogger(GameKeyboardController.class);
@@ -37,9 +40,8 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
 
     /**
      * Handles key press events
-     * Movement keys attempt to move if move is valid
-     * The interaction key triggers interaction with nearby objects
-     *
+     * Depending of current active modes different
+     * controls are made
      * @param keyEvent trigged by user nput
      */
     @Override
@@ -59,6 +61,14 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
         handleMapInput(keyEvent);
     }
 
+    /**
+     * Handles keyboard input while its map mode
+     * Movement keys attempt to move the player after collision checks.
+     * The interaction key triggers the closest interactable object.
+     * Other keys handle inventory, loading, logger toggling, and trial start.
+     *
+     * @param keyEvent key event to process
+     */
     private void handleMapInput(KeyEvent keyEvent) {
         Player player = game.getPlayer();
         GameMap map = game.getCurrentMap();
@@ -137,6 +147,16 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
         }
     }
 
+
+    /**
+     * Handles keyboard input during trial.
+     * This method supports trial dialogue progression,
+     * nonstop debate controls,
+     * truth bullet selection/shooting
+     * and choice selection.
+     *
+     * @param keyEvent key event to process
+     */
     private void handleTrialInput(KeyEvent keyEvent) {
 
         if (game.getDialogueManager().isActive()) {
@@ -193,6 +213,12 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
         }
     }
 
+    /**
+     * Checks whether the active trial has ended and, if so, advances the story.
+     * When a trial is no longer active, this method moves the story to the next
+     * chapter/day, reloads the new day maps, and returns the game to daily life mode.
+     * This method is called right after class trial end of steps.
+     */
     private void handleTrialFinished() {
         if (game.getTrialManager().isActive()) {
             return;

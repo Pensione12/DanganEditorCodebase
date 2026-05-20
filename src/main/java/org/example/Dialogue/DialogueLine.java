@@ -13,6 +13,13 @@ public class DialogueLine {
     private final String text;
     private final DialogueType type;
 
+    /**
+     * Constuctor.
+     * @param speaker Name of character speaking (needs to be pretty much precise) .
+     * @param emotion Its sprite to use.
+     * @param text Text of dialogue.
+     * @param type Colour of text depending on context of text.
+     */
     public DialogueLine(String speaker, SpriteStates emotion, String text, DialogueType type) {
         this.speaker = speaker;
         this.emotion = emotion;

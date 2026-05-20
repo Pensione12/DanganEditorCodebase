@@ -25,9 +25,14 @@ import java.util.Map;
 public class GameWorldLoader {
     private static final Logger LOG = LoggerFactory.getLogger(GameWorldLoader.class);
     /**
-     * Loads world configuration from the given file
+     * Reloads the world for the currently selected chapter and day.
      *
-     * @param world main instance of world to be cleaned and renewed
+     * Existing maps and backgrounds are cleared. Every {@code .tmj} file in the
+     * current story day's maps folder is loaded, registered in the world, and
+     * rendered into a cached background image. After loading, the default starting
+     * map for the day is selected.
+     *
+     * @param world world instance that should receive the loaded day content
      */
     public static void loadDay(GameWorld world) {
         LOG.info("INFO: loading Day... {}", world.getCurrent_day());

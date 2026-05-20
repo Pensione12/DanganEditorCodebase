@@ -8,6 +8,13 @@ import org.example.Map.Colideable;
  */
 public class Wall extends GameMapObject implements Colideable {
 
+    /**
+     * Handles wall behavior.
+     * @param width in pixels
+     * @param height in pixels
+     * @param x location on x axis
+     * @param y on y axis
+     */
     public Wall(double width, double height, int x, int y) {
         super(width, height, x, y);
     }

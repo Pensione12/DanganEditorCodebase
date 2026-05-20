@@ -15,6 +15,10 @@ public class GameOnReleasedContoller implements EventHandler<KeyEvent> {
         this.world = world;
     }
 
+    /**
+     * Resets player pos, by stopping him when he walks
+     * to change animation
+     */
     @Override
     public void handle(KeyEvent event) {
         if (world.getPlayer() != null) {

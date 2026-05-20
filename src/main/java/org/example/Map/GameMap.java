@@ -32,7 +32,6 @@ public class GameMap {
      * @param id unique map id
      * @param width map width
      * @param height map height
-     *
      */
     public GameMap(String id, int width, int height) {
         this.width = width;
@@ -74,13 +73,13 @@ public class GameMap {
     }
 
     /**
-     * Checks whether move into x,y is allowed
-     * Verifies map boundaries then for objects {@link Colideable}
+     * Checks whether the player can move to the given tile position.
+     * The method rejects movement outside the map bounds and movement that would
+     * overlap with objects that block movement, such as walls or closed doors.
      *
-     *
-     * @param x target X
-     * @param y target Y
-     * @return true if move is allowed
+     * @param x target x position in tile coordinates
+     * @param y target y position in tile coordinates
+     * @return true if the position is inside the map and not blocked
      */
     public boolean canMoveTo(double x, double y) {
 

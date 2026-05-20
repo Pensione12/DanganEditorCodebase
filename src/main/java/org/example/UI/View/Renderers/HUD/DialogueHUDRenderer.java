@@ -12,6 +12,11 @@ import org.example.World.GameWorld;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/**
+ * Renders the normal dialogue HUD used outside class trials.
+ * The renderer draws the dialogue box, speaker name, animated text,
+ * speaker sprite, and text color based on the current dialogue line type.
+ */
 public class DialogueHUDRenderer {
     private static final Logger LOG = LoggerFactory.getLogger(DialogueHUDRenderer.class);
 
@@ -23,6 +28,16 @@ public class DialogueHUDRenderer {
 
     private static final long TYPE_DELAY = 30_000_000;
 
+
+    /**
+     * Renders the active dialogue line if dialogue is currently running.
+     * If no dialogue is active or the current line is missing, nothing is drawn.
+     * Otherwise the method updates the typewriter animation and renders the
+     * dialogue HUD elements.
+     *
+     * @param gc graphics context used for drawing
+     * @param world active game world containing dialogue and character data
+     */
     public static void render(GraphicsContext gc, GameWorld world) {
         if (!world.getDialogueManager().isActive()) {
             return;
@@ -59,10 +74,12 @@ public class DialogueHUDRenderer {
         drawDialogueText(gc, new_dialogue);
     }
 
+    // use later to improve
     public static boolean isTyping() {
         return visibleChars < lastText.length();
     }
 
+    // use later to improve
     public static void finishTyping() {
         visibleChars = lastText.length();
     }

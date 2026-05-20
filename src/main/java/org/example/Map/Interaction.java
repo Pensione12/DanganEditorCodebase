@@ -4,15 +4,18 @@ import org.example.Map.Characters.Player;
 import org.example.World.GameWorld;
 
 /**
- * Represents interaction context between the player and the world
- * Acts as a bridge between the interacting player and map objects
+ * Represents the context of a player interaction.
+ * Interaction objects carry both the player and the world so interactable
+ * objects can modify world stats
  */
 public record Interaction(Player player, GameWorld world){
 
     /**
-     * Does interaction with the given object
+     * Executes interaction with the given object.
+     * If the object is null, nothing happens. Otherwise the object receives this
+     * interaction context and decides how to react.
      *
-     * @param obj object to interact with
+     * @param obj object the player is trying to interact with
      */
     public void doInteraction(Interactable obj) {
         if(obj == null) {

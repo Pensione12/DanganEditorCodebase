@@ -1,17 +1,20 @@
 package org.example.World;
 
 import org.example.States.Chapter;
-import org.example.States.GameStates;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.Objects;
-
 import static org.example.States.Chapter.*;
 
+/**
+ * Stores and advances the players current story position.
+ * The story state is represented by the current chapter and current day.
+ * This manager is used by world loading code to build paths such as
+ * {@code src/main/Story/PROLOGUE/Day1/} and by trial/bed logic to advance to the
+ * next day or next chapter.
+ */
 public class StoryManager {
     private static final Logger LOG = LoggerFactory.getLogger(StoryManager.class);
-
 
     private Chapter chapter = Chapter.PROLOGUE;
     private int day = 1;
@@ -23,6 +26,15 @@ public class StoryManager {
         return day;
     }
 
+    /**
+     * Changes the current story position.
+     * Invalid values are rejected and logged without changing the current state.
+     * This method is useful when loading a save file or starting the game from a
+     * specific chapter/day.
+     *
+     * @param chapter chapter to switch to
+     * @param day day number inside the chapter, starting from 1
+     */
     public void setStoryState(Chapter chapter, int day) {
         if (chapter == null) {
             LOG.error("ERROR: Unknown chapter");
@@ -37,6 +49,7 @@ public class StoryManager {
         this.chapter = chapter;
         this.day = day;
     }
+
 
     public void nextDay() {
         day++;
@@ -54,6 +67,12 @@ public class StoryManager {
         };
     }
 
+    /**
+     * Advances the story after a class trial is completed.
+     * The current chapter is moved to the next chapter and the day is reset to 1.
+     * If there is no next chapter,
+     * the manager marks the story as ending
+     */
     public void advanceAfterTrial() {
         Chapter nextChapter = nextChapter(chapter);
 

@@ -55,6 +55,13 @@ public class GameWorld {
         this.player = player;
     }
 
+    /**
+     * Registers a map inside the world.
+     * Maps are stored by their id so they can later be used for map changes,
+     * door transitions, and background lookup.
+     *
+     * @param map map to register
+     */
     public void addMap(GameMap map) {
         if (map == null) {
             LOG.warn("WARNING: Trying to add non map object");
@@ -84,6 +91,13 @@ public class GameWorld {
         return characters;
     }
 
+    /**
+     * Adds a character to the world if it is not already registered.
+     * Registered characters can be found by name and rendered on the current map.
+     * Duplicates are ignored.
+     *
+     * @param character character to add to the world
+     */
     public void addCharacter(GameMapCharacter character) {
         if(!characters.contains(character)) {
             characters.add(character);
@@ -213,6 +227,11 @@ public class GameWorld {
         return inventoryOpen;
     }
 
+    /**
+     * Opens or closes the inventory overlay.
+     * Renderers use the inventory state to decide
+     * whether the inventory HUD should draw it
+     */
     public void toggleInventory() {
         inventoryOpen = !inventoryOpen;
     }

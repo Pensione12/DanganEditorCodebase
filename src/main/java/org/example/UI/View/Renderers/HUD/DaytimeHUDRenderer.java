@@ -12,15 +12,21 @@ import org.slf4j.LoggerFactory;
 public class DaytimeHUDRenderer {
     private static final Logger LOG = LoggerFactory.getLogger(DaytimeHUDRenderer.class);
 
-    private static Image daytimeHudImage = new Image("/GameAssets/HUD/daytime_transparent.png");
-    private static Image sun_start = new Image("/GameAssets/HUD/sun 1.png");
-    private static Image sun_mid = new Image("/GameAssets/HUD/sun 2.png");
-    private static Image sun_end = new Image("/GameAssets/HUD/sun 3.png");
-    private static Image ring = new Image("/GameAssets/HUD/rings.png");
+    private static final Image daytimeHudImage = new Image("/GameAssets/HUD/daytime_transparent.png");
+    private static final Image sun_start = new Image("/GameAssets/HUD/sun 1.png");
+    private static final Image sun_mid = new Image("/GameAssets/HUD/sun 2.png");
+    private static final Image sun_end = new Image("/GameAssets/HUD/sun 3.png");
+    private static final Image ring = new Image("/GameAssets/HUD/rings.png");
     private static double ringAngle = 0;
 
     private static int animationCounter = 0;
 
+    /**
+     * Renders the daytime overlay shown during normal exploration.
+     * This HUD displays the current chapter/day information and animated decorations
+     * elements such as the sun and rotating ring. It is drawn after the map has
+     * been rendered so that it appears on layer above the world.
+     */
     public static void render(GraphicsContext gc, GameWorld world) {
         if(daytimeHudImage == null) {
             LOG.warn("WARNING: DaytimeHUD is null");

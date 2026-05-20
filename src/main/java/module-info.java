@@ -4,8 +4,10 @@ module Game {
     requires com.google.gson;
     requires org.jsoup;
     requires org.slf4j;
+    requires ch.qos.logback.classic;
 
     exports org.example;
+
 
     opens org.example.Dialogue to com.google.gson;
     opens org.example.States to com.google.gson;

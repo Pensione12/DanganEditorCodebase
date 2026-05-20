@@ -8,6 +8,7 @@ import org.example.Map.Interactable;
 import org.example.Map.Objects.GameMapObject;
 import org.example.Map.Objects.Item;
 import org.example.World.GameWorld;
+import org.example.utils.ImageLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -24,7 +25,7 @@ public class DynamicRenderer {
     private static final Logger LOG = LoggerFactory.getLogger(DynamicRenderer.class);
 
     private static final Image INTERACT_ICON =
-            new Image("file:" + "C:\\Users\\valor\\Downloads\\icons8-exclamation-mark-48.png");
+            ImageLoader.load("/GameAssets/HUD/mark.png");
 
     /**
      * {@link org.example.UI.View.GameView} uses it
@@ -116,7 +117,7 @@ public class DynamicRenderer {
             }
 
             String image = item.getImage();
-            Image sprite = new Image(image);
+            Image sprite = ImageLoader.load(image);
 
             gc.drawImage(sprite, item.getX(), item.getY(), item.getWidth(), item.getHeight());
         }

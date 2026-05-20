@@ -16,6 +16,7 @@ import org.example.Trial.TrialManager;
 import org.example.Trial.TruthBullet;
 import org.example.World.GameWorld;
 import org.example.Trial.Choice;
+import org.example.utils.ImageLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -37,15 +38,15 @@ import java.util.Random;
 public class TrialHUDRenderer {
     private static final Logger LOG = LoggerFactory.getLogger(TrialHUDRenderer.class);
 
-    private static final Image trialHudImage = new Image("/GameAssets/HUD/trial_hud.png");
-    private static final Image trialBackgroundImage = new Image("/GameAssets/HUD/trial_background.jpg");
-    private static final Image decoImage = new Image("/GameAssets/HUD/deco.png");
-    private static final Image cursorCrossImage = new Image("/GameAssets/HUD/the cross.png");
-    private static final Image counterImage = new Image("/GameAssets/HUD/counter.png");
-    private static final Image counterFace = new Image("/GameAssets/HUD/counter_face.png");
-    private static final Image nonstopHudImage = new Image("/GameAssets/HUD/nonstopdebatehud.png");
-    private static final Image breakImage = new Image("/GameAssets/HUD/break.png");
-    private static final Image truthBullet = new Image("/GameAssets/HUD/bullet.png");
+    private static final Image trialHudImage = ImageLoader.load("/GameAssets/HUD/trial_hud.png");
+    private static final Image trialBackgroundImage = ImageLoader.load("/GameAssets/HUD/trial_background.jpg");
+    private static final Image decoImage = ImageLoader.load("/GameAssets/HUD/deco.png");
+    private static final Image cursorCrossImage = ImageLoader.load("/GameAssets/HUD/the cross.png");
+    private static final Image counterImage = ImageLoader.load("/GameAssets/HUD/counter.png");
+    private static final Image counterFace = ImageLoader.load("/GameAssets/HUD/counter_face.png");
+    private static final Image nonstopHudImage = ImageLoader.load("/GameAssets/HUD/nonstopdebatehud.png");
+    private static final Image breakImage = ImageLoader.load("/GameAssets/HUD/break.png");
+    private static final Image truthBullet = ImageLoader.load("/GameAssets/HUD/bullet.png");
 
     //dialogue
     private static String lastText = "";
@@ -461,35 +462,18 @@ public class TrialHUDRenderer {
     }
 
     private static void drawTrialHudImage(GraphicsContext gc, int width, int height) {
-        if(trialHudImage == null) {
-            LOG.error("ERROR: Trial hud is null");
-            return;
-        }
         gc.drawImage(trialHudImage, 0, 0, width, height);
     }
 
     private static void drawNonstopHudImage(GraphicsContext gc, int width, int height) {
-        if(nonstopHudImage == null) {
-            LOG.error("ERROR: Nonstop hud is null");
-            return;
-        }
         gc.drawImage(nonstopHudImage, 0, 0, width, height);
     }
 
     private static void drawTrialBackground(GraphicsContext gc) {
-        if(trialBackgroundImage == null) {
-            LOG.error("ERROR: Trial backgorund image is null");
-            return;
-        }
-
         gc.drawImage(trialBackgroundImage, 0, 0, gc.getCanvas().getWidth(), gc.getCanvas().getHeight());
     }
 
     private static void drawDeco(GraphicsContext gc) {
-        if(decoImage == null) {
-            LOG.error("ERROR: Deco for trial is null");
-            return;
-        }
         rotation += 0.2;
 
         double x = -100;
@@ -524,10 +508,6 @@ public class TrialHUDRenderer {
     }
 
     private static void drawBreakText(GraphicsContext gc) {
-        if(breakImage == null) {
-            LOG.error("ERROR: Break image is null");
-            return;
-        }
         if (!correctHitActive) {
             return;
         }
@@ -704,10 +684,6 @@ public class TrialHUDRenderer {
     }
 
     private static void drawCursor(GraphicsContext gc) {
-        if(cursorCrossImage == null) {
-            LOG.error("ERROR: Cursor is null");
-            return;
-        }
         double offsetX = 17.5;
         double offsetY = -11;
 
@@ -743,11 +719,6 @@ public class TrialHUDRenderer {
     }
 
     private static void drawCounterSpeedLines(GraphicsContext gc) {
-        if(counterImage == null) {
-            LOG.error("ERROR: counter image is null");
-            return;
-        }
-
         gc.drawImage(
                 counterImage,
                 520, 575, 460, 550,
@@ -756,11 +727,6 @@ public class TrialHUDRenderer {
     }
 
     private static void drawCounterText(GraphicsContext gc) {
-        if(counterImage == null) {
-            LOG.error("ERROR: counter image is null");
-            return;
-        }
-
         gc.drawImage(
                 counterImage,
                 35, 1170, 800, 520,
@@ -769,11 +735,6 @@ public class TrialHUDRenderer {
     }
 
     private static void drawCounterFace(GraphicsContext gc) {
-        if(counterFace == null) {
-            LOG.error("ERROR: counter image is null");
-            return;
-        }
-
         double x = 250;
         double y = -20;
         double w = 700;
@@ -1045,4 +1006,3 @@ public class TrialHUDRenderer {
         gc.restore();
     }
 }
-

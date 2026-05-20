@@ -6,6 +6,7 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import org.example.Map.Objects.Item;
 import org.example.World.GameWorld;
+import org.example.utils.ImageLoader;
 
 
 /**
@@ -74,7 +75,7 @@ public class InventoryHUDRenderer {
             gc.fillRoundRect(x - 3, y - 3, size + 6, size + 6, 6, 6);
 
             String image = item.getImage();
-            Image sprite = new Image(image);
+            Image sprite = ImageLoader.load(image);
 
             gc.drawImage(
                     sprite, x, y, size, size

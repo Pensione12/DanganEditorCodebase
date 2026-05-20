@@ -9,6 +9,7 @@ import org.example.Dialogue.DialogueLine;
 import org.example.Map.Characters.GameMapCharacter;
 import org.example.States.DialogueType;
 import org.example.World.GameWorld;
+import org.example.utils.ImageLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -20,7 +21,7 @@ import org.slf4j.LoggerFactory;
 public class DialogueHUDRenderer {
     private static final Logger LOG = LoggerFactory.getLogger(DialogueHUDRenderer.class);
 
-    private static final Image dialogueBoxImage = new Image("/GameAssets/HUD/dialogue_hud.png");
+    private static final Image dialogueBoxImage = ImageLoader.load("/GameAssets/HUD/dialogue_hud.png");
 
     private static String lastText = "";
     private static int visibleChars = 0;

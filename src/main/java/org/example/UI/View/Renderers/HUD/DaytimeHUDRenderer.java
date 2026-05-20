@@ -6,17 +6,16 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import org.example.World.GameWorld;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.example.utils.ImageLoader;
+
 
 public class DaytimeHUDRenderer {
-    private static final Logger LOG = LoggerFactory.getLogger(DaytimeHUDRenderer.class);
 
-    private static final Image daytimeHudImage = new Image("/GameAssets/HUD/daytime_transparent.png");
-    private static final Image sun_start = new Image("/GameAssets/HUD/sun 1.png");
-    private static final Image sun_mid = new Image("/GameAssets/HUD/sun 2.png");
-    private static final Image sun_end = new Image("/GameAssets/HUD/sun 3.png");
-    private static final Image ring = new Image("/GameAssets/HUD/rings.png");
+    private static final Image daytimeHudImage = ImageLoader.load("/GameAssets/HUD/daytime_transparent.png");
+    private static final Image sun_start = ImageLoader.load("/GameAssets/HUD/sun 1.png");
+    private static final Image sun_mid = ImageLoader.load("/GameAssets/HUD/sun 2.png");
+    private static final Image sun_end = ImageLoader.load("/GameAssets/HUD/sun 3.png");
+    private static final Image ring = ImageLoader.load("/GameAssets/HUD/rings.png");
     private static double ringAngle = 0;
 
     private static int animationCounter = 0;
@@ -28,11 +27,6 @@ public class DaytimeHUDRenderer {
      * been rendered so that it appears on layer above the world.
      */
     public static void render(GraphicsContext gc, GameWorld world) {
-        if(daytimeHudImage == null) {
-            LOG.warn("WARNING: DaytimeHUD is null");
-            return;
-        }
-
         gc.drawImage(daytimeHudImage, 0, 0, 800, 600);
         drawSunAnimation(gc);
 
@@ -51,12 +45,6 @@ public class DaytimeHUDRenderer {
     }
 
     private static void drawSunAnimation(GraphicsContext gc) {
-
-        if (sun_start == null || sun_mid == null || sun_end == null) {
-            LOG.warn("INFO: Decoration for sun are null");
-            return;
-        }
-
         Image[] sunFrames = {sun_start, sun_mid, sun_end};
 
         animationCounter++;
@@ -70,11 +58,6 @@ public class DaytimeHUDRenderer {
     }
 
     private static void drawRotatingRing(GraphicsContext gc) {
-        if (ring == null) {
-            LOG.warn("WARNING: Ring image is null");
-            return;
-        }
-
         ringAngle += 0.8;
 
         double x = 685;

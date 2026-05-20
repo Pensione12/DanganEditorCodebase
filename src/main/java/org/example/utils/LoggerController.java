@@ -16,9 +16,10 @@ public class LoggerController {
      */
     public static void toggle() {
         if (enabled) {
-            setLevel(Level.OFF);
+            setLevel("OFF");
             enabled = false;
         } else {
+            setLevel("INFO");
             enabled = true;
         }
     }
@@ -26,10 +27,10 @@ public class LoggerController {
     /**
      * Sets the root Logback logging level.
      *
-     * @param level new logging level to apply globally
+     * @param level new logging level name to apply globally
      */
-    public static void setLevel(Level level) {
+    public static void setLevel(String level) {
         Logger root = (Logger) LoggerFactory.getLogger(Logger.ROOT_LOGGER_NAME);
-        root.setLevel(level);
+        root.setLevel(Level.valueOf(level));
     }
 }

@@ -11,8 +11,10 @@ import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 
+/**
+ * Resolves text resources from the classpath first and the filesystem second.
+ */
 public final class ResourceLoader {
-
     private static final Logger LOG = LoggerFactory.getLogger(ResourceLoader.class);
 
     private ResourceLoader() {
@@ -20,8 +22,7 @@ public final class ResourceLoader {
 
     public static Reader openReader(String path) throws IOException {
         if (path == null || path.isBlank()) {
-            LOG.error("ERROR: path is empty");
-            return null;
+            throw new IOException("Resource path is blank");
         }
 
         String normalized = path.trim().replace('\\', '/');
@@ -34,22 +35,19 @@ public final class ResourceLoader {
         }
 
         InputStream stream = ResourceLoader.class.getResourceAsStream(absoluteResourcePath);
-
         if (stream == null) {
             stream = ResourceLoader.class.getClassLoader().getResourceAsStream(resourcePath);
         }
-
         if (stream != null) {
             return new InputStreamReader(stream, StandardCharsets.UTF_8);
         }
 
         File file = new File(normalized);
-
         if (file.exists()) {
             return new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8);
         }
 
-        LOG.error("Resource not found: {}", path);
+        LOG.debug("Resource not found: {}", path);
         return null;
     }
 }

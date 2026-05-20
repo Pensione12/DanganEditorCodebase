@@ -2,6 +2,7 @@ package org.example.Map.Characters;
 
 import javafx.scene.image.Image;
 import org.example.States.SpriteStates;
+import org.example.utils.ImageLoader;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -54,7 +55,7 @@ public abstract class GameMapCharacter {
         Map<SpriteStates, Image> load = new HashMap<>();
 
         for(var val : paths.entrySet()) {
-            load.put(val.getKey(), new Image(val.getValue()));
+            load.put(val.getKey(), ImageLoader.load(val.getValue()));
         }
 
         return load;

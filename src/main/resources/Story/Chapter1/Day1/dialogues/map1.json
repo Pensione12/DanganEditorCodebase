@@ -1,7 +1,5 @@
 {
-  "id": "sayaka_intro",
-  "start": "start",
-  "end": "end",
+  "id": "map1",
   "lines": [
     {
       "speaker": "",

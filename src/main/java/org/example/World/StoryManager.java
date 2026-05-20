@@ -102,11 +102,11 @@ public class StoryManager {
     }
 
     public String getRoot() {
-        return "src/main/resources/Story/"
+        return "/Story/"
                 + getChapterFolder() + "/" + getDayFolder() + "/";
     }
 
     public String getTrialPath() {
-        return "src/main/resources/Story/" + getChapterFolder() + "/Trial/trial1.json";
+        return "/Story/" + getChapterFolder() + "/Trial/trial1.json";
     }
 }

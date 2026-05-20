@@ -2,6 +2,7 @@ package org.example.Map.Loader.Data;
 
 import javafx.scene.image.Image;
 import javafx.scene.image.WritableImage;
+import org.example.utils.ImageLoader;
 
 /**
  * Represents a tileset used in a Tiled map
@@ -22,10 +23,10 @@ public class TiledTileSet {
      * @param info contains all info requiered
      */
     public TiledTileSet(TiledTileSetInfo info) {
-        this.image = new Image("file:"+info.imagePath);
+        this.image = ImageLoader.load(info.imagePath);
         this.tileWidth = info.tileWidth;
         this.tileHeight = info.tileHeight;
-        this.columns = (int) (image.getWidth() / tileWidth);
+        this.columns = Math.max(1, (int) (image.getWidth() / tileWidth));
         this.firstGID = info.firstGID;
     }
 
@@ -49,6 +50,9 @@ public class TiledTileSet {
      */
     public Image getTile(int gid) {
         if (gid <= 0) return null;
+        if (image.getPixelReader() == null || image.getWidth() < tileWidth || image.getHeight() < tileHeight) {
+            return new WritableImage(tileWidth, tileHeight);
+        }
 
         int index = gid - firstGID;
         int x = (index % columns) * tileWidth;

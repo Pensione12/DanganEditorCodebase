@@ -1,12 +1,12 @@
 {
-  "question": "Which evidence proves the door could not have stayed locked?",
+  "question": "What proves smth",
   "choices": [
     {
-      "text": "Door Record",
+      "text": "Correct choice",
       "correct": true
     },
     {
-      "text": "Missing Key",
+      "text": "False1",
       "correct": false,
       "wrong_dialogue": {
         "id": "wrong_choice",
@@ -23,7 +23,7 @@
       }
     },
     {
-      "text": "Say Nothing",
+      "text": "False2",
       "correct": false,
       "wrong_dialogue": {
         "id": "wrong_choice",

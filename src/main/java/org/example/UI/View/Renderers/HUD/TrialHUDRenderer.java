@@ -613,7 +613,6 @@ public class TrialHUDRenderer {
         currentStatementW = text.length() * fontSize * 0.55;
         currentStatementH = fontSize + 10;
 
-        drawDebateHelpText(gc);
         drawCursor(gc);
     }
 
@@ -802,13 +801,6 @@ public class TrialHUDRenderer {
         gc.setFill(Color.LIGHTGREEN);
         gc.setFont(Font.font("Arial", FontWeight.BOLD, 17));
         gc.fillText("ENTER -> SKIP/NEXT", 510, 567);
-    }
-
-    private static void drawDebateHelpText(GraphicsContext gc) {
-        gc.setFill(Color.LIGHTGREEN);
-        gc.setFont(Font.font("Arial", FontWeight.BOLD, 15));
-        gc.fillText("ENTER -> NEXT STATEMENT", 450, 535);
-        gc.fillText("TAB -> BULLET    SPACE -> SHOOT", 450, 560);
     }
 
     private static void drawTruthBullets(GraphicsContext gc, TrialManager trialManager) {

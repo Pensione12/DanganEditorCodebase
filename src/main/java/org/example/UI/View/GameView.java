@@ -80,6 +80,7 @@ public class GameView {
     public void show(Stage stage) {
         stage.setScene(scene);
         stage.show();
+        stage.setResizable(false);
         timer.start();
         canvas.requestFocus();
     }
@@ -88,6 +89,10 @@ public class GameView {
         gc.clearRect(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT);
 
         if (world.getTrialManager().isActive()) {
+            if (world.getTrialManager().isTimeUp() || world.getTrialManager().isDead()) {
+                world.getTrialManager().endTrial();
+            }
+
             TrialHUDRenderer.render(gc, world, WINDOW_WIDTH, WINDOW_HEIGHT);
 
             if (TrialHUDRenderer.isCorrectHitFinished()) {

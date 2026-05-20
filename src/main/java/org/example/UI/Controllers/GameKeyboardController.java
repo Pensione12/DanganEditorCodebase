@@ -117,20 +117,29 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
                 interaction.doInteraction(interactable);
             }
             case T -> {
-                if (game.getEvidenceManager().getEvidenceById("door_record") == null) {
+                if (game.getEvidenceManager().getEvidenceById("correct") == null) {
                     game.getEvidenceManager().addEvidence(new Evidence(
-                            "door_record",
-                            "28 ударов ножом",
-                            "A record showing the door could not have been locked the whole time.",
+                            "correct",
+                            "Correct evidence",
+                            "Correct bullet",
                             false
                     ));
                 }
 
-                if (game.getEvidenceManager().getEvidenceById("not_door") == null) {
+                if (game.getEvidenceManager().getEvidenceById("false1") == null) {
                     game.getEvidenceManager().addEvidence(new Evidence(
-                            "not_door",
-                            "Непридумал",
-                            "Victim didnt have their key on them",
+                            "false1",
+                            "false evidence 1",
+                            "false info",
+                            false
+                    ));
+                }
+
+                if (game.getEvidenceManager().getEvidenceById("false2") == null) {
+                    game.getEvidenceManager().addEvidence(new Evidence(
+                            "false2",
+                            "false evidence 2",
+                            "false info 2",
                             false
                     ));
                 }

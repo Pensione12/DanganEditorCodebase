@@ -1,7 +1,5 @@
 package org.example.Map;
 
-import org.example.Map.Interaction;
-
 /**
  * Implementing this interface implies that object has some kind of interaction behind it
  * Interactable objects define whether interaction is currently possible

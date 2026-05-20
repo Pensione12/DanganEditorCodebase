@@ -3,8 +3,8 @@ import org.example.Dialogue.DialogueScene;
 
 public class Choice {
 
-    private String text;
-    private boolean correct;
+    private final String text;
+    private final boolean correct;
     private DialogueScene wrong_dialogue;
 
     public Choice(String text, boolean correct) {

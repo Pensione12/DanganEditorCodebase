@@ -41,7 +41,7 @@ public class MapLoader {
 
         for(TiledObjectData objData : tiledData.objects) {
             GameMapObject obj = null;
-            LOG.info("INFO: Imported object typeof: " + objData.type.toUpperCase());
+            LOG.info("INFO: Imported object typeof: {}", objData.type.toUpperCase());
             switch (objData.type.toUpperCase()) {
                 case "DOOR":
                     String targetMapID = "NULL";
@@ -152,7 +152,7 @@ public class MapLoader {
         String dialogueId = objData.properties.get("dialogue").toString();
 
         Map<SpriteStates, String> sprites = loadSprites(characterName);
-        DialogueScene dialogueScene = DialogueLoader.load("/Story/"
+        DialogueScene dialogueScene = DialogueLoader.load("src/main/resources/Story/"
                 + world.getCurrent_chapter().name() + "/Day" + world.getCurrent_day() + "/dialogues/" + dialogueId + ".json");
         DialogueScene missingItemScene = null;
 
@@ -178,7 +178,7 @@ public class MapLoader {
             String missingDialogueName = objData.properties.get("missingDialogue").toString();
 
             if (!missingDialogueName.equalsIgnoreCase("NULL") && !missingDialogueName.isBlank()) {
-                String path = "/Story/"
+                String path = "src/main/resources/Story/"
                         + world.getCurrent_chapter().name()
                         + "/Day" + world.getCurrent_day()
                         + "/dialogues/"
@@ -204,7 +204,7 @@ public class MapLoader {
         sprites.put(SpriteStates.HAPPY, basePath + "HAPPY.png");
         sprites.put(SpriteStates.SPECIAL, basePath + "SPECIAL.png");
 
-        LOG.info("INFO: Loaded sprites: " + sprites);
+        LOG.info("INFO: Loaded sprites: {}", sprites);
         return sprites;
     }
 

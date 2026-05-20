@@ -9,7 +9,6 @@ import org.example.Map.GameMap;
 import org.example.Map.Interactable;
 import org.example.Map.Interaction;
 import org.example.Save.SaveManager;
-import org.example.Sound.SoundManager;
 import org.example.States.GameStates;
 import org.example.States.TrialState;
 import org.example.Trial.Choice;
@@ -17,6 +16,7 @@ import org.example.Trial.Evidence;
 import org.example.UI.View.Renderers.HUD.TrialHUDRenderer;
 import org.example.World.GameWorld;
 import org.example.World.GameWorldLoader;
+import org.example.utils.LoggerController;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -133,6 +133,7 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
             }
             case TAB -> game.toggleInventory();
             case U -> SaveManager.load(game);
+            case L -> LoggerController.toggle();
         }
     }
 
@@ -155,8 +156,6 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
                     if (TrialHUDRenderer.isBulletShotActive() || TrialHUDRenderer.isCorrectHitActive()) {
                         return;
                     }
-
-                    SoundManager.play("shot");
 
                     boolean hitStatement = TrialHUDRenderer.isCursorOnCurrentStatement();
                     boolean correct = game.getTrialManager().shootCurrentStatement(hitStatement);

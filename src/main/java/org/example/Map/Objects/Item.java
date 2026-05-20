@@ -1,6 +1,5 @@
 package org.example.Map.Objects;
 
-import javafx.scene.image.Image;
 import org.example.Map.Interactable;
 import org.example.Map.Interaction;
 
@@ -14,7 +13,7 @@ public class Item extends GameMapObject implements Interactable {
 
     private final String name;
     private boolean pickedUp = false;
-    private ItemType type;
+    private final ItemType type;
 
     private final String image;
 
@@ -33,12 +32,6 @@ public class Item extends GameMapObject implements Interactable {
         this.name = name;
         this.type = type;
         this.image = image;
-
-//        image = new Image("file:" +
-//                "C:\\Users\\valor\\Documents\\Study\\Semestralka\\stadnvla\\Game\\src\\main\\resources\\GameAssets\\HUD\\"
-//                + "key_dorm" + ".png");
-//
-
     }
 
     /**
@@ -59,7 +52,6 @@ public class Item extends GameMapObject implements Interactable {
 
     /**
      * Item implements interface {@link Interactable}, so it has interaction.
-     *
      * Interaction with Item, lets player pick it up
      *
      * @param interaction typeof Interaction

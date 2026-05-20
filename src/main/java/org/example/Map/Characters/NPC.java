@@ -6,15 +6,14 @@ import org.example.Map.Interactable;
 import org.example.Map.Interaction;
 import org.example.States.SpriteStates;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 public class NPC extends GameMapCharacter implements Interactable, Colideable {
 
-    private DialogueScene dialogueScene;
-    private List<String> requiredItemNames = new ArrayList<>();
-    private DialogueScene missingItemDialogueScene = null;;
+    private final DialogueScene dialogueScene;
+    private final List<String> requiredItemNames;
+    private final DialogueScene missingItemDialogueScene;
 
     /**
      * Constructor for NPC
@@ -44,7 +43,6 @@ public class NPC extends GameMapCharacter implements Interactable, Colideable {
 
     /**
      * NPC implements interface {@link Interactable}, so it has interaction
-     *
      * Interaction with NPC starts dialogue
      *
      * @param interaction typeof Interaction

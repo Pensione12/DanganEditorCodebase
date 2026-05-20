@@ -15,11 +15,9 @@ import java.io.FileReader;
 
 /**
  * Loads and parses map data from Tiled TMJ files.
- *
  * Parses objects, layers, ids, into better format.
  * Loads all essential info for futher usage in {@link MapLoader}
  * and stores them in {@link TiledMapData}.
- *
  * Uses gson library for working with Jsons.
  */
 public class TiledLoader {
@@ -41,11 +39,9 @@ public class TiledLoader {
             JsonArray layers = json.getAsJsonArray("layers");
             JsonArray tileSets = json.getAsJsonArray("tilesets");
 
-            File tmjFile = new File(path);
-
             for (JsonElement tsElement : tileSets) {
                 JsonObject tsObj = tsElement.getAsJsonObject();
-                LOG.info("INFO: Tileset JSON: " + tsObj);
+                LOG.info("INFO: Tileset JSON: {}", tsObj);
                 int firstgid = tsObj.get("firstgid").getAsInt();
 
                 String tsxSource = tsObj.get("source").getAsString();
@@ -58,7 +54,12 @@ public class TiledLoader {
 
 
                 TiledTileSetInfo info = TileSetLoader.load(tsxFile.getPath(), firstgid);
-                mpData.tileSets.add(new TiledTileSet(info));
+
+                if(info != null) {
+                    mpData.tileSets.add(new TiledTileSet(info));
+                } else {
+                    LOG.error("ERROR: Tileset wasnt loaded. May contain visual bugs");
+                }
             }
 
             for (JsonElement layerElement : layers) {
@@ -114,20 +115,7 @@ public class TiledLoader {
                                 String name = prop.get("name").getAsString();
                                 JsonElement valueElement = prop.get("value");
 
-                                Object value;
-
-                                if (valueElement.isJsonPrimitive()) {
-                                    JsonPrimitive prim = valueElement.getAsJsonPrimitive();
-                                    if (prim.isNumber()) {
-                                        value = prim.getAsInt();
-                                    } else if (prim.isBoolean()) {
-                                        value = prim.getAsBoolean();
-                                    } else {
-                                        value = prim.getAsString();
-                                    }
-                                } else {
-                                    value = null;
-                                }
+                                Object value = getObject(valueElement);
                                 data.properties.put(name, value);
                             }
                         }
@@ -136,11 +124,29 @@ public class TiledLoader {
                 }
             }
         } catch (FileNotFoundException e) {
-            LOG.error("ERROR: No map found by path: " + path);
+            LOG.error("ERROR: No map found by path: {}", path);
             throw new RuntimeException(e);
         } catch (Exception e) {
-            LOG.error("ERROR: Exception occured:" + e);
+            LOG.error("ERROR: Exception occured:{}", String.valueOf(e));
         }
         return mpData;
+    }
+
+    private static Object getObject(JsonElement valueElement) {
+        Object value;
+
+        if (valueElement.isJsonPrimitive()) {
+            JsonPrimitive prim = valueElement.getAsJsonPrimitive();
+            if (prim.isNumber()) {
+                value = prim.getAsInt();
+            } else if (prim.isBoolean()) {
+                value = prim.getAsBoolean();
+            } else {
+                value = prim.getAsString();
+            }
+        } else {
+            value = null;
+        }
+        return value;
     }
 }

@@ -6,7 +6,6 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import org.example.Dialogue.DialogueLine;
-import org.example.Dialogue.DialogueScene;
 import org.example.Map.Characters.GameMapCharacter;
 import org.example.States.DialogueType;
 import org.example.World.GameWorld;
@@ -16,7 +15,7 @@ import org.slf4j.LoggerFactory;
 public class DialogueHUDRenderer {
     private static final Logger LOG = LoggerFactory.getLogger(DialogueHUDRenderer.class);
 
-    private static final Image dialogueBoxImage = new Image("/GameAssets/HUD/dialogue_hud.png");;
+    private static final Image dialogueBoxImage = new Image("/GameAssets/HUD/dialogue_hud.png");
 
     private static String lastText = "";
     private static int visibleChars = 0;
@@ -24,7 +23,7 @@ public class DialogueHUDRenderer {
 
     private static final long TYPE_DELAY = 30_000_000;
 
-    public static void render(GraphicsContext gc, GameWorld world, int width, int height) {
+    public static void render(GraphicsContext gc, GameWorld world) {
         if (!world.getDialogueManager().isActive()) {
             return;
         }
@@ -55,9 +54,9 @@ public class DialogueHUDRenderer {
         DialogueLine new_dialogue = new DialogueLine(curLine.getSpeaker(), curLine.getEmotion(), shownText, curLine.getType());
 
         drawCurrentSpeakerSprite(gc, world, new_dialogue);
-        drawDialogueImage(gc, width, height);
-        drawSpeakerName(gc, new_dialogue, width, height);
-        drawDialogueText(gc, new_dialogue, width, height);
+        drawDialogueImage(gc);
+        drawSpeakerName(gc, new_dialogue);
+        drawDialogueText(gc, new_dialogue);
     }
 
     public static boolean isTyping() {
@@ -68,7 +67,7 @@ public class DialogueHUDRenderer {
         visibleChars = lastText.length();
     }
 
-    private static void drawDialogueImage(GraphicsContext gc, int windowWidth, int windowHeight) {
+    private static void drawDialogueImage(GraphicsContext gc) {
         double boxX = 20;
         double boxY = -100;
         double boxW = 760;
@@ -81,7 +80,7 @@ public class DialogueHUDRenderer {
         gc.fillText("Mouse1 -> SKIP/NEXT", 510, 567);
     }
 
-    private static void drawSpeakerName(GraphicsContext gc, DialogueLine curLine, int windowWidth, int windowHeight) {
+    private static void drawSpeakerName(GraphicsContext gc, DialogueLine curLine) {
         String speaker = curLine.getSpeaker();
 
         if (speaker == null || speaker.isBlank()) {
@@ -116,7 +115,7 @@ public class DialogueHUDRenderer {
         }
     }
 
-    private static void drawDialogueText(GraphicsContext gc, DialogueLine curLine, int windowWidth, int windowHeight) {
+    private static void drawDialogueText(GraphicsContext gc, DialogueLine curLine) {
         String text = curLine.getText();
 
         if (text == null) {

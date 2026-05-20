@@ -29,8 +29,6 @@ class DialogueManagerTest {
 
         DialogueScene scene = new DialogueScene(
                 "intro",
-                "start",
-                "end",
                 List.of(line1, line2)
         );
 
@@ -49,7 +47,7 @@ class DialogueManagerTest {
         DialogueLine line1 = new DialogueLine("A", SpriteStates.STILL, "First", DialogueType.NORMAL);
         DialogueLine line2 = new DialogueLine("B", SpriteStates.HAPPY, "Second", DialogueType.NORMAL);
 
-        DialogueScene scene = new DialogueScene("test", "start", "end", List.of(line1, line2));
+        DialogueScene scene = new DialogueScene("test", List.of(line1, line2));
 
         DialogueManager manager = new DialogueManager();
         manager.startDialogue(scene);
@@ -64,7 +62,7 @@ class DialogueManagerTest {
     @Test
     void nextLineAfterLastLineEndsDialogue() {
         DialogueLine line = new DialogueLine("A", SpriteStates.STILL, "Only line", DialogueType.NORMAL);
-        DialogueScene scene = new DialogueScene("test", "start", "end", List.of(line));
+        DialogueScene scene = new DialogueScene("test", List.of(line));
 
         DialogueManager manager = new DialogueManager();
         manager.startDialogue(scene);
@@ -78,7 +76,7 @@ class DialogueManagerTest {
 
     @Test
     void startDialogue_withEmptyScene() {
-        DialogueScene scene = new DialogueScene("empty", "start", "end", List.of());
+        DialogueScene scene = new DialogueScene("empty", List.of());
 
         DialogueManager manager = new DialogueManager();
         manager.startDialogue(scene);

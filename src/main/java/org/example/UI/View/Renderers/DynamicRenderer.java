@@ -7,7 +7,6 @@ import org.example.Map.GameMap;
 import org.example.Map.Interactable;
 import org.example.Map.Objects.GameMapObject;
 import org.example.Map.Objects.Item;
-import org.example.UI.View.Renderers.HUD.DialogueHUDRenderer;
 import org.example.World.GameWorld;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

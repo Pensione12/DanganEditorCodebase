@@ -1,17 +1,14 @@
 package org.example.UI.View;
 
 import javafx.animation.AnimationTimer;
-import javafx.event.EventHandler;
+
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.WritableImage;
-import javafx.scene.input.MouseButton;
-import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
 import javafx.stage.Stage;
-import org.example.States.TrialState;
-import org.example.Trial.NonStopDebate;
+
 import org.example.UI.Controllers.GameKeyboardController;
 import org.example.UI.Controllers.GameOnReleasedContoller;
 import org.example.UI.View.Renderers.DynamicRenderer;
@@ -61,9 +58,8 @@ public class GameView {
         scene.setOnKeyPressed(new GameKeyboardController(world));
         scene.setOnKeyReleased(new GameOnReleasedContoller(world));
 
-        scene.setOnMouseMoved(event -> {
-            TrialHUDRenderer.setMousePosition(event.getX(), event.getY());
-        });
+        scene.setOnMouseMoved(event ->
+                TrialHUDRenderer.setMousePosition(event.getX(), event.getY()));
 
         timer = new AnimationTimer() {
             @Override
@@ -127,7 +123,7 @@ public class GameView {
         gc.restore();
 
         DaytimeHUDRenderer.render(gc, world);
-        DialogueHUDRenderer.render(gc, world, WINDOW_WIDTH, WINDOW_HEIGHT);
+        DialogueHUDRenderer.render(gc, world);
     }
 
     public Scene getScene() {

@@ -22,8 +22,8 @@ public class GameMap {
     private final int width;
     private final int height;
 
-    private List<GameMapObject> objs = new ArrayList<>();
-    private List<GameMapCharacter> characters = new ArrayList<>();
+    private final List<GameMapObject> objs = new ArrayList<>();
+    private final List<GameMapCharacter> characters = new ArrayList<>();
     private List<int[][]> layers = new ArrayList<>();
 
     /**
@@ -85,7 +85,7 @@ public class GameMap {
     public boolean canMoveTo(double x, double y) {
 
         if (x < 0 || y < 0 || x >= width || y >= height) {
-            LOG.warn("WARNING: Can't move to x: " + x + " y: " + y);
+            LOG.warn("WARNING: Can't move to x: {} y: {}", x, y);
             return false;
         }
 
@@ -199,25 +199,5 @@ public class GameMap {
         }
 
         return closest;
-    }
-
-    /**
-     * Moves a entity to the (x,y) position
-     * @param entity character to be moved
-     * @param x position on x to move
-     * @param y position on y to move
-     */
-    public void moveEntity(GameMapCharacter entity, int x, int y) {
-        entity.setPosition(x, y);
-    }
-
-    /**
-     * Moves a object to the (x,y) position
-     * @param object object to be moved
-     * @param x position on x to move
-     * @param y position on y to move
-     */
-    public void moveObject(GameMapObject object, int x, int y) {
-        object.setPosition(x,y);
     }
 }

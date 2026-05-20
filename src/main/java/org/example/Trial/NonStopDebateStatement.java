@@ -8,10 +8,10 @@ import org.example.States.SpriteStates;
  */
 public class NonStopDebateStatement {
 
-    private String speaker;
-    private String text;
-    private String contradictionEvidenceId;
-    private boolean weakPoint;
+    private final String speaker;
+    private final String text;
+    private final String contradictionEvidenceId;
+    private final boolean weakPoint;
     private SpriteStates emotion;
 
     /**

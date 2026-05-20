@@ -8,10 +8,10 @@ import org.example.States.SpriteStates;
  */
 public class DialogueLine {
 
-    private String speaker;
-    private SpriteStates emotion;
-    private String text;
-    private DialogueType type;
+    private final String speaker;
+    private final SpriteStates emotion;
+    private final String text;
+    private final DialogueType type;
 
     public DialogueLine(String speaker, SpriteStates emotion, String text, DialogueType type) {
         this.speaker = speaker;

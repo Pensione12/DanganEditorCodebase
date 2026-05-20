@@ -27,7 +27,7 @@ public class TileSetLoader {
         try {
             File tsxfile = new File(tsxPath);
 
-            LOG.info("INFO: Loading TSX path: " + tsxfile.getPath());
+            LOG.info("INFO: Loading TSX path: {}", tsxfile.getPath());
 
             Document doc = Jsoup.parse(tsxfile, "UTF-8", "", Parser.xmlParser());
 
@@ -36,19 +36,30 @@ public class TileSetLoader {
 
             TiledTileSetInfo info = new TiledTileSetInfo();
             info.firstGID = firstGID;
-            info.tileHeight = Integer.parseInt(tileset.attr("tileheight"));
-            info.tileWidth = Integer.parseInt(tileset.attr("tilewidth"));
 
-            String png = image.attr("source");
+            if(tileset != null) {
+                info.tileHeight = Integer.parseInt(tileset.attr("tileheight"));
+                info.tileWidth = Integer.parseInt(tileset.attr("tilewidth"));
+            } else {
+                LOG.error("ERROR: Tileset is null, there will be errors");
+            }
+
+            String png = "";
+
+            if(image != null) {
+                png = image.attr("source");
+            } else {
+                LOG.error("ERROR: Image is null, leaving");
+            }
 
             File pngfile = new File(tsxfile.getParentFile(), png);
             info.imagePath = pngfile.getAbsolutePath();
 
-            LOG.info("INFO: PNG resolved for tileset" + png);
+            LOG.info("INFO: PNG resolved for tileset{}", png);
             return info;
 
         } catch (Exception e) {
-            LOG.error("ERROR: TilesetLoader exception: " + e);
+            LOG.error("ERROR: TilesetLoader exception: {}", String.valueOf(e));
             return null;
         }
     }

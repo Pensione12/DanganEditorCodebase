@@ -1,6 +1,4 @@
 package org.example.Dialogue;
-
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -8,28 +6,16 @@ import java.util.List;
  */
 public class DialogueScene {
 
-    private String id;
-    private String start;
-    private String end;
-    private List<DialogueLine> lines = new ArrayList<>();
+    private final String id;
+    private final List<DialogueLine> lines;
 
-    public DialogueScene(String id, String start, String end, List<DialogueLine> lines) {
+    public DialogueScene(String id, List<DialogueLine> lines) {
         this.id = id;
-        this.start = start;
-        this.end = end;
         this.lines = lines;
     }
 
     public String getId() {
         return id;
-    }
-
-    public String getStart() {
-        return start;
-    }
-
-    public String getEnd() {
-        return end;
     }
 
     public List<DialogueLine> getLines() {

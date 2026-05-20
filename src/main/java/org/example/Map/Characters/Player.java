@@ -9,6 +9,8 @@ import java.util.Map;
 
 public class Player extends GameMapCharacter {
 
+    private final List<Item> inventory;
+
     /**
      * Constructor for NPC
      *
@@ -19,19 +21,9 @@ public class Player extends GameMapCharacter {
      * @param sprites_path dictionary containing path for sprite and its corresponding State
      * @param name name of player
      */
-    private List<Item> inventory;
-
     public Player(int width, int height, double x, double y, Map<SpriteStates, String> sprites_path, String name) {
         super(width, height, x, y, sprites_path, name);
         inventory = new ArrayList<>();
-    }
-
-    public double getX() {
-        return this.x;
-    }
-
-    public double getY() {
-        return this.y;
     }
 
     public List<Item> getInventory() {

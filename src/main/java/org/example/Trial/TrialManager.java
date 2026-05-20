@@ -34,7 +34,7 @@ public class TrialManager {
     private final List<TruthBullet> truthBullets = new ArrayList<>();
     private int selectedBulletIndex = 0;
 
-    private List<Choice> currentChoices = new ArrayList<>();
+    private final List<Choice> currentChoices = new ArrayList<>();
     private int selectedChoiceIndex = 0;
 
     private int health;
@@ -48,7 +48,7 @@ public class TrialManager {
 
 
     public void initTrial(String trialPath, DialogueManager dialogueManager, EvidenceManager investigationEvidence) {
-        LOG.info("INFO: Starting trial...\n " + trialPath);
+        LOG.info("INFO: Starting trial...\n {}", trialPath);
         TrialData trial = TrialLoader.load(trialPath);
         createTruthBulletsFromEvidence(investigationEvidence);
         startTrial(trial, dialogueManager);
@@ -90,7 +90,7 @@ public class TrialManager {
 
             truthBullets.add(new TruthBullet(evidence));
         }
-        LOG.info("INFO: Created " + truthBullets.size() + " truth bullets from investigation evidence");
+        LOG.info("INFO: Created {} truth bullets from investigation evidence", truthBullets.size());
     }
 
     public int getSelectedChoiceIndex() {
@@ -137,7 +137,7 @@ public class TrialManager {
 
     private void beginCurrentStep(DialogueManager dialogueManager) {
         TrialStep step = getCurrentStep();
-        LOG.info("INFO: Current step..." + getCurrentStep().getType());
+        LOG.info("INFO: Current step...{}", getCurrentStep().getType());
 
         if (step == null) {
             endTrial();
@@ -195,9 +195,7 @@ public class TrialManager {
         if (!hitStatement) {
             return false;
         }
-
-        boolean correct = activeDebate.checkContradiction(getSelectedTruthBullet());
-        return correct;
+        return activeDebate.checkContradiction(getSelectedTruthBullet());
     }
 
     public void continueAfterMinigame(DialogueManager dialogueManager) {
@@ -232,10 +230,6 @@ public class TrialManager {
         }
 
         return truthBullets.get(selectedBulletIndex);
-    }
-
-    public List<TruthBullet> getTruthBullets() {
-        return truthBullets;
     }
 
     /**

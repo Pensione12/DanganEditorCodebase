@@ -8,24 +8,19 @@ import java.util.List;
 
 /**
  * Represents a Nonstop Debate sequence in a class trial
- *
  * A debate contains multiple statements, one of which
  * must be contradicted using the correct truth bullet
- *
  * If player fails to do so, it will go all over again until
  * player finds it
  */
 public class NonStopDebate {
     private static final Logger LOG = LoggerFactory.getLogger(NonStopDebate.class);
 
-    private String id;
-    private List<NonStopDebateStatement> statements = new ArrayList<>();
+    private final String id;
+    private final List<NonStopDebateStatement> statements = new ArrayList<>();
     private int currentStatementIndex = 0;
     private boolean finished = false;
     private String resultDialoguePath;
-
-    public NonStopDebate() {
-    }
 
     public NonStopDebate(String id) {
         this.id = id;
@@ -35,18 +30,6 @@ public class NonStopDebate {
         return id;
     }
 
-    public List<NonStopDebateStatement> getStatements() {
-        return statements;
-    }
-
-    public int getCurrentStatementIndex() {
-        return currentStatementIndex;
-    }
-
-    public String getResultDialoguePath() {
-        return resultDialoguePath;
-    }
-
     public void addStatement(NonStopDebateStatement statement) {
         if (statement != null) {
             statements.add(statement);
@@ -54,7 +37,7 @@ public class NonStopDebate {
     }
 
     public NonStopDebateStatement getCurrentStatement() {
-        if (statements == null || statements.isEmpty()) {
+        if (statements.isEmpty()) {
             return null;
         }
 
@@ -63,7 +46,7 @@ public class NonStopDebate {
 
     public void nextStatement() {
         LOG.info("INFO: next statement...");
-        if (statements == null || statements.isEmpty() || finished) {
+        if (statements.isEmpty() || finished) {
             return;
         }
 

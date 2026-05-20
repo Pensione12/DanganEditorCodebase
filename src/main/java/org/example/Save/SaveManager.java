@@ -1,7 +1,6 @@
 package org.example.Save;
 
 import org.example.Map.GameMap;
-import org.example.Map.Objects.Door;
 import org.example.Map.Objects.Item;
 import org.example.Map.Objects.ItemType;
 import org.example.States.Chapter;
@@ -10,7 +9,6 @@ import org.example.World.GameWorldLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.util.Properties;
@@ -42,7 +40,7 @@ public class SaveManager {
             out.close();
 
         } catch (Exception e) {
-            LOG.error("ERROR: Couldn't save. Excpetion " + e);
+            LOG.error("ERROR: Couldn't save. Excpetion {}", String.valueOf(e));
         }
     }
 
@@ -58,10 +56,6 @@ public class SaveManager {
             save.setProperty("inventory." + i + ".type", item.getType().name());
             save.setProperty("inventory." + i + ".image", item.getImage());
         }
-    }
-
-    public static boolean saveExists() {
-        return new File(SAVE_FILE).exists();
     }
 
     public static void load(GameWorld world) {

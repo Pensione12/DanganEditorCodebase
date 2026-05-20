@@ -12,10 +12,6 @@ public class TruthBullet {
         this.evidence = evidence;
     }
 
-    public Evidence getEvidence() {
-        return evidence;
-    }
-
     public String getId() {
         return evidence == null ? null : evidence.getId();
     }

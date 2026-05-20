@@ -13,13 +13,13 @@ public abstract class GameMapCharacter {
 
     private final int width;
     private final int height;
-    private String name;
+    private final String name;
 
     public boolean isStill = true;
 
     protected double x,y;
 
-    private Map<SpriteStates, Image> sprites;
+    private final Map<SpriteStates, Image> sprites;
     private SpriteStates currentSprite = SpriteStates.STILL;
 
     private int animcount = 0;
@@ -110,7 +110,6 @@ public abstract class GameMapCharacter {
      *  if character is still, then SpriteStates.STILL is set
      *  otherwise:
      *  currentSprite = animFlag ? SpriteStates.WALK1 : SpriteStates.WALK2
-     *
      *  animflag is updated once in 10 calls.
      *
      */

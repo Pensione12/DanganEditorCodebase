@@ -1,7 +1,6 @@
 package org.example.Map;
 
 import org.example.Map.Characters.Player;
-import org.example.Map.Objects.Door;
 import org.example.World.GameWorld;
 
 /**

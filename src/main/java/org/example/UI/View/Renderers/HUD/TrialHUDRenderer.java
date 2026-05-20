@@ -7,7 +7,6 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import org.example.Dialogue.DialogueLine;
 import org.example.Map.Characters.GameMapCharacter;
-import org.example.Sound.SoundManager;
 import org.example.States.DialogueType;
 import org.example.States.NonstopdebateText;
 import org.example.States.TrialState;
@@ -29,6 +28,7 @@ import java.util.Random;
  * - nonstop debate
  */
 public class TrialHUDRenderer {
+    private static final Logger LOG = LoggerFactory.getLogger(TrialHUDRenderer.class);
 
     private static final Image trialHudImage = new Image("/GameAssets/HUD/trial_hud.png");
     private static final Image trialBackgroundImage = new Image("/GameAssets/HUD/trial_background.jpg");
@@ -217,10 +217,6 @@ public class TrialHUDRenderer {
     private static void renderNonstopDebateMode(GraphicsContext gc, GameWorld world, int width, int height) {
         updateCorrectHitSequence();
         updateBulletShot();
-
-        if(bulletShotFrame == BULLET_FLY_DURATION) {
-            SoundManager.play("hit");
-        }
 
         TrialManager trialManager = world.getTrialManager();
         NonStopDebate debate = trialManager.getActiveDebate();
@@ -443,18 +439,35 @@ public class TrialHUDRenderer {
     }
 
     private static void drawTrialHudImage(GraphicsContext gc, int width, int height) {
+        if(trialHudImage == null) {
+            LOG.error("ERROR: Trial hud is null");
+            return;
+        }
         gc.drawImage(trialHudImage, 0, 0, width, height);
     }
 
     private static void drawNonstopHudImage(GraphicsContext gc, int width, int height) {
+        if(nonstopHudImage == null) {
+            LOG.error("ERROR: Nonstop hud is null");
+            return;
+        }
         gc.drawImage(nonstopHudImage, 0, 0, width, height);
     }
 
     private static void drawTrialBackground(GraphicsContext gc) {
+        if(trialBackgroundImage == null) {
+            LOG.error("ERROR: Trial backgorund image is null");
+            return;
+        }
+
         gc.drawImage(trialBackgroundImage, 0, 0, gc.getCanvas().getWidth(), gc.getCanvas().getHeight());
     }
 
     private static void drawDeco(GraphicsContext gc) {
+        if(decoImage == null) {
+            LOG.error("ERROR: Deco for trial is null");
+            return;
+        }
         rotation += 0.2;
 
         double x = -100;
@@ -489,6 +502,10 @@ public class TrialHUDRenderer {
     }
 
     private static void drawBreakText(GraphicsContext gc) {
+        if(breakImage == null) {
+            LOG.error("ERROR: Break image is null");
+            return;
+        }
         if (!correctHitActive) {
             return;
         }
@@ -665,6 +682,10 @@ public class TrialHUDRenderer {
     }
 
     private static void drawCursor(GraphicsContext gc) {
+        if(cursorCrossImage == null) {
+            LOG.error("ERROR: Cursor is null");
+            return;
+        }
         double offsetX = 17.5;
         double offsetY = -11;
 
@@ -700,6 +721,11 @@ public class TrialHUDRenderer {
     }
 
     private static void drawCounterSpeedLines(GraphicsContext gc) {
+        if(counterImage == null) {
+            LOG.error("ERROR: counter image is null");
+            return;
+        }
+
         gc.drawImage(
                 counterImage,
                 520, 575, 460, 550,
@@ -708,6 +734,11 @@ public class TrialHUDRenderer {
     }
 
     private static void drawCounterText(GraphicsContext gc) {
+        if(counterImage == null) {
+            LOG.error("ERROR: counter image is null");
+            return;
+        }
+
         gc.drawImage(
                 counterImage,
                 35, 1170, 800, 520,
@@ -716,6 +747,11 @@ public class TrialHUDRenderer {
     }
 
     private static void drawCounterFace(GraphicsContext gc) {
+        if(counterFace == null) {
+            LOG.error("ERROR: counter image is null");
+            return;
+        }
+
         double x = 250;
         double y = -20;
         double w = 700;
@@ -822,6 +858,7 @@ public class TrialHUDRenderer {
     }
 
     private static void drawCurrentSpeakerSprite(GraphicsContext gc, GameWorld world, DialogueLine line) {
+
         if (line == null) {
             return;
         }
@@ -835,6 +872,7 @@ public class TrialHUDRenderer {
         Image sprite = character.getSprite(line.getEmotion());
 
         if (sprite == null) {
+            LOG.info("ERROR: Sprite is null");
             return;
         }
 
@@ -858,6 +896,7 @@ public class TrialHUDRenderer {
         Image sprite = character.getSprite(statement.getEmotion());
 
         if (sprite == null) {
+            LOG.error("ERROR: counter image is null");
             return;
         }
 

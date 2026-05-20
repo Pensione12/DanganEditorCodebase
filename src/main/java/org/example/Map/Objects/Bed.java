@@ -1,6 +1,5 @@
 package org.example.Map.Objects;
 
-import javafx.scene.image.WritableImage;
 import org.example.Dialogue.DialogueScene;
 import org.example.Map.Colideable;
 import org.example.Map.Interactable;
@@ -45,12 +44,10 @@ public class Bed extends GameMapObject implements Interactable, Colideable {
 
         //interact (dialogue/chngemap)
         interaction.world().getDialogueManager().startDialogue(scene);
-        interaction.world().nextDay();
-
         interaction.world().getStoryManager().nextDay();
-
-        String path = interaction.world().getStoryManager().getRoot();
+        
         GameWorldLoader.loadDay(interaction.world());
+        interaction.world().getPlayer().setPosition(targetXpos, targetYpos);
     }
 
     @Override

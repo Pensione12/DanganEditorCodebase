@@ -1,6 +1,5 @@
 package org.example.Map.Objects;
 
-import org.example.Dialogue.DialogueManager;
 import org.example.Dialogue.DialogueScene;
 import org.example.Map.Colideable;
 import org.example.Map.Interactable;
@@ -21,8 +20,8 @@ public class Door extends GameMapObject implements Interactable, Colideable {
     private final int targetXpos;
     private final int targetYpos;
     private boolean isLocked;
-    private String requiredKeyName;
-    private DialogueScene ds;
+    private final String requiredKeyName;
+    private final DialogueScene ds;
 
     /**
      * Constructor of door
@@ -52,18 +51,6 @@ public class Door extends GameMapObject implements Interactable, Colideable {
 
     public double getY() {
         return y;
-    }
-
-    public int getTargetXpos() {
-        return targetXpos;
-    }
-
-    public String getTargetmapID() {
-        return targetmapID;
-    }
-
-    public int getTargetYpos() {
-        return targetYpos;
     }
 
     public boolean isLocked() {

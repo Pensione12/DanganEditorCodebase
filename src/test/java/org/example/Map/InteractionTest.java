@@ -40,7 +40,7 @@ class InteractionTest {
         world.setCurrentMap(firstMap);
 
         DialogueLine line = new DialogueLine("Nagito", SpriteStates.HAPPY, "Hello", DialogueType.IMPORTANT);
-        DialogueScene dc = new DialogueScene("test", "start", "end", List.of(line));
+        DialogueScene dc = new DialogueScene("test", List.of(line));
 
         Door door = new Door(16, 16, 32, 32, "hallway",
                 5, 7, false, "NULL", dc);

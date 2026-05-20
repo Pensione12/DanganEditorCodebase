@@ -3,22 +3,22 @@
   "statements": [
     {
       "speaker": "Nagito Komaeda",
-      "text": "Бедный Ясухиро...так умереть..",
+      "text": "Hmm....what could have happened",
       "contradictionEvidenceId": null,
       "weakPoint": false,
       "emotion": "HAPPY"
     },
     {
       "speaker": "Shuichi Saihara",
-      "text": "28 ударов ножом ты действовал наверняка да?",
-      "contradictionEvidenceId": "door_record",
+      "text": "Thats interesting...",
+      "contradictionEvidenceId": null,
       "weakPoint": false,
       "emotion": "SPECIAL"
     },
     {
       "speaker": "Nagito Komaeda",
-      "text": "Я ведь не мог зарезать абсолюта!",
-      "contradictionEvidenceId": "door_record",
+      "text": "I mean, i couldnt have done it",
+      "contradictionEvidenceId": "correct",
       "weakPoint": true,
       "emotion": "EXCITED"
     }

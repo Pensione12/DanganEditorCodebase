@@ -1,24 +1,22 @@
 {
-  "id": "sayaka_intro",
-  "start": "start",
-  "end": "end",
+  "id": "intro_2",
   "lines": [
     {
       "speaker": "Shuichi Saihara",
       "emotion": "HAPPY",
-      "text": "Дал отпечатки быстро",
+      "text": "Second day huh",
       "type": "NORMAL"
     },
     {
       "speaker": "Nagito Komaeda",
       "emotion": "EXCITED",
-      "text": "иди нахуй",
+      "text": "test",
       "type": "NORMAL"
     },
     {
       "speaker": "Shuichi Saihara",
       "emotion": "SPECIAL",
-      "text": "ебать ты пидор",
+      "text": "Yep its test",
       "type": "IMPORTANT"
     },
     {
@@ -30,7 +28,7 @@
     {
       "speaker": "Shuichi Saihara",
       "emotion": "SPECIAL",
-      "text": "Бля какой же он педик",
+      "text": "I cant make story with no time left huh...",
       "type": "THOUGHTS"
     }
   ]

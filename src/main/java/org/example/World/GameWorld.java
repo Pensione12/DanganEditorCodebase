@@ -10,7 +10,6 @@ import org.example.States.Chapter;
 import org.example.States.GameStates;
 import org.example.Trial.EvidenceManager;
 import org.example.Trial.TrialManager;
-import org.example.UI.Controllers.GameKeyboardController;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -32,16 +31,16 @@ public class GameWorld {
     private List<GameMapCharacter> characters = new ArrayList<>();
 
     protected GameMap currentMap;
-    private Player player;
+    private final Player player;
 
     private GameStates current_phaze = GameStates.DAILYLIFE;
 
     private Map<String, WritableImage> backgrounds = new HashMap<>();
 
-    private DialogueManager dialogueManager = new DialogueManager();
-    private TrialManager trialManager = new TrialManager();
-    private EvidenceManager evidenceManager = new EvidenceManager();
-    private StoryManager storyManager = new StoryManager();
+    private final DialogueManager dialogueManager = new DialogueManager();
+    private final TrialManager trialManager = new TrialManager();
+    private final EvidenceManager evidenceManager = new EvidenceManager();
+    private final StoryManager storyManager = new StoryManager();
 
 
     private boolean inventoryOpen = false;
@@ -82,9 +81,6 @@ public class GameWorld {
 
     public void nextDay() {
         storyManager.nextDay();
-    }
-
-    public void setPlayer(Player plr) {
     }
 
     public List<GameMapCharacter> getCharacters() {

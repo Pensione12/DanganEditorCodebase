@@ -95,7 +95,7 @@ public class DialogueHUDRenderer {
 
         gc.setFill(getDialogueColor(DialogueType.HELP));
         gc.setFont(Font.font("Arial", FontWeight.BOLD, 17));
-        gc.fillText("Mouse1 -> SKIP/NEXT", 510, 567);
+        gc.fillText("ENTER -> SKIP/NEXT", 510, 567);
     }
 
     private static void drawSpeakerName(GraphicsContext gc, DialogueLine curLine) {

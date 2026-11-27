@@ -1,0 +1,88 @@
+package org.example.Map.Objects;
+
+import org.example.Map.Colideable;
+import org.example.Map.Interactable;
+import org.example.Map.Interaction;
+
+/**
+ * Represents a door on the map
+ * Allows to travel across different maps
+ * Each door contains information about the target map and the position where to spawn
+ * after interacting
+ */
+public class Door extends GameMapObject implements Interactable, Colideable {
+
+    private final String targetmapID;
+    private final int targetXpos;
+    private final int targetYpos;
+    private boolean isLocked;
+
+    /**
+     * Constructor of door
+     *
+     * @param width door width
+     * @param height door heigh
+     * @param x door position on x
+     * @param y door position on y
+     * @param targetmapID ID of the destination map
+     * @param targetXpos target X tile position
+     * @param targetYpos target Y tile position
+     */
+    public Door(double width, double height, double x, double y,
+                String targetmapID, int targetXpos, int targetYpos, boolean isLocked) {
+    }
+
+    public double getX() {
+        return x;
+    }
+
+    public double getY() {
+        return y;
+    }
+
+    public int getTargetXpos() {
+        return targetXpos;
+    }
+
+    public String getTargetmapID() {
+        return targetmapID;
+    }
+
+    public int getTargetYpos() {
+        return targetYpos;
+    }
+
+    public boolean isLocked() {
+        return isLocked;
+    }
+
+    public void setLocked(boolean locked) {
+        isLocked = locked;
+    }
+
+    @Override
+    public boolean canBeInteracted() {
+        return true;
+    }
+
+    /**
+     * Doors block movement
+     * For it to not block the movement set it do true
+     */
+    @Override
+    public boolean blocksMovement() {
+        return true;
+    }
+
+    /**
+     * Door implements {@link Interactable}
+     * so it triggers map switch and allows to move around different maps
+     * @param interaction typeof Interaction
+     * interaction connects player and model and allows us to call interact methods
+     */
+    @Override
+    public void interact(Interaction interaction) {
+        // interaction.world().changeMap(targetmapID, targetXpos, targetYpos);
+    }
+
+}

@@ -2,7 +2,9 @@ package org.example.UI.View.Renderers;
 
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
+import javafx.scene.paint.Color;
 import org.example.Map.Characters.GameMapCharacter;
+import org.example.Map.Characters.Player;
 import org.example.Map.GameMap;
 import org.example.Map.Interactable;
 import org.example.Map.Objects.GameMapObject;
@@ -12,114 +14,87 @@ import org.example.utils.ImageLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * Renders dynamic game objects that may change every frame.
- * For example:
- * - player
- * - NPCS
- * - interaction notes
- * Unlike {@link BackgroundRenderer}, this class works with the current game state
- * and draws objects based on their current position and sprite state
- */
+/** Renders the exploration characters, items, and interaction prompts in map coordinates. */
 public class DynamicRenderer {
     private static final Logger LOG = LoggerFactory.getLogger(DynamicRenderer.class);
+    private static final double TILE_SIZE = 16;
+    private static final Color CHARACTER_SHADOW = Color.rgb(33, 28, 40, 0.23);
+    private static final Image INTERACT_ICON = ImageLoader.load("/GameAssets/HUD/mark.png");
 
-    private static final Image INTERACT_ICON =
-            ImageLoader.load("/GameAssets/HUD/mark.png");
-
-    /**
-     * {@link org.example.UI.View.GameView} uses it
-     * Renders all dynamic objects for the current frame
-     *
-     * @param gc graphics context used for drawing
-     * @param game current game world
-     */
-    public static void render(GraphicsContext gc, GameWorld game) {
-        renderNPCs(gc, game);
-        renderPlayer(gc, game.getPlayer());
-        renderItems(gc, game);
-        renderInteractionsNotes(gc, game);
-    }
-
-    /**
-     * Renders {@link org.example.Map.Characters.Player}
-     *
-     * @param gc graphics context
-     * @param player player
-     */
-    private static void renderPlayer(GraphicsContext gc, GameMapCharacter player) {
-        renderCharacter(gc, player);
-    }
-
-    /**
-     * Renders {@link org.example.Map.Characters.NPC}
-     *
-     * @param gc graphics context
-     * @param game world, which will reach for npcs
-     */
-    private static void renderNPCs(GraphicsContext gc, GameWorld game) {
+    public static void render(GraphicsContext gc, GameWorld game, double seconds) {
         GameMap map = game.getCurrentMap();
-
         for (GameMapCharacter character : map.getCharacters()) {
-            renderCharacter(gc, character);
+            renderCharacter(gc, character, seconds);
         }
+        renderCharacter(gc, game.getPlayer(), seconds);
+        renderItems(gc, map, seconds);
+        renderInteractionPrompt(gc, game, seconds);
     }
 
-    /**
-     * Renders notification that object near is interactable
-     *
-     * @param gc graphics context used for drawing
-     * @param game world, which will reach for int.objs
-     */
-    private static void renderInteractionsNotes(GraphicsContext gc, GameWorld game) {
-        double x = game.getPlayer().getX();
-        double y = game.getPlayer().getY();
-
-        Interactable interactable = game.getInteractableAt(x,y);
-        if(interactable == null) {
+    private static void renderInteractionPrompt(GraphicsContext gc, GameWorld game, double seconds) {
+        Player player = game.getPlayer();
+        Interactable interactable = game.getInteractableAt(player.getX(), player.getY());
+        if (interactable == null) {
             return;
         }
 
-        double iX =  interactable.getX() + 5;
-        double iY =  interactable.getY() - 20;
-
-        gc.drawImage(INTERACT_ICON, iX, iY, 16, 16);
-
+        double objectX = interactable.getX() + TILE_SIZE / 2;
+        double objectY = interactable.getY();
+        if (interactable instanceof GameMapCharacter character) {
+            objectX = character.getX() * TILE_SIZE + character.getWidth() / 2.0;
+            objectY = character.getY() * TILE_SIZE;
+        } else if (interactable instanceof GameMapObject object) {
+            objectX = object.getX() + object.getWidth() / 2;
+        }
+        double width = 16 * INTERACT_ICON.getWidth() / INTERACT_ICON.getHeight();
+        double lift = 2 * Math.sin(seconds * 5);
+        gc.drawImage(INTERACT_ICON, objectX - width / 2, objectY - 19 - lift, width, 16);
     }
 
-    /**
-     * Renders a {@link GameMapCharacter}
-     *
-     * @param gc graphics context
-     * @param ch character to render
-     */
-    private static void renderCharacter(GraphicsContext gc, GameMapCharacter ch) {
-        Image sprite = ch.getCurrentSprite();
-
-        if (sprite == null) {
-            LOG.warn("WARNING: npcsprite is null");
+    private static void renderCharacter(GraphicsContext gc, GameMapCharacter character, double seconds) {
+        Image sprite = character.getCurrentSprite();
+        if (sprite == null || sprite.isError()) {
+            LOG.warn("Missing exploration sprite for {}", character.getName());
             return;
         }
 
-        gc.drawImage(sprite, ch.getX() * 16, ch.getY() * 16, ch.getWidth(), ch.getHeight());
+        double scale = Math.min(character.getWidth() / sprite.getWidth(), character.getHeight() / sprite.getHeight());
+        double width = sprite.getWidth() * scale;
+        double height = sprite.getHeight() * scale;
+        double centerX = character.getX() * TILE_SIZE + character.getWidth() / 2.0;
+        double groundY = character.getY() * TILE_SIZE + character.getHeight();
+        double lift = 0.35 * (1 + Math.sin(seconds * 3 + character.getX() + character.getY()));
+        boolean facingLeft = false;
+        if (character instanceof Player player) {
+            lift += player.getWalkLift();
+            facingLeft = player.isFacingLeft();
+        }
+        gc.setFill(CHARACTER_SHADOW);
+        gc.fillOval(centerX - width * 0.36, groundY - 1.7, width * 0.72, 3.4);
 
+        gc.save();
+        gc.translate(centerX, groundY - lift);
+        gc.scale(facingLeft ? -1 : 1, 1);
+        gc.drawImage(sprite, -width / 2, -height, width, height);
+        gc.restore();
     }
 
-    private static void renderItems(GraphicsContext gc, GameWorld game) {
-        GameMap map = game.getCurrentMap();
-        for (GameMapObject obj : map.getObjects()) {
-            if (!(obj instanceof Item item)) {
+    private static void renderItems(GraphicsContext gc, GameMap map, double seconds) {
+        for (GameMapObject object : map.getObjects()) {
+            if (!(object instanceof Item item) || item.isPickedUp()) {
                 continue;
             }
-
-            if (item.isPickedUp()) {
+            Image sprite = ImageLoader.load(item.getImage());
+            if (sprite.isError()) {
                 continue;
             }
-
-            String image = item.getImage();
-            Image sprite = ImageLoader.load(image);
-
-            gc.drawImage(sprite, item.getX(), item.getY(), item.getWidth(), item.getHeight());
+            double scale = Math.min(item.getWidth() / sprite.getWidth(), item.getHeight() / sprite.getHeight());
+            double width = sprite.getWidth() * scale;
+            double height = sprite.getHeight() * scale;
+            double x = item.getX() + (item.getWidth() - width) / 2;
+            double y = item.getY() + (item.getHeight() - height) / 2;
+            double lift = 0.9 * (1 + Math.sin(seconds * 4 + item.getX()));
+            gc.drawImage(sprite, x, y - lift, width, height);
         }
     }
 }

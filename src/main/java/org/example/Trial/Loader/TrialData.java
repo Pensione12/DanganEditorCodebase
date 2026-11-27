@@ -10,6 +10,12 @@ import java.util.List;
  */
 public class TrialData {
 
+    private String music;
+
+    public String getMusic() {
+        return music;
+    }
+
     private final List<TrialStep> steps = new ArrayList<>();
     public List<TrialStep> getSteps() {
         return steps;

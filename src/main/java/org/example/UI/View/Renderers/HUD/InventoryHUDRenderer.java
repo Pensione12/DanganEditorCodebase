@@ -16,8 +16,8 @@ import org.example.utils.ImageLoader;
  */
 public class InventoryHUDRenderer {
 
-    private static final double BOX_X = 100;
-    private static final double BOX_Y = 100;
+    private static final double BOX_X = 0;
+    private static final double BOX_Y = 0;
     private static final double BOX_W = 230;
     private static final double BOX_H = 100;
 
@@ -32,8 +32,12 @@ public class InventoryHUDRenderer {
             return;
         }
 
+        gc.save();
+        gc.translate(400 - BOX_W, 300 - BOX_H);
+        gc.scale(2, 2);
         drawInventoryBox(gc);
         drawItems(gc, game);
+        gc.restore();
     }
 
     private static void drawInventoryBox(GraphicsContext gc) {

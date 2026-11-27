@@ -1,0 +1,42 @@
+{
+  "rounds": [
+    {
+      "lines": [
+        {
+          "speaker": "Kaito Momota",
+          "emotion": "HAPPY",
+          "text": "Погодите. С отпечатками ещё не всё ясно.",
+          "durationMs": 4200,
+          "cuts": 3
+        },
+        {
+          "speaker": "Kaito Momota",
+          "emotion": "SPECIAL",
+          "text": "Некомару мог оставить их гораздо раньше.",
+          "durationMs": 4400,
+          "cuts": 3
+        }
+      ],
+      "reply": "Допустим, они остались раньше. Тогда почему их края смазаны?"
+    },
+    {
+      "lines": [
+        {
+          "speaker": "Kaito Momota",
+          "emotion": "HAPPY",
+          "text": "Может, отпечатки смазались, пока топор лежал там.",
+          "durationMs": 4600,
+          "cuts": 4
+        },
+        {
+          "speaker": "Kaito Momota",
+          "emotion": "SPECIAL",
+          "text": "Но никто ведь не пытался стереть следы.",
+          "target": "не пытался стереть следы",
+          "evidenceId": "nagito",
+          "durationMs": 4600
+        }
+      ]
+    }
+  ]
+}

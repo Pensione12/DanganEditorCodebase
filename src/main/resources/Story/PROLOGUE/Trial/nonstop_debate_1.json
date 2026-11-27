@@ -1,26 +1,45 @@
 {
   "id": "nonstop_debate_1",
+  "evidenceIds": ["correct", "marks"],
+  "solutions": [
+    { "targetId": "could_not_see", "evidenceId": "correct", "nextEventId": "explain_contact_log" }
+  ],
+  "wrongEvidenceText": "Как это вообще связано с этим?",
   "statements": [
     {
       "speaker": "Nagito Komaeda",
-      "text": "Hmm....what could have happened",
+      "text": "С чего вы взяли абсолюты что я к этому причастен?",
       "contradictionEvidenceId": null,
       "weakPoint": false,
       "emotion": "HAPPY"
     },
     {
-      "speaker": "Shuichi Saihara",
-      "text": "Thats interesting...",
+      "speaker": "Kaito Momota",
+      "text": "Нагито, ты выходил с комнаты после блекаута?",
       "contradictionEvidenceId": null,
       "weakPoint": false,
+      "entrance": "interrupt",
       "emotion": "SPECIAL"
     },
     {
       "speaker": "Nagito Komaeda",
-      "text": "I mean, i couldnt have done it",
-      "contradictionEvidenceId": "correct",
+      "text": "Да, всё верно, я ничего поэтому не видел хех",
+      "targetId": "could_not_see",
+      "targetText": "ничего поэтому не видел",
+      "targetKind": "REFUTE",
+      "showTargetAtMs": 280,
+      "activeFromMs": 460,
+      "activeUntilMs": 2560,
       "weakPoint": true,
+      "entrance": "hesitate",
       "emotion": "EXCITED"
+    },
+    {
+      "speaker": "Kaito Momota",
+      "text": "А ну тогда эт не он!",
+      "contradictionEvidenceId": null,
+      "weakPoint": false,
+      "emotion": "HAPPY"
     }
   ]
 }

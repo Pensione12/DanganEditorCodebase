@@ -1,0 +1,23 @@
+{
+  "id": "seal_check",
+  "lines": [
+    {
+      "speaker": "Shuichi Saihara",
+      "emotion": "SPECIAL",
+      "text": "Вообще-то они там были, только вот отпечатки пренадлежали...",
+      "type": "IMPORTANT"
+    },
+    {
+      "speaker": "Shuichi Saihara",
+      "emotion": "SPECIAL",
+      "text": "Нэкомару Нидаю!",
+      "type": "IMPORTANT"
+    },
+    {
+      "speaker": "Nagito Komaeda",
+      "emotion": "HAPPY",
+      "text": "Ох...чёрт похоже тебе пизда Некомару",
+      "type": "NORMAL"
+    }
+  ]
+}

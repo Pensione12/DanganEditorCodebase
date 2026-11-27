@@ -38,6 +38,8 @@
          "id":2,
          "name":"\u041f\u0440\u043e\u0448\u0430\u0440\u043e\u043a \u043e\u0431'\u0454\u043a\u0442\u0456\u0432 1",
          "objects":[
+                {"id":4,"name":"Kaede Akamatsu","type":"NPC","x":176,"y":128,"height":0,"width":0,"visible":true,"point":true,"properties":[{"value":"/Story/PROLOGUE/Day1/dialogues/piano","type":"string","name":"dialogue"}]},
+                {"id":5,"name":"Kaito Momota","type":"NPC","x":336,"y":160,"height":0,"width":0,"visible":true,"point":true,"properties":[{"value":"/Story/PROLOGUE/Day1/dialogues/stars","type":"string","name":"dialogue"}]},
                 {
                  "height":0,
                  "id":1,
@@ -62,7 +64,7 @@
          "y":0
         }],
  "nextlayerid":3,
- "nextobjectid":4,
+ "nextobjectid":6,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",

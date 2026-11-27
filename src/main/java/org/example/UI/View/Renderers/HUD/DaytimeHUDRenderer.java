@@ -5,72 +5,47 @@ import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
+import org.example.UI.View.GameViewport;
 import org.example.World.GameWorld;
 import org.example.utils.ImageLoader;
 
-
+/** Draws the exploration HUD over the map. */
 public class DaytimeHUDRenderer {
+    private static final Image HUD = ImageLoader.load("/GameAssets/HUD/daytime_transparent.png");
+    private static final Image[] SUN_FRAMES = {
+            ImageLoader.load("/GameAssets/HUD/sun 1.png"),
+            ImageLoader.load("/GameAssets/HUD/sun 2.png"),
+            ImageLoader.load("/GameAssets/HUD/sun 3.png")
+    };
+    private static final Image RING = ImageLoader.load("/GameAssets/HUD/rings.png");
 
-    private static final Image daytimeHudImage = ImageLoader.load("/GameAssets/HUD/daytime_transparent.png");
-    private static final Image sun_start = ImageLoader.load("/GameAssets/HUD/sun 1.png");
-    private static final Image sun_mid = ImageLoader.load("/GameAssets/HUD/sun 2.png");
-    private static final Image sun_end = ImageLoader.load("/GameAssets/HUD/sun 3.png");
-    private static final Image ring = ImageLoader.load("/GameAssets/HUD/rings.png");
-    private static double ringAngle = 0;
-
-    private static int animationCounter = 0;
-
-    /**
-     * Renders the daytime overlay shown during normal exploration.
-     * This HUD displays the current chapter/day information and animated decorations
-     * elements such as the sun and rotating ring. It is drawn after the map has
-     * been rendered so that it appears on layer above the world.
-     */
-    public static void render(GraphicsContext gc, GameWorld world) {
-        gc.drawImage(daytimeHudImage, 0, 0, 800, 600);
-        drawSunAnimation(gc);
+    public static void render(GraphicsContext gc, GameWorld world, GameViewport view, double seconds) {
+        view.frame(gc, HUD, 142, 282, 120, 90);
+        gc.save();
+        gc.translate(-view.left(), view.top());
+        drawSunAnimation(gc, seconds);
 
         gc.setFill(Color.BLACK);
         gc.setFont(Font.font("Arial", FontWeight.BOLD, 22));
-
-        gc.setFill(Color.BLACK);
-        gc.fillText(String.format("%s", world.getCurrent_chapter()), 550, 42);
+        gc.fillText(world.getCurrent_chapter().toString(), 550, 42);
 
         gc.setFill(Color.rgb(40, 40, 40));
         gc.setFont(Font.font("Arial", FontWeight.BOLD, 16));
-        gc.fillText(world.getCurrent_phaze().toString().toUpperCase(),  570, 65);
-
-        gc.setFill(Color.WHITE);
-        gc.setFont(Font.font("Arial", FontWeight.BOLD, 16));
-    }
-
-    private static void drawSunAnimation(GraphicsContext gc) {
-        Image[] sunFrames = {sun_start, sun_mid, sun_end};
-
-        animationCounter++;
-
-        int speed = 20;
-        int frameIndex = (animationCounter / speed) % sunFrames.length;
-
-        Image currentFrame = sunFrames[frameIndex];
-        drawRotatingRing(gc);
-        gc.drawImage(currentFrame, 725,  25, 64, 64);
-    }
-
-    private static void drawRotatingRing(GraphicsContext gc) {
-        ringAngle += 0.8;
-
-        double x = 685;
-        double y = -30;
-        double w = 170;
-        double h = 180;
-
-        double centerX = x + w / 2;
-        double centerY = y + h / 2;
-        gc.save();
-        gc.translate(centerX, centerY);
-        gc.rotate(ringAngle);
-        gc.drawImage(ring, -w / 2, -h / 2, w, h);
+        gc.fillText(world.getCurrent_phaze().toString(), 570, 65);
         gc.restore();
+    }
+
+    private static void drawSunAnimation(GraphicsContext gc, double seconds) {
+        double ringWidth = 170;
+        double ringHeight = ringWidth * RING.getHeight() / RING.getWidth();
+        gc.save();
+        gc.translate(770, 60);
+        gc.rotate((seconds * 48) % 360);
+        gc.drawImage(RING, -ringWidth / 2, -ringHeight / 2, ringWidth, ringHeight);
+        gc.restore();
+
+        Image sun = SUN_FRAMES[(int) (seconds * 3) % SUN_FRAMES.length];
+        double sunHeight = 64 * sun.getHeight() / sun.getWidth();
+        gc.drawImage(sun, 725, 57 - sunHeight / 2, 64, sunHeight);
     }
 }

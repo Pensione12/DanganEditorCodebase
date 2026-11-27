@@ -1,0 +1,17 @@
+{
+  "id": "stars",
+  "lines": [
+    {
+      "speaker": "Kaito Momota",
+      "emotion": "HAPPY",
+      "text": "See the tape on the floor? That's where I stood to time my laps.",
+      "type": "NORMAL"
+    },
+    {
+      "speaker": "Kaito Momota",
+      "emotion": "SPECIAL",
+      "text": "I can give you my split times. I can't tell you who was behind the door.",
+      "type": "NORMAL"
+    }
+  ]
+}

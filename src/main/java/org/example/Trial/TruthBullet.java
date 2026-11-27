@@ -20,6 +20,14 @@ public class TruthBullet {
         return evidence == null ? "???" : evidence.getTitle();
     }
 
+    public String getDescription() {
+        return evidence == null ? "" : evidence.getDescription();
+    }
+
+    public String getImage() {
+        return evidence == null ? null : evidence.getImage();
+    }
+
     public String getEvidenceId() {
         return evidence == null ? null : evidence.getId();
     }

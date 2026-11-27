@@ -1,0 +1,23 @@
+{
+  "id": "contact_log",
+  "lines": [
+    {
+      "speaker": "Shuichi Saihara",
+      "emotion": "SPECIAL",
+      "text": "Нагито, это не так, слова Каэде подтверждают что ты выходил с Некомару перед блэкаутом",
+      "type": "IMPORTANT"
+    },
+    {
+      "speaker": "Kaede Akamatsu",
+      "emotion": "SPECIAL",
+      "text": "А точно! Да это так!",
+      "type": "NORMAL"
+    },
+    {
+      "speaker": "Nagito Komaeda",
+      "emotion": "HAPPY",
+      "text": "Хах...слишком легко для Абсолютного Детектива!",
+      "type": "NORMAL"
+    }
+  ]
+}

@@ -97,8 +97,9 @@ public class MapLoader {
                     break;
 
                 case "NPC":
-                    map.addCharacter(loadNPC(objData, world));
-                    world.addCharacter(loadNPC(objData, world));
+                    NPC npc = loadNPC(objData, world);
+                    map.addCharacter(npc);
+                    world.addCharacter(npc);
                     break;
                 case "DIALOGUE":
                     String filename = objData.properties.get("DIALOGUE").toString();
@@ -152,8 +153,9 @@ public class MapLoader {
         String dialogueId = objData.properties.get("dialogue").toString();
 
         Map<SpriteStates, String> sprites = loadSprites(characterName);
-        DialogueScene dialogueScene = DialogueLoader.load("src/main/resources/Story/"
-                + world.getCurrent_chapter().name() + "/Day" + world.getCurrent_day() + "/dialogues/" + dialogueId + ".json");
+        String dialoguePath = dialogueId.startsWith("/Story/") ? dialogueId
+                : "/Story/" + world.getCurrent_chapter().name() + "/Day" + world.getCurrent_day() + "/dialogues/" + dialogueId;
+        DialogueScene dialogueScene = DialogueLoader.load(dialoguePath + ".json");
         DialogueScene missingItemScene = null;
 
         List<String> requiredItems = new ArrayList<>();
@@ -199,8 +201,10 @@ public class MapLoader {
                         + characterName + "/";
 
         sprites.put(SpriteStates.STILL, basePath + "STILL.png");
-        sprites.put(SpriteStates.WALK1, basePath + "WALK1.png");
-        sprites.put(SpriteStates.WALK2, basePath + "WALK2.png");
+        for (SpriteStates pose : List.of(SpriteStates.WALK1, SpriteStates.WALK2)) {
+            String path = basePath + pose.name() + ".png";
+            if (MapLoader.class.getResource(path) != null) sprites.put(pose, path);
+        }
         sprites.put(SpriteStates.HAPPY, basePath + "HAPPY.png");
         sprites.put(SpriteStates.SPECIAL, basePath + "SPECIAL.png");
 

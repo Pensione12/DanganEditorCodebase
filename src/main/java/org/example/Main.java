@@ -19,7 +19,6 @@ public class Main extends Application {
         Map<SpriteStates, String> playerSprites = new HashMap<>();
         playerSprites.put(SpriteStates.STILL, basePath + "/STILL.png");
         playerSprites.put(SpriteStates.WALK1,  basePath + "/WALK1.png");
-        playerSprites.put(SpriteStates.WALK2,  basePath + "/WALK1.png");
         playerSprites.put(SpriteStates.HAPPY, basePath + "/HAPPY.png");
         playerSprites.put(SpriteStates.EXCITED, basePath + "/EXCITED.png");
 

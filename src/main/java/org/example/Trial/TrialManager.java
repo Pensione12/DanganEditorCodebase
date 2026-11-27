@@ -14,8 +14,10 @@ import org.slf4j.LoggerFactory;
 import java.util.ArrayList;
 import java.util.List;
 
-import javafx.application.Platform;
-import javafx.concurrent.Task;
+import javafx.animation.Animation;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
+import javafx.util.Duration;
 
 /**
  * Controls class trial progression and trial-specific gameplay state.
@@ -31,12 +33,34 @@ public class TrialManager {
     private TrialData activeTrial;
     private NonStopDebate activeDebate;
     private ChoiceData activeChoice;
+    private ClosingArgument closingArgument;
+    private boolean wrongPanel;
+
+    public ClosingArgument getClosingArgument() { return closingArgument; }
+    public boolean wasWrongPanel() { return wrongPanel; }
+
+    public void movePanel(int direction) {
+        closingArgument.move(direction);
+        wrongPanel = false;
+    }
+
+    public void confirmPanel(DialogueManager dialogue) {
+        if (closingArgument.finished()) {
+            continueAfterMinigame(dialogue);
+        } else {
+            wrongPanel = !closingArgument.place();
+            if (wrongPanel) damage(1);
+        }
+    }
 
     private int currentStepIndex = 0;
     private boolean active = false;
 
     private final List<TruthBullet> truthBullets = new ArrayList<>();
     private int selectedBulletIndex = 0;
+    private int caseFileIndex;
+    private List<TruthBullet> debateBullets = List.of();
+    private boolean caseFileOpen;
 
     private final List<Choice> currentChoices = new ArrayList<>();
     private int selectedChoiceIndex = 0;
@@ -47,8 +71,30 @@ public class TrialManager {
     private int timeLeft;
     private final int maxTime = 300;
 
-    private Task<Void> timerTask;
-    private Thread timerThread;
+    private SlashRebuttal activeRebuttal;
+    private Timeline timer;
+    private long roundElapsed;
+    private long roundTick;
+
+    public void tickArgumentRound(long now) {
+        boolean debatePlaying = activeDebate != null && !activeDebate.isFinished();
+        boolean rebuttalPlaying = activeRebuttal != null && !activeRebuttal.isFinished() && activeRebuttal.getInterlude() == null;
+        if (caseFileOpen || hasFailed() || (!debatePlaying && !rebuttalPlaying)) {
+            if (activeRebuttal != null) activeRebuttal.pauseClock();
+            roundTick = 0;
+            return;
+        }
+        if (roundTick != 0) {
+            long previousSecond = roundElapsed / 1_000_000_000;
+            roundElapsed += Math.max(0, now - roundTick);
+            int passed = (int) (roundElapsed / 1_000_000_000 - previousSecond);
+            if (passed > 0) decreaseTime(passed);
+            int limit = debatePlaying ? activeDebate.getTimeLimitMs() : 0;
+            if (limit > 0 && roundElapsed >= limit * 1_000_000L) setTimeLeft(0);
+        }
+        roundTick = now;
+        if (rebuttalPlaying && !hasFailed()) activeRebuttal.tick(now);
+    }
 
 
     public void initTrial(String trialPath, DialogueManager dialogueManager, EvidenceManager investigationEvidence) {
@@ -117,8 +163,11 @@ public class TrialManager {
     public void endTrial() {
         this.activeTrial = null;
         this.activeDebate = null;
+        this.activeRebuttal = null;
+        this.closingArgument = null;
         this.currentStepIndex = 0;
         this.active = false;
+        caseFileOpen = false;
         stopTrialTimer();
     }
 
@@ -163,13 +212,17 @@ public class TrialManager {
     }
 
     private void beginCurrentStep(DialogueManager dialogueManager) {
+        caseFileOpen = false;
         TrialStep step = getCurrentStep();
-        LOG.info("INFO: Current step...{}", getCurrentStep().getType());
 
         if (step == null) {
             endTrial();
             return;
         }
+        LOG.info("INFO: Current step...{}", step.getType());
+        closingArgument = null;
+        activeRebuttal = null;
+        roundElapsed = roundTick = 0;
 
         if (step.getType() == TrialState.DIALOGUE) {
             activeDebate = null;
@@ -187,6 +240,38 @@ public class TrialManager {
             }
 
             activeDebate.reset();
+            debateBullets = truthBullets.stream().filter(activeDebate::allowsEvidence).toList();
+            selectedBulletIndex = 0;
+        }
+
+        if (step.getType() == TrialState.REBUTTAL) {
+            activeDebate = null;
+            activeRebuttal = TrialLoader.loadRebuttal(step.getPath());
+            if (activeRebuttal == null) {
+                nextStep(dialogueManager);
+                return;
+            }
+            String required = activeRebuttal.getRequiredEvidenceId();
+            if (truthBullets.stream().noneMatch(bullet -> bullet.getEvidenceId().equals(required))) {
+                LOG.warn("Skipping rebuttal {} because evidence {} is missing", step.getPath(), required);
+                nextStep(dialogueManager);
+                return;
+            }
+            activeRebuttal.reset();
+            selectedBulletIndex = 0;
+            return;
+        }
+
+        if (step.getType() == TrialState.CLOSING_ARGUMENT) {
+            activeDebate = null;
+            try {
+                closingArgument = new ClosingArgument(step.getPanels());
+            } catch (IllegalArgumentException exception) {
+                LOG.warn("Skipping closing argument at step {}. {}", currentStepIndex + 1, exception.getMessage());
+                nextStep(dialogueManager);
+                return;
+            }
+            wrongPanel = false;
         }
 
         if (step.getType() == TrialState.CHOICE) {
@@ -214,15 +299,25 @@ public class TrialManager {
         }
     }
 
-    public boolean shootCurrentStatement(boolean hitStatement) {
+    public enum ShotResult {
+        CORRECT, WRONG_EVIDENCE, HIT_TEXT, MISSED
+    }
+
+    public ShotResult shootCurrentStatement(boolean hitText, boolean hitWeakPoint) {
         if (activeDebate == null || activeDebate.isFinished()) {
-            return false;
+            return ShotResult.MISSED;
         }
 
-        if (!hitStatement) {
-            return false;
+        if (!hitWeakPoint) {
+            return hitText ? ShotResult.HIT_TEXT : ShotResult.MISSED;
         }
-        return activeDebate.checkContradiction(getSelectedTruthBullet());
+
+        boolean correct = activeDebate.checkContradiction(getSelectedTruthBullet());
+        if(correct) {
+            return ShotResult.CORRECT;
+        }
+
+        return ShotResult.WRONG_EVIDENCE;
     }
 
     /**
@@ -233,25 +328,102 @@ public class TrialManager {
      * @param dialogueManager dialogue manager used if the next step starts dialogue
      */
     public void continueAfterMinigame(DialogueManager dialogueManager) {
+        String nextId = activeDebate == null ? null : activeDebate.getNextEventId();
+        if (nextId != null && activeTrial != null) {
+            var steps = activeTrial.getSteps();
+            for (int i = 0; i < steps.size(); i++) {
+                if (nextId.equals(steps.get(i).getId())) {
+                    currentStepIndex = i;
+                    beginCurrentStep(dialogueManager);
+                    return;
+                }
+            }
+        }
         nextStep(dialogueManager);
     }
 
     public void selectNextTruthBullet() {
-        if (truthBullets.isEmpty()) {
-            selectedBulletIndex = 0;
-            return;
-        }
+        moveEvidenceSelection(1);
+    }
 
-        selectedBulletIndex++;
-
-        if (selectedBulletIndex >= truthBullets.size()) {
-            selectedBulletIndex = 0;
+    public void moveEvidenceSelection(int direction) {
+        int size = caseFileOpen ? truthBullets.size() : getTruthBullets().size();
+        if (size == 0 || direction == 0) return;
+        int step = Integer.signum(direction);
+        if (caseFileOpen) {
+            caseFileIndex = Math.floorMod(caseFileIndex + step, size);
+        } else {
+            selectedBulletIndex = Math.floorMod(selectedBulletIndex + step, size);
         }
+    }
+
+    public void selectEvidence(int index) {
+        if (caseFileOpen && index >= 0 && index < truthBullets.size()) {
+            caseFileIndex = index;
+        }
+    }
+
+    public List<TruthBullet> getTruthBullets() {
+        return activeDebate == null ? java.util.Collections.unmodifiableList(truthBullets) : debateBullets;
+    }
+
+    public List<TruthBullet> getAllTruthBullets() {
+        return java.util.Collections.unmodifiableList(truthBullets);
+    }
+
+    public TruthBullet getInspectedTruthBullet() {
+        return caseFileOpen ? truthBullets.get(caseFileIndex) : null;
+    }
+
+    public boolean canEquipInspectedBullet() {
+        return caseFileOpen && getTruthBullets().contains(getInspectedTruthBullet());
+    }
+
+    public void confirmCaseFile() {
+        if (canEquipInspectedBullet()) {
+            selectedBulletIndex = getTruthBullets().indexOf(getInspectedTruthBullet());
+        }
+        setCaseFileOpen(false);
+    }
+
+    public boolean isCaseFileOpen() {
+        return caseFileOpen;
+    }
+
+    public void setCaseFileOpen(boolean open) {
+        boolean wasOpen = caseFileOpen;
+        boolean argumentPlaying = (activeDebate != null && !activeDebate.isFinished())
+                || (activeRebuttal != null && !activeRebuttal.isFinished() && activeRebuttal.getInterlude() == null);
+        caseFileOpen = open && argumentPlaying && !truthBullets.isEmpty();
+        if (caseFileOpen && !wasOpen) {
+            roundTick = 0;
+            if (activeRebuttal != null) activeRebuttal.pauseClock();
+            caseFileIndex = Math.max(0, truthBullets.indexOf(getSelectedTruthBullet()));
+        }
+    }
+
+    public String getCurrentMusic() {
+        TrialStep step = getCurrentStep();
+        if (step == null) return null;
+        String music = step.getMusic();
+        return music == null || music.isBlank() ? activeTrial.getMusic() : music;
     }
 
     public TrialState getCurrentState() {
         TrialStep step = getCurrentStep();
-        return step.getType();
+        return step == null ? null : step.getType();
+    }
+
+    public SlashRebuttal getActiveRebuttal() {
+        return activeRebuttal;
+    }
+
+    public SlashRebuttal.Strike slashRebuttal(int section, boolean hitTarget, boolean useEvidence) {
+        if (activeRebuttal == null || caseFileOpen || hasFailed()) return SlashRebuttal.Strike.MISS;
+        TruthBullet bullet = useEvidence ? getSelectedTruthBullet() : null;
+        var result = activeRebuttal.strike(section, hitTarget, bullet == null ? null : bullet.getEvidenceId());
+        if (result == SlashRebuttal.Strike.DEFLECTED) damage(1);
+        return result;
     }
 
     public NonStopDebate getActiveDebate() {
@@ -259,11 +431,8 @@ public class TrialManager {
     }
 
     public TruthBullet getSelectedTruthBullet() {
-        if (truthBullets.isEmpty()) {
-            return null;
-        }
-
-        return truthBullets.get(selectedBulletIndex);
+        var bullets = getTruthBullets();
+        return bullets.isEmpty() ? null : bullets.get(Math.min(selectedBulletIndex, bullets.size() - 1));
     }
 
     /**
@@ -283,6 +452,17 @@ public class TrialManager {
 
     public boolean isActive() {
         return active;
+    }
+
+    public boolean hasFailed() {
+        return active && (isDead() || isTimeUp());
+    }
+
+    public void retry(DialogueManager dialogue) {
+        if (!hasFailed()) return;
+        dialogue.endDialogue();
+        selectedBulletIndex = 0;
+        startTrial(activeTrial, dialogue);
     }
 
     public String getChoiceQuestion() {
@@ -373,8 +553,9 @@ public class TrialManager {
     }
 
     private boolean shouldDecreaseTotalTime() {
-        return this.getCurrentState() == TrialState.NONSTOP_DEBATE
-                || this.getCurrentState() == TrialState.CHOICE;
+        if (caseFileOpen) return false;
+        return this.getCurrentState() == TrialState.CHOICE
+                || (getCurrentState() == TrialState.CLOSING_ARGUMENT && !closingArgument.finished());
     }
 
     public boolean isTimeUp() {
@@ -388,45 +569,20 @@ public class TrialManager {
 
     public void startTrialTimer(DialogueManager dialogueManager) {
         stopTrialTimer();
-
-        timerTask = new Task<>() {
-            @Override
-            protected Void call() throws Exception {
-                LOG.info("INFO: Thread is up to count");
-                while (!isCancelled()) {
-                    Thread.sleep(1000);
-
-                    if (isCancelled()) {
-                        break;
-                    }
-
-                    Platform.runLater(() -> {
-                        if (!dialogueManager.isActive() && shouldDecreaseTotalTime()) {
-                            decreaseTime(1);
-                        }
-
-                        if (isTimeUp()) {
-                            LOG.info("INFO: Time is up. Thread goes sleeping");
-                            stopTrialTimer();
-                        }
-                    });
-                }
-
-                return null;
+        timer = new Timeline(new KeyFrame(Duration.seconds(1), event -> {
+            if (!dialogueManager.isActive() && shouldDecreaseTotalTime()) {
+                decreaseTime(1);
             }
-        };
-
-        timerThread = new Thread(timerTask);
-        timerThread.setDaemon(true);
-        timerThread.start();
+            if (hasFailed()) stopTrialTimer();
+        }));
+        timer.setCycleCount(Animation.INDEFINITE);
+        timer.play();
     }
 
     public void stopTrialTimer() {
-        if (timerTask != null) {
-            timerTask.cancel();
-            timerTask = null;
+        if (timer != null) {
+            timer.stop();
+            timer = null;
         }
-
-        timerThread = null;
     }
 }

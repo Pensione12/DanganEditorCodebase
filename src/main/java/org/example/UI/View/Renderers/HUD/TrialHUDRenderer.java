@@ -1,14 +1,17 @@
 package org.example.UI.View.Renderers.HUD;
 
 import javafx.scene.canvas.GraphicsContext;
+import javafx.geometry.Bounds;
+import javafx.geometry.Point2D;
+import org.example.UI.View.GameViewport;
 import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
+import javafx.scene.text.TextAlignment;
 import org.example.Dialogue.DialogueLine;
 import org.example.Map.Characters.GameMapCharacter;
 import org.example.States.DialogueType;
-import org.example.States.NonstopdebateText;
 import org.example.States.TrialState;
 import org.example.Trial.NonStopDebate;
 import org.example.Trial.NonStopDebateStatement;
@@ -21,7 +24,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
-import java.util.Random;
+import java.util.Objects;
 
 /**
  * Renders all class trial UI states.
@@ -42,87 +45,59 @@ public class TrialHUDRenderer {
     private static final Image trialBackgroundImage = ImageLoader.load("/GameAssets/HUD/trial_background.jpg");
     private static final Image decoImage = ImageLoader.load("/GameAssets/HUD/deco.png");
     private static final Image cursorCrossImage = ImageLoader.load("/GameAssets/HUD/the cross.png");
-    private static final Image counterImage = ImageLoader.load("/GameAssets/HUD/counter.png");
     private static final Image counterFace = ImageLoader.load("/GameAssets/HUD/counter_face.png");
+    private static final Image counterImage = ImageLoader.load("/GameAssets/HUD/counter.png");
     private static final Image nonstopHudImage = ImageLoader.load("/GameAssets/HUD/nonstopdebatehud.png");
     private static final Image breakImage = ImageLoader.load("/GameAssets/HUD/break.png");
-    private static final Image truthBullet = ImageLoader.load("/GameAssets/HUD/bullet.png");
 
-    //dialogue
-    private static String lastText = "";
-    private static int visibleChars = 0;
-    private static long lastTypeTime = 0;
+    private static final long MILLIS = 1_000_000L;
+    private static final long STATEMENT_EXIT = 150 * MILLIS;
+    private static final long BULLET_FLIGHT = TruthBulletEffects.TRAVEL_MILLIS * MILLIS;
+    private static final long REJECTED_DURATION = 680 * MILLIS;
+    private static final long CONFIRM_DURATION = 440L * 1_000_000_000L / 60;
 
-    private static final long TYPE_DELAY = 30_000_000;
+    private static final Color REJECTED_COLOR = Color.web("#ff789c");
 
-    //flying text
-    private static double debateTextX = 850;
-    private static double debateTextTargetX = 180;
-    private static double debateTextY = 220;
+    private static DialogueLine lastDialogueLine;
+    private static long dialogueStartedAt;
+    private enum Overlay { FILE, FAILURE }
+    private static Object previousScreen;
+    private static long screenChangedAt;
+    private static NonStopDebateStatement lastStatement;
+    private static NonStopDebate currentDebate;
+    private static long statementStartedAt;
+    private static long statementHoldDuration;
+    private static int statementSeed;
+    private static DebateMotion.Entrance entrance = DebateMotion.Entrance.SNAP;
+    private static DebateMotion.Pose statementPose = new DebateMotion.Pose(0, 0, 0);
+    private static DebateMotion.Pose interruptedPose;
+    private static boolean speakerChanged;
+    private static NonStopDebateStatement interrupted;
+    private static double interruptedX, interruptedY, interruptedMaxWidth, lastBaseline, lastMaxWidth;
+    private static double mouseX = Double.NaN;
+    private static double mouseY = Double.NaN;
+    private static double targetLeft, targetRight;
+    private static long caseFileOpenedAt;
+    private static double currentStatementX;
+    private static double currentStatementY;
+    private static double currentStatementW;
+    private static double visibleTextWidth;
+    private static double outgoingLeft, outgoingRight, outgoingTop, outgoingBottom;
+    private static DebateMotion.Pose outgoingPose;
+    private static double currentStatementH;
 
-    private static double debateEnterSpeed = 0.22;
-    private static double debateExitSpeed = 22;
-    private static long debateHoldTime = 1_400_000_000L;
+    private static Runnable onCounterShown;
+    private static boolean correctHitActive;
+    private static boolean correctHitFinished;
+    private static long correctHitStartedAt;
 
-    private static String lastDebateText = "";
-    private static long debateStateStartTime = 0;
-
-    private static NonstopdebateText debateAnimState;
-
-    private static double rotation = 0;
-
-    //cursor pos
-    private static double mouseX;
-    private static double mouseY;
-
-    private static final Random random = new Random();
-
-    //statement pos
-    private static double currentStatementX = 0;
-    private static double currentStatementY = 0;
-    private static double currentStatementW = 0;
-    private static double currentStatementH = 0;
-
-    private static boolean correctHitActive = false;
-    private static int correctHitFrame = 0;
-    private static boolean correctHitFinished = false;
-
-    //animation frame times
-    private static final int FLASH_DURATION = 40;
-
-    private static final int COUNTER_START = 80;
-    private static final int COUNTER_DURATION = 100;
-
-    private static final int SHAKE_START = 85;
-    private static final int SHAKE_DURATION = 80;
-
-    private static final int HUD_EXIT_START = 190;
-    private static final int HUD_EXIT_DURATION = 250;
-    private static final double HUD_EXIT_DISTANCE = 1000;
-
-    private static final int CORRECT_HIT_TOTAL = HUD_EXIT_START + HUD_EXIT_DURATION;
-
-    //shifting to right hud
-    private static double hudExitOffsetX = 0;
-    private static double hudExitAlpha = 1.0;
-    private static boolean hideTrialSprite = false;
-
-    //bullet mechanic
-    private static boolean bulletShotActive = false;
+    private static boolean bulletShotActive;
     private static boolean bulletShotWasCorrect;
-    private static int bulletShotFrame = 0;
-
-    private static final int BULLET_FLY_DURATION = 30;
-    private static final int BULLET_IMPACT_DURATION = 100;
-    private static final int BULLET_TOTAL_DURATION = BULLET_FLY_DURATION + BULLET_IMPACT_DURATION;
-
-    private static double bulletStartX;
-    private static double bulletStartY;
+    private static boolean bulletHitStatement;
+    private static NonStopDebateStatement struckStatement;
+    private static long bulletShotStartedAt;
     private static double bulletTargetX;
     private static double bulletTargetY;
-
-    private static double bulletCurrentX;
-    private static double bulletCurrentY;
 
 
     /**
@@ -136,50 +111,135 @@ public class TrialHUDRenderer {
      *
      * @param gc graphics context used for drawing
      * @param world active game world containing trial and dialogue state
-     * @param width current canvas width
-     * @param height current canvas height
+     * @param view visible game area in logical coordinates
      */
-    public static void render(GraphicsContext gc, GameWorld world, int width, int height) {
+    public static void render(GraphicsContext gc, GameWorld world, GameViewport view) {
         if (!world.getTrialManager().isActive()) {
             return;
         }
 
-        drawTrialBackground(gc);
-        drawDeco(gc);
+        visibleTextWidth = 0;
+        outgoingLeft = outgoingRight = 0;
+        long now = System.nanoTime();
+        view.cover(gc, trialBackgroundImage);
+        drawDeco(gc, now);
 
         TrialManager trialManager = world.getTrialManager();
-
-        if (trialManager.getCurrentState() == TrialState.DIALOGUE) {
-            renderDialogueMode(gc, world, width, height);
+        trialManager.tickArgumentRound(now);
+        boolean failed = trialManager.hasFailed();
+        Object screen = failed ? Overlay.FAILURE : trialManager.isCaseFileOpen() ? Overlay.FILE : trialManager.getCurrentStep();
+        if (screen != previousScreen) {
+            previousScreen = screen;
+            screenChangedAt = now;
         }
-
-        if (trialManager.getCurrentState() == TrialState.NONSTOP_DEBATE) {
-            renderNonstopDebateMode(gc, world, width, height);
+        if (!trialManager.isCaseFileOpen() && caseFileOpenedAt != 0) {
+            statementStartedAt += now - caseFileOpenedAt;
+            caseFileOpenedAt = 0;
         }
-        if (trialManager.getCurrentState() == TrialState.CHOICE) {
-            renderChoiceMode(gc, world, width, height);
+        if (failed || currentDebate != trialManager.getActiveDebate()) {
+            currentDebate = trialManager.getActiveDebate();
+            lastStatement = null;
+            bulletShotActive = correctHitActive = correctHitFinished = false;
+            onCounterShown = null;
+            currentStatementW = 0;
         }
+        if (failed) {
+            lastDialogueLine = null;
+            drawFailure(gc, view, trialManager);
+        } else if (trialManager.isCaseFileOpen()) {
+            if (caseFileOpenedAt == 0) caseFileOpenedAt = now;
+            currentStatementW = 0;
+            CaseFileRenderer.render(gc, view, trialManager);
+        } else if (trialManager.getCurrentState() == TrialState.CLOSING_ARGUMENT) {
+            ClosingArgumentRenderer.render(gc, view, trialManager, now);
+        } else switch (trialManager.getCurrentState()) {
+            case DIALOGUE -> renderDialogueMode(gc, world, view, now);
+            case NONSTOP_DEBATE -> renderNonstopDebateMode(gc, world, view, now);
+            case REBUTTAL -> {
+                SlashRebuttalRenderer.render(gc, world, view, now);
+                drawTrialStatusUI(gc, trialManager, view);
+            }
+            case CHOICE -> renderChoiceMode(gc, world, view, now);
+            case null, default -> { }
+        }
+        drawScreenTransition(gc, view, now - screenChangedAt);
     }
 
-    private static void renderChoiceMode(GraphicsContext gc, GameWorld world, int width, int height) {
+    private static void drawScreenTransition(GraphicsContext gc, GameViewport view, long age) {
+        if (age >= 185 * MILLIS) return;
+        double remaining = 1 - progress(age, 185 * MILLIS);
+        double edge = view.left() - 95 + (view.width() + 95) * remaining * remaining;
+        double[] ys = {view.top(), view.top(), view.bottom(), view.bottom()};
+        gc.setFill(Color.web("#ffca43"));
+        gc.fillPolygon(new double[]{view.left(), edge + 90, edge + 7, view.left()}, ys, 4);
+        gc.setFill(Color.web("#17131c"));
+        gc.fillPolygon(new double[]{view.left(), edge + 83, edge, view.left()}, ys, 4);
+    }
+
+    private static void drawFailure(GraphicsContext gc, GameViewport view, TrialManager trial) {
+        double center = GameViewport.BASE_WIDTH / 2.0;
+        double width = 610;
+        double left = center - width / 2;
+        double top = GameViewport.BASE_HEIGHT / 2.0 - 106;
+        String verdict = trial.getHealth() <= 0 ? "Insufficient evidence" : "Time expired";
+
+        gc.save();
+        gc.setFill(Color.rgb(9, 6, 14, .73));
+        gc.fillRect(view.left(), view.top(), view.width(), view.height());
+        gc.setFill(Color.rgb(29, 19, 39, .97));
+        gc.fillRoundRect(left, top, width, 212, 22, 22);
+        gc.setStroke(REJECTED_COLOR);
+        gc.setLineWidth(2);
+        gc.strokeRoundRect(left, top, width, 212, 22, 22);
+        gc.setTextAlign(TextAlignment.CENTER);
+        gc.setFill(REJECTED_COLOR);
+        gc.setFont(Font.font("Arial", FontWeight.EXTRA_BOLD, 16));
+        gc.fillText("TRIAL SUSPENDED", center, top + 52);
+        gc.setFill(Color.WHITE);
+        gc.setFont(Font.font("Arial", FontWeight.EXTRA_BOLD, 40));
+        gc.fillText(verdict, center, top + 109);
+        gc.setStroke(Color.rgb(255, 120, 156, .35));
+        gc.strokeLine(left + 37, top + 140, left + width - 37, top + 140);
+        gc.setFont(Font.font("Arial", FontWeight.BOLD, 20));
+        gc.fillText("ENTER  Retry trial", center - 127, top + 178);
+        gc.fillText("ESC  Return to map", center + 127, top + 178);
+        gc.restore();
+    }
+
+    private static void renderChoiceMode(GraphicsContext gc, GameWorld world, GameViewport view, long now) {
         if (world.getDialogueManager().isActive()) {
-            renderDialogueMode(gc, world, width, height);
+            renderDialogueMode(gc, world, view, now);
             return;
         }
 
-        drawTrialStatusUI(gc, world.getTrialManager());
-        drawChoiceBar(gc, world.getTrialManager(), width, height);
+        drawTrialStatusUI(gc, world.getTrialManager(), view);
+        drawChoiceBar(gc, world.getTrialManager(), view);
     }
 
-    private static void renderDialogueMode(GraphicsContext gc, GameWorld world, int width, int height) {
+    private static void renderDialogueMode(GraphicsContext gc, GameWorld world, GameViewport view, long now) {
         DialogueLine curLine = world.getDialogueManager().getCurrentLine();
 
-        drawCurrentSpeakerSprite(gc, world, curLine);
-        drawTrialHudImage(gc, width, height);
-        drawTrialDialogue(gc, world);
+        if (curLine == null) return;
+        if (lastDialogueLine == null || !java.util.Objects.equals(lastDialogueLine.getSpeaker(), curLine.getSpeaker())) {
+            dialogueStartedAt = now;
+        }
+        lastDialogueLine = curLine;
+        double accent = 1 - progress(now - dialogueStartedAt, 180 * MILLIS);
+        gc.save();
+        gc.translate(28 * accent * accent, 0);
+        gc.setGlobalAlpha(1 - .25 * accent);
+        drawCurrentSpeakerSprite(gc, world, curLine, view);
+        gc.restore();
+        drawTrialHudImage(gc, view);
+        if (curLine.getType() != DialogueType.NARRATION) drawSpeakerName(gc, curLine.getSpeaker(), view);
+        gc.setFill(getDialogueColor(curLine.getType()));
+        gc.setFont(Font.font("Arial", FontWeight.BOLD, 24));
+        if (world.getDialogueManager().playback().draw(gc, view.left() + 58, view.bottom() - 107, view.width() - 120, world.getDialogueManager().playbackTime(now))) {
+            drawHelpText(gc, view);
+        }
     }
 
-    private static void drawChoiceBar(GraphicsContext gc, TrialManager trialManager, int width, int height) {
+    private static void drawChoiceBar(GraphicsContext gc, TrialManager trialManager, GameViewport view) {
         List<Choice> choices = trialManager.getCurrentChoices();
 
         if (choices == null || choices.isEmpty()) {
@@ -188,12 +248,12 @@ public class TrialHUDRenderer {
 
         int selected = trialManager.getSelectedChoiceIndex();
 
-        double boxW = 600;
+        double boxW = Math.min(820, view.width() - 150);
         double optionH = 52;
         double gap = 12;
 
-        double startX = (width - boxW) / 2.0;
-        double startY = height - 270;
+        double startX = (GameViewport.BASE_WIDTH - boxW) / 2.0;
+        double startY = view.bottom() - 270;
 
         String question = trialManager.getChoiceQuestion();
 
@@ -202,10 +262,10 @@ public class TrialHUDRenderer {
         if (question != null && !question.isBlank()) {
             gc.setStroke(Color.BLACK);
             gc.setLineWidth(5);
-            gc.strokeText(question, startX, startY - 28);
+            gc.strokeText(question, startX, startY - 28, boxW);
 
             gc.setFill(Color.WHITE);
-            gc.fillText(question, startX, startY - 28);
+            gc.fillText(question, startX, startY - 28, boxW);
         }
 
         gc.setFont(Font.font("Arial", FontWeight.EXTRA_BOLD, 22));
@@ -231,106 +291,106 @@ public class TrialHUDRenderer {
                 gc.fillText("▶", startX + 20, y + 34);
             }
 
-            gc.fillText(choices.get(i).getText(), startX + 65, y + 34);
+            gc.fillText(choices.get(i).getText(), startX + 65, y + 34, boxW - 95);
         }
     }
 
 
 
-    private static void renderNonstopDebateMode(GraphicsContext gc, GameWorld world, int width, int height) {
-        updateCorrectHitSequence();
-        updateBulletShot();
+    private static void renderNonstopDebateMode(GraphicsContext gc, GameWorld world, GameViewport view, long now) {
+        long shotAge = now - bulletShotStartedAt;
+        long impactAge = shotAge - BULLET_FLIGHT;
+        long confirmAge = now - correctHitStartedAt;
+        double frame = correctHitActive ? confirmAge * 60.0 / 1_000_000_000 : 0;
+        double exit = Math.clamp((frame - 190) / 250, 0, 1);
+        long shotDuration = bulletShotWasCorrect ? CONFIRM_DURATION : BULLET_FLIGHT + REJECTED_DURATION;
+        if (bulletShotActive && shotAge >= shotDuration) bulletShotActive = false;
 
-        TrialManager trialManager = world.getTrialManager();
-        NonStopDebate debate = trialManager.getActiveDebate();
-
-        double shakeX = getCorrectHitShakeX();
-
-        gc.save();
-        gc.translate(shakeX, 0);
-
-        if (debate != null && debate.getCurrentStatement() != null && !hideTrialSprite) {
-            drawDebateSpeakerSprite(gc, world, debate.getCurrentStatement());
+        TrialManager trial = world.getTrialManager();
+        NonStopDebate debate = trial.getActiveDebate();
+        if (debate != null && !correctHitActive) updateDebateStatement(trial, debate, now);
+        double kick = 0;
+        if (bulletShotActive && impactAge >= 0 && impactAge < 170 * MILLIS) {
+            double t = progress(impactAge, 170 * MILLIS);
+            kick = (bulletShotWasCorrect ? 12 : bulletHitStatement ? 5 : 0) * Math.cos(t * 15) * (1 - t) * (1 - t);
+        }
+        double counterShake = 0;
+        if (frame >= 85 && frame < 97) {
+            double[] offsets = {18, -16, 13, -10, 7, -4};
+            counterShake = offsets[(int) ((frame - 85) / 2)];
         }
 
         gc.save();
-        gc.translate(hudExitOffsetX, 0);
-        gc.setGlobalAlpha(hudExitAlpha);
-
-        drawNonstopDebate(gc, world);
-        drawNonstopHudImage(gc, width, height);
-
-        drawTruthBullets(gc, trialManager);
-
+        gc.translate(counterShake - kick, -kick * .12);
+        if (debate != null && debate.getCurrentStatement() != null && exit <= .05) {
+            gc.save();
+            double accent = !correctHitActive && speakerChanged
+                    ? 1 - progress(now - statementStartedAt, entrance.duration) : 0;
+            gc.translate(16 * accent * accent, 0);
+            gc.setGlobalAlpha(1 - .18 * accent);
+            drawDebateSpeakerSprite(gc, world, debate.getCurrentStatement(), view);
+            gc.restore();
+        }
+        gc.save();
+        gc.translate(exit * exit * exit * (view.width() + 200), 0);
+        gc.setGlobalAlpha(1 - .35 * exit);
+        drawNonstopDebate(gc, world, view, now);
+        drawNonstopHudImage(gc, view);
+        drawTruthBullets(gc, trial, view);
+        drawTrialStatusUI(gc, trial, view);
+        if (!correctHitActive) drawDebateControls(gc, view);
+        gc.restore();
+        if (!correctHitActive) drawCursor(gc);
+        if (bulletShotActive) {
+            if (shotAge < BULLET_FLIGHT) {
+                TruthBulletEffects.flight(gc, view, bulletTargetX, bulletTargetY, progress(shotAge, BULLET_FLIGHT));
+            } else {
+                TruthBulletEffects.impact(gc, view, bulletTargetX, bulletTargetY, impactAge / (double) MILLIS,
+                        bulletShotWasCorrect, bulletHitStatement);
+                if (!bulletShotWasCorrect) drawShotFeedback(gc, view, impactAge);
+            }
+        }
+        if (frame >= 80 && frame <= 180) {
+            drawCounterCutIn(gc, view);
+            if (onCounterShown != null) {
+                Runnable cue = onCounterShown;
+                onCounterShown = null;
+                cue.run();
+            }
+        }
+        if (frame >= 190) drawBreak(gc, view, exit);
         gc.restore();
 
-        drawBulletShot(gc);
-        drawBulletImpact(gc);
-
-        drawHudExitDarkOverlay(gc, width, height);
-        drawBreakText(gc);
-        drawCounterCutIn(gc);
-
-        drawTrialStatusUI(gc, world.getTrialManager());
-        gc.restore();
+        if (correctHitActive && confirmAge >= CONFIRM_DURATION) {
+            correctHitActive = false;
+            onCounterShown = null;
+            correctHitFinished = true;
+        }
     }
 
     public static void startCorrectHitSequence() {
+        startCorrectHitSequence(null);
+    }
+
+    public static void startCorrectHitSequence(Runnable counterCue) {
+        onCounterShown = counterCue;
         correctHitActive = true;
         correctHitFinished = false;
-        correctHitFrame = 0;
-
-        hudExitOffsetX = 0;
-        hudExitAlpha = 1.0;
-        hideTrialSprite = false;
+        correctHitStartedAt = System.nanoTime();
     }
 
-
-    public static void startBulletShot(boolean correct) {
-
-        if(bulletShotActive) {
+    public static void startBulletShot(boolean correct, boolean hitStatement) {
+        if (bulletShotActive || !hasAimPosition()) {
             return;
         }
-
         bulletShotActive = true;
         bulletShotWasCorrect = correct;
-        bulletShotFrame = 0;
-
-        // target is cursor position
+        bulletHitStatement = hitStatement;
+        struckStatement = hitStatement && (isCursorOnCurrentStatement(lastStatement) || cursorOnVisibleText())
+                ? lastStatement : null;
+        bulletShotStartedAt = System.nanoTime();
         bulletTargetX = mouseX;
         bulletTargetY = mouseY;
-
-        bulletStartX = bulletTargetX + 350;
-        bulletStartY = bulletTargetY - 100;
-
-        bulletCurrentX = bulletStartX;
-        bulletCurrentY = bulletStartY;
-    }
-
-    private static void updateBulletShot() {
-        if (!bulletShotActive) {
-            return;
-        }
-
-        if (bulletShotFrame < BULLET_FLY_DURATION) {
-            double t = bulletShotFrame / (double) BULLET_FLY_DURATION;
-
-            if (t > 1.0) {
-                t = 1.0;
-            }
-
-            double eased = t * t;
-
-            bulletCurrentX = bulletStartX + (bulletTargetX - bulletStartX) * eased;
-            bulletCurrentY = bulletStartY + (bulletTargetY - bulletStartY) * eased;
-        }
-
-        bulletShotFrame++;
-
-        if (bulletShotFrame >= BULLET_TOTAL_DURATION) {
-            bulletShotActive = false;
-            bulletShotFrame = 0;
-        }
     }
 
     public static boolean isBulletShotActive() {
@@ -341,89 +401,67 @@ public class TrialHUDRenderer {
         return correctHitActive;
     }
 
-    private static void updateCorrectHitSequence() {
-        hudExitOffsetX = 0;
-        hudExitAlpha = 1.0;
-        hideTrialSprite = false;
-
-        if (!correctHitActive) {
-            return;
-        }
-
-        if (correctHitFrame >= HUD_EXIT_START) {
-            int localFrame = correctHitFrame - HUD_EXIT_START;
-
-            double progress = localFrame / (double) HUD_EXIT_DURATION;
-
-            if (progress > 1.0) {
-                progress = 1.0;
-            }
-
-            double eased = progress * progress * progress;
-
-            hudExitOffsetX = eased * HUD_EXIT_DISTANCE;
-            hudExitAlpha = 1.0 - progress * 0.35;
-            hideTrialSprite = progress > 0.05;
-        }
-
-        correctHitFrame++;
-
-        if (correctHitFrame >= CORRECT_HIT_TOTAL) {
-            correctHitActive = false;
-            correctHitFinished = true;
-
-            correctHitFrame = 0;
-            hudExitOffsetX = 0;
-            hudExitAlpha = 1.0;
-            hideTrialSprite = false;
-        }
-    }
-
-    private static void drawBulletShot(GraphicsContext gc) {
-        if (!bulletShotActive || bulletShotFrame >= BULLET_FLY_DURATION) {
-            return;
-        }
-
-        double drawW = 120;
-        double drawH = 55;
-
+    /** The original COUNTER composition, using its two atlas regions and separate portrait. */
+    private static void drawCounterCutIn(GraphicsContext gc, GameViewport view) {
         gc.save();
-
-        gc.translate(bulletCurrentX, bulletCurrentY);
-        gc.drawImage(
-                truthBullet,
-                -drawW / 2.0,
-                -drawH / 2.0,
-                drawW,
-                drawH
-        );
-
+        // Stay inside each atlas cell so linear filtering cannot sample its opaque teal gutter.
+        gc.drawImage(counterImage, 521, 578, 459, 547,
+                view.left() - 20, view.top() - view.height() / 6, view.width() + 40, view.height() * 7 / 6);
+        double wordWidth = Math.min(view.width() * .65, view.height() * 1.04);
+        double wordHeight = wordWidth * 590 / 790;
+        gc.drawImage(counterImage, 21, 1151, 790, 590, view.left() + 10,
+                288 - wordHeight / 2, wordWidth, wordHeight);
+        double faceSize = Math.min(view.height() * 1.17, view.width() * .91);
+        gc.save();
+        gc.translate(view.right() - faceSize * .29, 330);
+        gc.rotate(-8);
+        gc.drawImage(counterFace, -faceSize / 2, -faceSize / 2, faceSize, faceSize);
+        gc.restore();
         gc.restore();
     }
 
-    private static void drawBulletImpact(GraphicsContext gc) {
-        if (!bulletShotActive || !bulletShotWasCorrect) {
-            return;
-        }
+    private static void drawBreak(GraphicsContext gc, GameViewport view, double exit) {
+        gc.save();
+        gc.setFill(Color.rgb(0, 0, 0, .80));
+        gc.fillRect(view.left() - 20, view.top(), view.width() + 40, view.height());
+        double size = .75 + exit * .35;
+        double w = 560 * size, h = 85 * size;
+        double x = 400 - w / 2, y = 292.5 - h / 2;
+        gc.setGlobalAlpha(.85 * Math.min(1, exit * 2));
+        gc.setFill(Color.rgb(0, 0, 0, .9));
+        gc.fillRoundRect(x - 80, y - 60, w + 160, h + 120, 24, 24);
+        gc.drawImage(breakImage, 10, 2100, 950, 85, x, y, w, h);
+        gc.restore();
+    }
 
-        if (bulletShotFrame < BULLET_FLY_DURATION) {
-            return;
-        }
-
-        int localFrame = bulletShotFrame - BULLET_FLY_DURATION;
-
-        if (localFrame >= BULLET_IMPACT_DURATION) {
-            return;
-        }
-
-        double progress = localFrame / (double) FLASH_DURATION;
-        double alpha = 0.75 * (1.0 - progress);
+    private static void drawShotFeedback(GraphicsContext gc, GameViewport view, long impactAge) {
+        double appear = progress(impactAge, 100 * MILLIS);
+        double exit = progress(impactAge - (REJECTED_DURATION - 150 * MILLIS), 150 * MILLIS);
+        double width = 350;
+        double x = (GameViewport.BASE_WIDTH - width) / 2;
+        double y = view.bottom() - 205 + (1 - appear) * 12;
+        String label = bulletHitStatement ? "EVIDENCE REJECTED  ·  −1 LIFE" : "MISSED  ·  −1 LIFE";
 
         gc.save();
-        gc.setGlobalAlpha(alpha);
+        gc.setGlobalAlpha(appear * (1 - exit));
+        gc.setFill(Color.rgb(20, 14, 29, .94));
+        gc.fillRoundRect(x, y, width, 48, 12, 12);
+        gc.setFill(REJECTED_COLOR);
+        gc.fillRoundRect(x + 3, y + 5, 5, 38, 3, 3);
+        gc.setFont(Font.font("Arial", FontWeight.EXTRA_BOLD, 20));
+        gc.setTextAlign(TextAlignment.CENTER);
+        gc.fillText(label, GameViewport.BASE_WIDTH / 2.0, y + 33);
+        gc.restore();
+    }
+
+    private static void drawDebateControls(GraphicsContext gc, GameViewport view) {
+        double x = view.right() - 355;
+        double y = view.bottom() - 76;
+        gc.setFill(Color.rgb(16, 14, 24, .92));
+        gc.fillRoundRect(x, y, 328, 35, 8, 8);
         gc.setFill(Color.WHITE);
-        gc.fillRect(0, 0, gc.getCanvas().getWidth(), gc.getCanvas().getHeight());
-        gc.restore();
+        gc.setFont(Font.font("Arial", FontWeight.BOLD, 15));
+        gc.fillText("E  Case file     TAB  Evidence     SPACE  Fire", x + 13, y + 23, 302);
     }
 
     public static void resetCorrectHitFinished() {
@@ -439,338 +477,284 @@ public class TrialHUDRenderer {
         mouseY = y;
     }
 
-    private static double getCorrectHitShakeX() {
-        if (!correctHitActive) {
-            return 0;
-        }
-
-        int localFrame = correctHitFrame - SHAKE_START;
-
-        if (localFrame < 0 || localFrame >= SHAKE_DURATION) {
-            return 0;
-        }
-
-        return switch (localFrame) {
-            case 0, 1 -> 18;
-            case 2, 3 -> -16;
-            case 4, 5 -> 13;
-            case 6, 7 -> -10;
-            case 8, 9 -> 7;
-            case 10, 11 -> -4;
-            default -> 0;
-        };
+    private static double progress(long elapsed, long duration) {
+        return Math.max(0, Math.min(1, elapsed / (double) duration));
     }
 
-    private static void drawTrialHudImage(GraphicsContext gc, int width, int height) {
-        gc.drawImage(trialHudImage, 0, 0, width, height);
+    private static void drawTrialHudImage(GraphicsContext gc, GameViewport view) {
+        view.frame(gc, trialHudImage, 172, 132, 110, 138);
     }
 
-    private static void drawNonstopHudImage(GraphicsContext gc, int width, int height) {
-        gc.drawImage(nonstopHudImage, 0, 0, width, height);
+    private static void drawNonstopHudImage(GraphicsContext gc, GameViewport view) {
+        view.frame(gc, nonstopHudImage, 472, 315, 102, 164);
     }
 
-    private static void drawTrialBackground(GraphicsContext gc) {
-        gc.drawImage(trialBackgroundImage, 0, 0, gc.getCanvas().getWidth(), gc.getCanvas().getHeight());
-    }
-
-    private static void drawDeco(GraphicsContext gc) {
-        rotation += 0.2;
-
-        double x = -100;
-        double y = 0;
-        double w = 1000;
-        double h = 1000;
-
-        double centerX = x + w / 2;
-        double centerY = y + h / 2;
-
+    private static void drawDeco(GraphicsContext gc, long now) {
         gc.save();
-        gc.translate(centerX, centerY);
-        gc.rotate(rotation);
-        gc.drawImage(decoImage, -w / 2, -h / 2, w, h);
+        gc.translate(400, 500);
+        gc.rotate((now % (30_000 * MILLIS)) * 360 / (30_000.0 * MILLIS));
+        gc.drawImage(decoImage, -500, -500, 1000, 1000);
         gc.restore();
     }
 
-    private static void drawHudExitDarkOverlay(GraphicsContext gc, int width, int height) {
-        if (!correctHitActive) {
-            return;
-        }
+    private record StatementTiming(long blockAt, long revealAt, long activeUntil, long fadeFrom, long transitionAt) {}
 
-        if (correctHitFrame < HUD_EXIT_START) {
-            return;
-        }
-
-        gc.save();
-        gc.setGlobalAlpha(0.8);
-        gc.setFill(Color.BLACK);
-        gc.fillRect(0, 0, width, height);
-        gc.restore();
+    private static StatementTiming statementTiming(NonStopDebate debate, NonStopDebateStatement statement) {
+        long blockAt = statement.showTargetAt(statement.hesitates() ? 280 : 0) * MILLIS;
+        long revealAt = statement.activeFrom((int) ((entrance.duration + blockAt) / MILLIS)) * MILLIS;
+        int durationMs = debate.statementDurationMs();
+        int defaultEnd = durationMs > 0 ? Math.max(0, durationMs - 150) : (int) ((revealAt + statementHoldDuration) / MILLIS);
+        long activeUntil = Math.max(revealAt, statement.activeUntil(defaultEnd) * MILLIS);
+        long transitionAt = durationMs > 0 ? durationMs * MILLIS
+                : activeUntil + (debate.nextStatementInterrupts() ? 0 : STATEMENT_EXIT);
+        long fadeFrom = durationMs > 0 ? Math.max(activeUntil, transitionAt - STATEMENT_EXIT) : activeUntil;
+        return new StatementTiming(blockAt, revealAt, activeUntil, fadeFrom, transitionAt);
     }
 
-    private static void drawBreakText(GraphicsContext gc) {
-        if (!correctHitActive) {
+    private static void updateDebateStatement(TrialManager trial, NonStopDebate debate, long now) {
+        NonStopDebateStatement statement = debate.getCurrentStatement();
+        if (statement == null) return;
+        if (statement != lastStatement) {
+            beginDebateStatement(statement, now);
             return;
         }
-
-        if (correctHitFrame < HUD_EXIT_START) {
-            return;
+        long endsAt = statementTiming(debate, statement).transitionAt();
+        if (now - statementStartedAt >= endsAt) {
+            trial.nextDebateStatement();
+            beginDebateStatement(debate.getCurrentStatement(), statementStartedAt + endsAt);
         }
-
-        int localFrame = correctHitFrame - HUD_EXIT_START;
-
-        double progress = localFrame / (double) HUD_EXIT_DURATION;
-
-        if (progress > 1.0) {
-            progress = 1.0;
-        }
-
-        double alpha = Math.min(1.0, progress * 2.0);
-        double scale = 0.75 + progress * 0.35;
-
-        double destW = 560 * scale;
-        double destH = 85 * scale;
-
-        double destX = (gc.getCanvas().getWidth() - destW) / 2.0;
-        double destY = 250 - (destH - 85) / 2.0;
-
-        gc.save();
-        gc.setGlobalAlpha(alpha * 0.85);
-
-        gc.setGlobalAlpha(0.85 * alpha);
-        gc.setFill(Color.rgb(0,0,0, 0.9));
-        gc.fillRoundRect(
-                destX - 80,
-                destY - 60,
-                destW + 160,
-                destH + 120,
-                24,
-                24
-        );
-
-        gc.drawImage(
-                breakImage,
-                10, 2100, 950, 85,
-                destX, destY, destW, destH
-        );
-
-        gc.restore();
     }
 
-
-
-    private static void drawTrialDialogue(GraphicsContext gc, GameWorld world) {
-        DialogueLine curLine = world.getDialogueManager().getCurrentLine();
-
-        if (curLine == null) {
-            return;
-        }
-
-        String shownText = getTypedText(curLine.getText());
-
-        DialogueLine shownLine = new DialogueLine(
-                curLine.getSpeaker(),
-                curLine.getEmotion(),
-                shownText,
-                curLine.getType()
-        );
-
-        drawSpeakerName(gc, shownLine.getSpeaker());
-        drawDialogueText(gc, shownLine.getText(), shownLine.getType());
-        drawHelpText(gc);
+    private static void beginDebateStatement(NonStopDebateStatement statement, long startedAt) {
+        speakerChanged = lastStatement == null || !Objects.equals(lastStatement.getSpeaker(), statement.getSpeaker());
+        interrupted = statement.interrupts() && statement != lastStatement ? lastStatement : null;
+        interruptedX = currentStatementX;
+        interruptedY = lastBaseline;
+        interruptedMaxWidth = lastMaxWidth;
+        interruptedPose = statementPose;
+        lastStatement = statement;
+        statementStartedAt = startedAt;
+        String text = Objects.toString(statement.getText(), "");
+        statementSeed = Objects.hash(statement.getSpeaker(), text);
+        entrance = DebateMotion.choose(statement, text, statementSeed);
+        long readingTime = 1_500 + 27L * text.length();
+        statementHoldDuration = Math.clamp(readingTime, 1_800, 2_400) * MILLIS;
     }
 
-    private static void drawNonstopDebate(GraphicsContext gc, GameWorld world) {
-        TrialManager trialManager = world.getTrialManager();
-        NonStopDebate debate = trialManager.getActiveDebate();
-
+    private static void drawNonstopDebate(GraphicsContext gc, GameWorld world, GameViewport view, long now) {
+        TrialManager trial = world.getTrialManager();
+        NonStopDebate debate = trial.getActiveDebate();
         if (debate == null || debate.getCurrentStatement() == null) {
+            currentStatementW = 0;
             return;
         }
 
         NonStopDebateStatement statement = debate.getCurrentStatement();
+        String text = statement.getText() == null ? "" : statement.getText();
 
-        updateDebateTextAnimation(trialManager, statement, gc.getCanvas().getWidth());
+        gc.setFont(Font.font("Arial", FontWeight.EXTRA_BOLD, statement.isWeakPoint() ? 38 : 32));
+        double maxWidth = Math.min(680, view.width() - 120);
+        Bounds bounds = CanvasText.bounds(gc, text);
+        double width = Math.min(bounds.getWidth(), maxWidth);
+        double x = currentStatementX;
+        long age = now - statementStartedAt;
 
-        String text = statement.getText();
-
-        if (text == null) {
-            text = "";
+        int targetStart = statement.targetStart();
+        int targetEnd = statement.targetEnd();
+        boolean hasTarget = statement.isWeakPoint() && targetStart >= 0 && targetEnd > targetStart;
+        StatementTiming timing = statementTiming(debate, statement);
+        long blockAt = timing.blockAt();
+        long blockDuration = Math.min(entrance.duration, 124 * MILLIS);
+        boolean targetable = age >= timing.revealAt() && age < timing.activeUntil();
+        double baseline = lastBaseline;
+        double opacity = 1;
+        if (!correctHitActive) {
+            double drift = progress(age - entrance.duration, Math.max(1, timing.fadeFrom() - entrance.duration));
+            DebateMotion.Sample motion = entrance.at(progress(age, entrance.duration), drift,
+                    progress(age - timing.fadeFrom(), STATEMENT_EXIT));
+            double lane = .14 + .16 * Math.floorMod(statementSeed, 3);
+            double homeX = Math.max(58, (GameViewport.BASE_WIDTH - width) * lane + 22);
+            double homeY = 274 + 22 * Math.floorMod(statementSeed >>> 6, 3);
+            x = homeX + motion.x();
+            baseline = homeY + motion.y();
+            long contactAge = now - bulletShotStartedAt - BULLET_FLIGHT;
+            if (bulletShotActive && struckStatement == statement && contactAge >= 0 && contactAge < 145 * MILLIS) {
+                double recovery = progress(contactAge, 145 * MILLIS);
+                x -= 12 * Math.cos(recovery * 7) * (1 - recovery) * (1 - recovery);
+            }
+            opacity = motion.opacity();
+            statementPose = new DebateMotion.Pose(x + width / 2, baseline - bounds.getHeight() / 3, motion.angle());
         }
 
-        double fontSize = statement.isWeakPoint() ? 38 : 32;
-
-        gc.setFont(Font.font("Arial", FontWeight.EXTRA_BOLD, fontSize));
-
+        currentStatementX = x;
+        currentStatementY = baseline + bounds.getMinY();
+        double textScale = width / Math.max(1, bounds.getWidth());
+        if (hasTarget) {
+            targetLeft = x + CanvasText.bounds(gc, text.substring(0, targetStart)).getWidth() * textScale;
+            targetRight = x + CanvasText.bounds(gc, text.substring(0, targetEnd)).getWidth() * textScale;
+        }
+        currentStatementW = targetable && hasTarget ? width : 0;
+        lastBaseline = baseline;
+        lastMaxWidth = maxWidth;
+        if (interrupted != null && age < entrance.duration && interruptedMaxWidth > 0) {
+            double p = progress(age, entrance.duration);
+            double shunt = p * p;
+            double dx = -96 * shunt;
+            double dy = -16 * shunt;
+            outgoingPose = interruptedPose.shifted(dx, dy, -5 * shunt);
+            gc.save();
+            gc.setGlobalAlpha((1 - p) * gc.getGlobalAlpha());
+            outgoingPose.apply(gc);
+            gc.setFont(Font.font("Arial", FontWeight.EXTRA_BOLD, interrupted.isWeakPoint() ? 38 : 32));
+            gc.setLineWidth(8);
+            gc.setStroke(Color.BLACK);
+            gc.setFill(Color.WHITE);
+            String previous = interrupted.getText() == null ? "" : interrupted.getText();
+            double previousX = interruptedX + dx;
+            double previousY = interruptedY + dy;
+            Bounds previousBounds = CanvasText.bounds(gc, previous);
+            outgoingLeft = previousX;
+            outgoingRight = previousX + Math.min(previousBounds.getWidth(), interruptedMaxWidth);
+            outgoingTop = previousY + previousBounds.getMinY();
+            outgoingBottom = previousY + previousBounds.getMaxY();
+            gc.strokeText(previous, previousX, previousY, interruptedMaxWidth);
+            gc.fillText(previous, previousX, previousY, interruptedMaxWidth);
+            gc.restore();
+        }
+        currentStatementH = bounds.getHeight();
+        gc.save();
+        statementPose.apply(gc);
+        double sceneAlpha = gc.getGlobalAlpha();
         gc.setStroke(Color.BLACK);
         gc.setLineWidth(8);
-        gc.strokeText(text, debateTextX, debateTextY);
-
-        gc.setFill(statement.isWeakPoint() ? Color.GOLD : Color.WHITE);
-        gc.fillText(text, debateTextX, debateTextY);
-
-        currentStatementX = debateTextX;
-        currentStatementY = debateTextY - fontSize;
-        currentStatementW = text.length() * fontSize * 0.55;
-        currentStatementH = fontSize + 10;
-
-        drawCursor(gc);
-    }
-
-    private static void updateDebateTextAnimation(TrialManager trialManager,
-                                                  NonStopDebateStatement statement,
-                                                  double width) {
-        String text = statement.getText();
-
-        if (text == null) {
-            text = "";
-        }
-
-        long now = System.nanoTime();
-
-        if (!text.equals(lastDebateText)) {
-            lastDebateText = text;
-
-            debateTextX = width + random.nextDouble(120, 360);
-            debateTextTargetX = random.nextDouble(50, 150);
-            debateTextY = random.nextDouble(160, 290);
-
-            debateEnterSpeed = random.nextDouble(0.16, 0.32);
-            debateExitSpeed = random.nextDouble(18, 34);
-            debateHoldTime = random.nextLong(1_000_000_000L, 2_000_000_000L);
-
-            debateAnimState = NonstopdebateText.ENTER;
-            debateStateStartTime = now;
-        }
-
-        if (debateAnimState == NonstopdebateText.ENTER) {
-            debateTextX += (debateTextTargetX - debateTextX) * debateEnterSpeed;
-
-            if (Math.abs(debateTextX - debateTextTargetX) < 3) {
-                debateTextX = debateTextTargetX;
-                debateAnimState = NonstopdebateText.HOLD;
-                debateStateStartTime = now;
+        gc.setFill(Color.WHITE);
+        long fractureAge = now - bulletShotStartedAt - BULLET_FLIGHT - TruthBulletEffects.CONTACT_MILLIS * MILLIS;
+        if (!correctHitActive || fractureAge < 0) {
+            int split = targetStart > 0 ? targetStart : text.stripTrailing().lastIndexOf(' ');
+            gc.save();
+            gc.setGlobalAlpha(sceneAlpha * opacity);
+            double blockAlpha = 1 - Math.pow(1 - progress(age - blockAt, blockDuration), 2);
+            visibleTextWidth = opacity > 0 ? width : 0;
+            if (blockAt > 0 && blockAlpha < 1) {
+                String prefix = split > 0 ? text.substring(0, split) : "";
+                double prefixWidth = CanvasText.bounds(gc, prefix).getWidth() * textScale;
+                if (prefixWidth > 0) {
+                    gc.strokeText(prefix, x, baseline, prefixWidth);
+                    gc.fillText(prefix, x, baseline, prefixWidth);
+                }
+                if (blockAlpha > 0 && width > prefixWidth) {
+                    String tail = text.substring(Math.max(0, split));
+                    gc.setGlobalAlpha(sceneAlpha * opacity * blockAlpha);
+                    gc.strokeText(tail, x + prefixWidth, baseline, width - prefixWidth);
+                    gc.fillText(tail, x + prefixWidth, baseline, width - prefixWidth);
+                } else {
+                    visibleTextWidth = opacity > 0 ? prefixWidth : 0;
+                }
+            } else {
+                gc.strokeText(text, x, baseline, maxWidth);
+                gc.fillText(text, x, baseline, maxWidth);
             }
-
-            return;
-        }
-
-        if (debateAnimState == NonstopdebateText.HOLD) {
-            if (now - debateStateStartTime >= debateHoldTime) {
-                debateAnimState = NonstopdebateText.EXIT;
-                debateStateStartTime = now;
+            if (hasTarget && age >= blockAt) {
+                gc.setGlobalAlpha(sceneAlpha * opacity * blockAlpha);
+                boolean aimed = isCursorOnCurrentStatement(statement);
+                double cue = progress(age - timing.revealAt(), 105 * MILLIS);
+                boolean closed = age >= timing.activeUntil() && !correctHitActive;
+                Color highlight = statement.isAgreement() ? Color.DEEPSKYBLUE : Color.GOLD;
+                gc.setLineWidth(aimed ? 12 : 8);
+                gc.setFill(aimed ? highlight.interpolate(Color.WHITE, .3)
+                        : Color.IVORY.interpolate(highlight, closed ? .48 : .64 + .36 * cue));
+                drawDebateText(gc, text, x, baseline, maxWidth, targetLeft, targetRight);
+                if (!closed) gc.fillRect(targetLeft, baseline + 8, (targetRight - targetLeft) * cue, aimed ? 3 : 2);
             }
-
-            return;
-        }
-
-        if (debateAnimState == NonstopdebateText.EXIT) {
-            debateTextX -= debateExitSpeed;
-
-            if (debateTextX < -900) {
-                trialManager.nextDebateStatement();
+            gc.restore();
+        } else if (fractureAge < 490 * MILLIS) {
+            double t = progress(fractureAge, 490 * MILLIS);
+            double left = x - 5, top = currentStatementY - 6;
+            double band = (width + 10) / 7, height = currentStatementH + 12;
+            double strikeX = statementPose.toLocal(bulletTargetX, bulletTargetY).getX();
+            for (int i = 0; i < 7; i++) {
+                double start = left + i * band, center = start + band / 2;
+                double tilt = (i % 3 - 1) * 10;
+                gc.save();
+                gc.setGlobalAlpha(sceneAlpha * (1 - t * t));
+                gc.translate(center + ((center - strikeX) * .48 - 48) * t,
+                        top + height / 2 + (118 * t - 65 - 15 * (i % 3)) * t);
+                gc.rotate((i % 2 == 0 ? -1 : 1) * (10 + i * 4) * t);
+                gc.translate(-center, -top - height / 2);
+                gc.beginPath();
+                gc.moveTo(start, top);
+                gc.lineTo(start + band, top);
+                gc.lineTo(start + band + (i == 6 ? 0 : ((i + 1) % 3 - 1) * 10), top + height);
+                gc.lineTo(start + (i == 0 ? 0 : tilt), top + height);
+                gc.closePath();
+                gc.clip();
+                gc.strokeText(text, x, baseline, maxWidth);
+                gc.fillText(text, x, baseline, maxWidth);
+                if (hasTarget) {
+                    gc.setFill(statement.isAgreement() ? Color.DEEPSKYBLUE : Color.GOLD);
+                    drawDebateText(gc, text, x, baseline, maxWidth, targetLeft, targetRight);
+                    gc.setFill(Color.WHITE);
+                }
+                gc.restore();
             }
         }
-    }
-
-    public static boolean isCursorOnCurrentStatement() {
-        double x = mouseX;
-        double y = mouseY;
-
-        return x >= currentStatementX
-                && x <= currentStatementX + currentStatementW
-                && y >= currentStatementY
-                && y <= currentStatementY + currentStatementH;
-    }
-
-    private static void drawCursor(GraphicsContext gc) {
-        double offsetX = 17.5;
-        double offsetY = -11;
-
-        double crossW = 150;
-        double crossH = 150;
-
-        double centerX = mouseX + offsetX;
-        double centerY = mouseY + offsetY;
-
-        gc.drawImage(
-                cursorCrossImage,
-                centerX - crossW / 2,
-                centerY - crossH / 2,
-                crossW,
-                crossH
-        );
-    }
-
-    private static void drawCounterCutIn(GraphicsContext gc) {
-        if (!correctHitActive) {
-            return;
-        }
-
-        int localFrame = correctHitFrame - COUNTER_START;
-
-        if (localFrame < 0 || localFrame > COUNTER_DURATION) {
-            return;
-        }
-
-        drawCounterSpeedLines(gc);
-        drawCounterText(gc);
-        drawCounterFace(gc);
-    }
-
-    private static void drawCounterSpeedLines(GraphicsContext gc) {
-        gc.drawImage(
-                counterImage,
-                520, 575, 460, 550,
-                0, -100, 800, 700
-        );
-    }
-
-    private static void drawCounterText(GraphicsContext gc) {
-        gc.drawImage(
-                counterImage,
-                35, 1170, 800, 520,
-                -200, 0, 700, 400
-        );
-    }
-
-    private static void drawCounterFace(GraphicsContext gc) {
-        double x = 250;
-        double y = -20;
-        double w = 700;
-        double h = 700;
-
-        double centerX = x + w / 2;
-        double centerY = y + h / 2;
-
-        gc.save();
-        gc.translate(centerX, centerY);
-        gc.rotate(-8);
-        gc.drawImage(counterFace, -w / 2, -h / 2, w, h);
         gc.restore();
     }
 
-    private static String getTypedText(String fullText) {
-        if (fullText == null) {
-            fullText = "";
-        }
-
-        if (!fullText.equals(lastText)) {
-            lastText = fullText;
-            visibleChars = 0;
-            lastTypeTime = System.nanoTime();
-        }
-
-        long now = System.nanoTime();
-
-        if (now - lastTypeTime >= TYPE_DELAY && visibleChars < fullText.length()) {
-            visibleChars++;
-            lastTypeTime = now;
-        }
-
-        return fullText.substring(0, visibleChars);
+    private static void drawDebateText(GraphicsContext gc, String text, double x, double baseline,
+                                       double maxWidth, double left, double right) {
+        gc.save();
+        gc.beginPath();
+        gc.rect(left, baseline - 58, right - left, 77);
+        gc.clip();
+        gc.strokeText(text, x, baseline, maxWidth);
+        gc.fillText(text, x, baseline, maxWidth);
+        gc.restore();
     }
 
-    private static void drawSpeakerName(GraphicsContext gc, String speaker) {
+    public static boolean isCursorOnCurrentStatement(NonStopDebateStatement statement) {
+        if (lastStatement != statement || currentStatementW <= 0) return false;
+        Point2D cursor = statementPose.toLocal(mouseX, mouseY);
+        return cursor.getX() >= targetLeft - 3
+                && cursor.getX() <= targetRight + 3
+                && onStatementHeight(cursor.getY());
+    }
+
+    public static boolean isCursorOnDebateText(NonStopDebateStatement statement) {
+        if (lastStatement != statement) return false;
+        if (cursorOnVisibleText()) return true;
+        if (outgoingRight <= outgoingLeft) return false;
+        Point2D cursor = outgoingPose.toLocal(mouseX, mouseY);
+        return cursor.getX() >= outgoingLeft && cursor.getX() <= outgoingRight
+                && cursor.getY() >= outgoingTop && cursor.getY() <= outgoingBottom;
+    }
+
+    private static boolean cursorOnVisibleText() {
+        if (visibleTextWidth <= 0) return false;
+        Point2D cursor = statementPose.toLocal(mouseX, mouseY);
+        return cursor.getX() >= currentStatementX && cursor.getX() <= currentStatementX + visibleTextWidth
+                && onStatementHeight(cursor.getY());
+    }
+
+    private static boolean onStatementHeight(double y) {
+        return y >= currentStatementY && y <= currentStatementY + currentStatementH;
+    }
+
+    public static boolean hasAimPosition() {
+        return Double.isFinite(mouseX) && Double.isFinite(mouseY);
+    }
+
+    private static void drawCursor(GraphicsContext gc) {
+        if (!hasAimPosition()) return;
+        double scale = 150 / cursorCrossImage.getWidth();
+        // The visible cross is offset within the transparent source image.
+        double hotspotX = 68;
+        double hotspotY = 61;
+        gc.drawImage(cursorCrossImage, mouseX - hotspotX * scale, mouseY - hotspotY * scale,
+                cursorCrossImage.getWidth() * scale, cursorCrossImage.getHeight() * scale);
+    }
+
+    private static void drawSpeakerName(GraphicsContext gc, String speaker, GameViewport view) {
         if (speaker == null || speaker.isBlank()) {
             speaker = "???";
         }
@@ -782,28 +766,17 @@ public class TrialHUDRenderer {
         gc.setFill(Color.rgb(120, 255, 255));
         gc.setFont(Font.font("Arial", FontWeight.BOLD, 22));
 
-        gc.fillText(firstName, 50, 400);
-        gc.fillText(lastName, 50, 428);
+        gc.fillText(firstName, view.left() + 50, view.bottom() - 200);
+        gc.fillText(lastName, view.left() + 50, view.bottom() - 172);
     }
 
-    private static void drawDialogueText(GraphicsContext gc, String text, DialogueType type) {
-        if (text == null) {
-            text = "";
-        }
-
-        gc.setFill(getDialogueColor(type));
-        gc.setFont(Font.font("Arial", FontWeight.BOLD, 24));
-
-        drawWrappedText(gc, text, 130, 515, 60, 26);
-    }
-
-    private static void drawHelpText(GraphicsContext gc) {
+    private static void drawHelpText(GraphicsContext gc, GameViewport view) {
         gc.setFill(Color.LIGHTGREEN);
         gc.setFont(Font.font("Arial", FontWeight.BOLD, 17));
-        gc.fillText("ENTER -> SKIP/NEXT", 510, 567);
+        gc.fillText("ENTER · F AUTO · L LOG", view.right() - 260, view.bottom() - 20);
     }
 
-    private static void drawTruthBullets(GraphicsContext gc, TrialManager trialManager) {
+    private static void drawTruthBullets(GraphicsContext gc, TrialManager trialManager, GameViewport view) {
         TruthBullet selected = trialManager.getSelectedTruthBullet();
 
         if (selected == null) {
@@ -812,8 +785,14 @@ public class TrialHUDRenderer {
 
         String title = selected.getTitle();
 
-        double centerX = 280;
-        double centerY = 520;
+        gc.setFill(Color.rgb(16, 14, 24, .87));
+        gc.fillRoundRect(view.left() + 32, view.top() + 70, 295, 50, 8, 8);
+        gc.setFont(Font.font("Arial", FontWeight.BOLD, 15));
+        gc.setFill(Color.WHITE);
+        CanvasText.wrap(gc, selected.getDescription(), view.left() + 43, view.top() + 90, 270, 18);
+
+        double centerX = view.left() + 280;
+        double centerY = view.bottom() - 80;
 
         gc.save();
         gc.translate(centerX, centerY);
@@ -832,7 +811,7 @@ public class TrialHUDRenderer {
         gc.restore();
     }
 
-    private static void drawCurrentSpeakerSprite(GraphicsContext gc, GameWorld world, DialogueLine line) {
+    private static void drawCurrentSpeakerSprite(GraphicsContext gc, GameWorld world, DialogueLine line, GameViewport view) {
 
         if (line == null) {
             return;
@@ -851,12 +830,12 @@ public class TrialHUDRenderer {
             return;
         }
 
-        gc.drawImage(sprite, 100, 70, 600, 500);
+        view.portrait(gc, sprite);
     }
 
     private static void drawDebateSpeakerSprite(GraphicsContext gc,
                                                 GameWorld world,
-                                                NonStopDebateStatement statement) {
+                                                NonStopDebateStatement statement, GameViewport view) {
         if (statement == null || statement.getSpeaker() == null) {
             return;
         }
@@ -875,51 +854,27 @@ public class TrialHUDRenderer {
             return;
         }
 
-        gc.drawImage(sprite, 100, 70, 600, 500);
-    }
-
-    private static void drawWrappedText(GraphicsContext gc,
-                                        String text,
-                                        int x,
-                                        int y,
-                                        int maxWidth,
-                                        int lineHeight) {
-        String[] words = text.split(" ");
-        String line = "";
-        int currentY = y;
-
-        for (String word : words) {
-            String testLine = line + word + " ";
-
-            if (testLine.length() > maxWidth) {
-                gc.fillText(line, x, currentY);
-                line = word + " ";
-                currentY += lineHeight;
-            } else {
-                line = testLine;
-            }
-        }
-
-        if (!line.isEmpty()) {
-            gc.fillText(line, x, currentY);
-        }
+        view.portrait(gc, sprite);
     }
 
     private static Color getDialogueColor(DialogueType type) {
-        return switch (type) {
-            case NORMAL -> Color.WHITE;
-            case THOUGHTS -> Color.DEEPSKYBLUE;
+        return switch (type == null ? DialogueType.NORMAL : type) {
+            case NORMAL, SPEECH, NARRATION -> Color.WHITE;
+            case THOUGHTS, THOUGHT -> Color.DEEPSKYBLUE;
             case IMPORTANT -> Color.GOLD;
             case HELP -> Color.LIGHTGREEN;
         };
     }
 
-    private static void drawTrialStatusUI(GraphicsContext gc, TrialManager trialManager) {
+    private static void drawTrialStatusUI(GraphicsContext gc, TrialManager trialManager, GameViewport view) {
         double x = 35;
         double y = 25;
 
-        drawTimeUI(gc, trialManager, x, y);
+        drawTimeUI(gc, trialManager, view.left() + x, view.top() + y);
+        gc.save();
+        gc.translate(-view.left(), view.top());
         drawHealth(gc, trialManager);
+        gc.restore();
     }
 
     private static void drawTimeUI(GraphicsContext gc, TrialManager trialManager, double x, double y) {
@@ -978,7 +933,7 @@ public class TrialHUDRenderer {
         double percent = (double) trialManager.getHealth() / trialManager.getMaxHealth();
         percent = Math.max(0, Math.min(1, percent));
 
-        double x = 493 + hudExitOffsetX;
+        double x = 493;
         double y = 21;
         double w = 240;
         double h = 8;
@@ -994,7 +949,8 @@ public class TrialHUDRenderer {
         gc.setFill(Color.rgb(255, 0, 210));
         gc.fillRect(0, 0, w * percent, h);
 
-        gc.fillRect(x, y, w * percent, 2);
+        gc.setFill(Color.PINK);
+        gc.fillRect(0, 0, w * percent, 2);
         gc.restore();
     }
 }

@@ -43,6 +43,7 @@ public class GameWorldLoader {
         }
 
         world.getMaps().clear();
+        world.getCharacters().clear();
         world.getBackgrounds().clear();
 
         LOG.debug("Looking for maps in: {}", mapsFolder.getAbsolutePath());

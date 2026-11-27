@@ -16,15 +16,12 @@ public abstract class GameMapCharacter {
     private final int height;
     private final String name;
 
-    public boolean isStill = true;
 
     protected double x,y;
 
     private final Map<SpriteStates, Image> sprites;
     private SpriteStates currentSprite = SpriteStates.STILL;
 
-    private int animcount = 0;
-    private boolean animflag = false;
 
     /**
      * Constuctor template for abstract class GameMap
@@ -91,7 +88,7 @@ public abstract class GameMapCharacter {
     }
 
     public Image getCurrentSprite() {
-        return sprites.get(currentSprite);
+        return getSprite(currentSprite);
     }
 
     public Image getSprite(SpriteStates state) {
@@ -105,27 +102,4 @@ public abstract class GameMapCharacter {
         return sprite;
     }
 
-    /**
-     *  Updates currentsprite for walking or for standing still
-     *  Sets currentsprite depending of IsStill and animflag
-     *  if character is still, then SpriteStates.STILL is set
-     *  otherwise:
-     *  currentSprite = animFlag ? SpriteStates.WALK1 : SpriteStates.WALK2
-     *  animflag is updated once in 10 calls.
-     *
-     */
-    public void animupdate() {
-        if(isStill) {
-            setState(SpriteStates.STILL);
-            return;
-        }
-
-        animcount++;
-
-        if(animcount >= 10) {
-            animcount = 0;
-            animflag = !animflag;
-        }
-        currentSprite = animflag ? SpriteStates.WALK1 : SpriteStates.WALK2;
-    }
 }

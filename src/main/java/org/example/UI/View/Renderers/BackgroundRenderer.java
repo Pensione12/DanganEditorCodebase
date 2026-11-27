@@ -5,6 +5,7 @@ import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
 import javafx.scene.image.WritableImage;
+import javafx.scene.paint.Color;
 import org.example.Map.Loader.Data.TiledMapData;
 import org.example.Map.Loader.Data.TiledTileSet;
 /**
@@ -34,6 +35,7 @@ public class BackgroundRenderer {
         render(gc, mapdata);
 
         SnapshotParameters parameters = new SnapshotParameters();
+        parameters.setFill(Color.TRANSPARENT);
         return temp.snapshot(parameters, img);
     }
 

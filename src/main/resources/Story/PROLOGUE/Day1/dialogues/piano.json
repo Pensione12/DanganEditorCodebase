@@ -1,0 +1,17 @@
+{
+  "id": "piano",
+  "lines": [
+    {
+      "speaker": "Kaede Akamatsu",
+      "emotion": "HAPPY",
+      "text": "Hear that squeak? The archive hinge lands just below middle C.",
+      "type": "NORMAL"
+    },
+    {
+      "speaker": "Kaede Akamatsu",
+      "emotion": "SPECIAL",
+      "text": "I kept playing. Eight bars later I heard it again. Somebody opened that door twice.",
+      "type": "NORMAL"
+    }
+  ]
+}

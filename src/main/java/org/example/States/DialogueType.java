@@ -4,5 +4,8 @@ public enum DialogueType {
     NORMAL,
     THOUGHTS,
     HELP,
+    NARRATION,
+    SPEECH,
+    THOUGHT,
     IMPORTANT
 }

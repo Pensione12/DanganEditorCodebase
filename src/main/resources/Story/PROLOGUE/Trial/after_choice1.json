@@ -2,15 +2,15 @@
   "id": "after_choice1",
   "lines": [
     {
-      "speaker": "Nagito Komaeda",
+      "speaker": "Shuichi Saihara",
       "emotion": "HAPPY",
-      "text": "Oh i see. Yeah you are probablly right",
+      "text": "Ура я прав",
       "type": "IMPORTANT"
     },
     {
-      "speaker": "Shuichi Saihara",
+      "speaker": "Nagito Komaeda",
       "emotion": "HAPPY",
-      "text": "Thanks!",
+      "text": "пиздец ебаный некомару тупой",
       "type": "NORMAL"
     }
   ]

@@ -1,6 +1,7 @@
 package org.example.UI.View.Renderers.HUD;
 
 import javafx.scene.canvas.GraphicsContext;
+import org.example.UI.View.GameViewport;
 import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
@@ -23,11 +24,9 @@ public class DialogueHUDRenderer {
 
     private static final Image dialogueBoxImage = ImageLoader.load("/GameAssets/HUD/dialogue_hud.png");
 
-    private static String lastText = "";
-    private static int visibleChars = 0;
-    private static long lastTypeTime = 0;
+    private static DialogueLine lastLine;
+    private static long speakerEntered;
 
-    private static final long TYPE_DELAY = 30_000_000;
 
 
     /**
@@ -39,8 +38,9 @@ public class DialogueHUDRenderer {
      * @param gc graphics context used for drawing
      * @param world active game world containing dialogue and character data
      */
-    public static void render(GraphicsContext gc, GameWorld world) {
+    public static void render(GraphicsContext gc, GameWorld world, GameViewport view) {
         if (!world.getDialogueManager().isActive()) {
+            lastLine = null;
             return;
         }
 
@@ -50,55 +50,36 @@ public class DialogueHUDRenderer {
             return;
         }
 
-        String fullText = curLine.getText();
-
-        if (!fullText.equals(lastText)) {
-            lastText = fullText;
-            visibleChars = 0;
-            lastTypeTime = System.nanoTime();
-        }
-
         long now = System.nanoTime();
-
-        if (now - lastTypeTime >= TYPE_DELAY && visibleChars < fullText.length()) {
-            visibleChars++;
-            lastTypeTime = now;
+        if (curLine != lastLine) {
+            if (lastLine == null || !java.util.Objects.equals(curLine.getSpeaker(), lastLine.getSpeaker())) {
+                speakerEntered = now;
+            }
+            lastLine = curLine;
         }
-
-        String shownText = fullText.substring(0, visibleChars);
-
-        DialogueLine new_dialogue = new DialogueLine(curLine.getSpeaker(), curLine.getEmotion(), shownText, curLine.getType());
-
-        drawCurrentSpeakerSprite(gc, world, new_dialogue);
-        drawDialogueImage(gc);
-        drawSpeakerName(gc, new_dialogue);
-        drawDialogueText(gc, new_dialogue);
+        double entrance = Math.min(1, (now - speakerEntered) / 140_000_000.0);
+        gc.save();
+        gc.setGlobalAlpha(.65 + .35 * entrance);
+        gc.translate(15 * (1 - entrance) * (1 - entrance), 0);
+        drawCurrentSpeakerSprite(gc, world, curLine, view);
+        gc.restore();
+        drawDialogueImage(gc, view);
+        if (curLine.getType() != DialogueType.NARRATION) drawSpeakerName(gc, curLine, view);
+        gc.setFill(getDialogueColor(curLine.getType()));
+        gc.setFont(Font.font("Arial", FontWeight.BOLD, 24));
+        if (world.getDialogueManager().playback().draw(gc, view.left() + 91, view.bottom() - 115, view.width() - 182, world.getDialogueManager().playbackTime(now))) {
+            gc.fillText("▾", view.right() - 95, view.bottom() - 20);
+        }
     }
 
-    // use later to improve
-    public static boolean isTyping() {
-        return visibleChars < lastText.length();
-    }
-
-    // use later to improve
-    public static void finishTyping() {
-        visibleChars = lastText.length();
-    }
-
-    private static void drawDialogueImage(GraphicsContext gc) {
-        double boxX = 20;
-        double boxY = -100;
-        double boxW = 760;
-        double boxH = 700;
-
-        gc.drawImage(dialogueBoxImage, boxX, boxY, boxW, boxH);
-
+    private static void drawDialogueImage(GraphicsContext gc, GameViewport view) {
+        view.frame(gc, dialogueBoxImage, 125, 112, 60, 198);
         gc.setFill(getDialogueColor(DialogueType.HELP));
-        gc.setFont(Font.font("Arial", FontWeight.BOLD, 17));
-        gc.fillText("ENTER -> SKIP/NEXT", 510, 567);
+        gc.setFont(Font.font("Arial", FontWeight.BOLD, 14));
+        gc.fillText("ENTER · F AUTO · L LOG", view.right() - 210, view.bottom() - 19);
     }
 
-    private static void drawSpeakerName(GraphicsContext gc, DialogueLine curLine) {
+    private static void drawSpeakerName(GraphicsContext gc, DialogueLine curLine, GameViewport view) {
         String speaker = curLine.getSpeaker();
 
         if (speaker == null || speaker.isBlank()) {
@@ -108,45 +89,10 @@ public class DialogueHUDRenderer {
         gc.setFill(Color.GREEN);
         gc.setFont(Font.font("Arial", FontWeight.BOLD, 20));
 
-        gc.fillText(speaker, 90, 458);
+        gc.fillText(speaker, view.left() + 57, view.bottom() - 133);
     }
 
-    private static void drawtextinbounce(GraphicsContext gc, String text, int x, int y, int maxWidth, int lineHeight) {
-        String[] words = text.split(" ");
-        String line = "";
-        int currentY = y;
-
-        for (String word : words) {
-            String testLine = line + word + " ";
-
-            if(testLine.length() > maxWidth) {
-                gc.fillText(line, x, currentY);
-                line = word + " ";
-                currentY += lineHeight;
-            } else {
-                line = testLine;
-            }
-        }
-
-        if (!line.isEmpty()) {
-            gc.fillText(line, x, currentY);
-        }
-    }
-
-    private static void drawDialogueText(GraphicsContext gc, DialogueLine curLine) {
-        String text = curLine.getText();
-
-        if (text == null) {
-            text = "";
-        }
-
-        gc.setFill(getDialogueColor(curLine.getType()));
-        gc.setFont(Font.font("Arial", FontWeight.BOLD, 24));
-
-        drawtextinbounce(gc, text, 130, 500, 60, 20);
-    }
-
-    private static void drawCurrentSpeakerSprite(GraphicsContext gc, GameWorld world, DialogueLine curLine) {
+    private static void drawCurrentSpeakerSprite(GraphicsContext gc, GameWorld world, DialogueLine curLine, GameViewport view) {
         GameMapCharacter character = world.getCharacterByName(curLine.getSpeaker());
 
         if (character == null) {
@@ -159,18 +105,13 @@ public class DialogueHUDRenderer {
             LOG.warn("WARNING: Current sprite is null for: " + curLine.getSpeaker());
             return;
         }
-        double spriteX = 100;
-        double spriteY = 70;
-        double spriteW = 600;
-        double spriteH = 500;
-
-        gc.drawImage(sprite, spriteX, spriteY, spriteW, spriteH);
+        view.portrait(gc, sprite);
     }
 
     private static Color getDialogueColor(DialogueType type) {
-        return switch (type) {
-            case NORMAL -> Color.WHITE;
-            case THOUGHTS -> Color.DEEPSKYBLUE;
+        return switch (type == null ? DialogueType.NORMAL : type) {
+            case NORMAL, SPEECH, NARRATION -> Color.WHITE;
+            case THOUGHTS, THOUGHT -> Color.DEEPSKYBLUE;
             case IMPORTANT -> Color.GOLD;
             case HELP -> Color.LIGHTGREEN;
         };

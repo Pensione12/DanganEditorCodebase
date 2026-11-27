@@ -15,7 +15,7 @@ class StoryManagerTest {
 
         assertEquals(Chapter.PROLOGUE, manager.getChapter());
         assertEquals(2, manager.getDay());
-        assertEquals("src/main/resources/Story/PROLOGUE/Day2/", manager.getRoot());
+        assertEquals("/Story/PROLOGUE/Day2/", manager.getRoot());
     }
 
     @Test
@@ -27,7 +27,7 @@ class StoryManagerTest {
 
         assertEquals(Chapter.CHAPTER1, manager.getChapter());
         assertEquals(1, manager.getDay());
-        assertEquals("src/main/resources/Story/CHAPTER1/Day1/", manager.getRoot());
+        assertEquals("/Story/CHAPTER1/Day1/", manager.getRoot());
     }
 
     @Test
@@ -40,7 +40,7 @@ class StoryManagerTest {
         assertEquals(Chapter.CHAPTER6, manager.getChapter());
         assertTrue(manager.isEnding());
         assertEquals("Ending", manager.getDayFolder());
-        assertEquals("src/main/resources/Story/CHAPTER6/Ending/", manager.getRoot());
+        assertEquals("/Story/CHAPTER6/Ending/", manager.getRoot());
     }
 
     @Test

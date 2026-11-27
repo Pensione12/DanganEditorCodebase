@@ -3,23 +3,63 @@
   "steps": [
     {
       "type": "DIALOGUE",
-      "path": "src\\main\\resources\\Story\\PROLOGUE\\Trial\\trial_intro.json"
+      "path": "/Story/PROLOGUE/Trial/trial_intro.json"
     },
     {
-      "type": "NONSTOP_DEBATE",
-      "path": "src\\main\\resources\\Story\\PROLOGUE\\Trial\\nonstop_debate_1.json"
+      "type": "START_DEBATE",
+      "path": "/Story/PROLOGUE/Trial/nonstop_debate_1.json",
+      "music": "argument.mp3"
     },
     {
       "type": "DIALOGUE",
-      "path": "src\\main\\resources\\Story\\PROLOGUE\\Day1\\dialogues\\shuichi_intro.json"
+      "id": "explain_contact_log",
+      "path": "/Story/PROLOGUE/Trial/contact_log.json"
+    },
+    {
+      "type": "START_DEBATE",
+      "path": "/Story/PROLOGUE/Trial/nonstop_debate_2.json",
+      "music": "nonstopdebate.mp3"
+    },
+    {
+      "type": "DIALOGUE",
+      "path": "/Story/PROLOGUE/Trial/seal_check.json"
+    },
+    {
+      "type": "REBUTTAL",
+      "path": "/Story/PROLOGUE/Trial/rebuttal_tracks.json",
+      "music": "argument.mp3"
+    },
+    {
+      "type": "DIALOGUE",
+      "path": "/Story/PROLOGUE/Trial/rebuttal_tracks_answer.json"
     },
     {
       "type": "CHOICE",
-      "path": "src\\main\\resources\\Story\\PROLOGUE\\Trial\\choice1.json"
+      "path": "/Story/PROLOGUE/Trial/choice1.json"
+    },
+    {
+      "type": "CLOSING_ARGUMENT",
+      "panels": [
+        {
+          "sequence": 3,
+          "caption": "Нагито прикрывает следы",
+          "art": "/GameAssets/Trial/misleading.png"
+        },
+        {
+          "sequence": 1,
+          "caption": "Нагито с Некомару идут в сад",
+          "art": "/GameAssets/Trial/nagitonekomaru.png"
+        },
+        {
+          "sequence": 2,
+          "caption": "Некомару ебашит топором",
+          "art": "/GameAssets/Trial/fireaxe.png"
+        }
+      ]
     },
     {
       "type": "DIALOGUE",
-      "path": "src\\main\\resources\\Story\\PROLOGUE\\Trial\\after_choice1.json"
+      "path": "/Story/PROLOGUE/Trial/after_choice1.json"
     }
   ]
 }

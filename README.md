@@ -5,6 +5,8 @@ Hráč prochází mapy, komunikuje s postavami, sbírá předměty a důkazy a n
 
 Tato hra je spíš editorem pro tvorbu vlastní hry. Má však testové mapy, dialogy a class trial, kde můžete vyzkoušet mechaniky.
 
+Otevřete `pom.xml` jako projekt Maven a použijte JDK 25. Z kořenové složky hru spustíte příkazem `mvn javafx:run`. Okno lze měnit za běhu, mapa i postavy si zachovávají proporce.
+
 ---
 
 ## 📘 Cíl hry
@@ -36,7 +38,7 @@ Hra je rozdělena na **kapitoly** a **dny**.
 | **S**   | Pohyb dolů                         |
 | **D**   | Pohyb doprava                      |
 | **E**   | Interakce s objektem nebo postavou |
-| **I**   | Otevřít / zavřít inventář          |
+| **TAB** | Otevřít / zavřít inventář          |
 | **T**   | Spustit trial                      |
 | **L**   | Zapnout / vypnout logování         |
 
@@ -55,16 +57,14 @@ Dialog se spustí při:
 
 | Klávesa           | Akce                 |
 |-------------------|----------------------|
-| **ENTER / SPACE** | Pokračovat v dialogu |
-
-- Pokud se text **ještě vypisuje**, klávesa ho okamžitě dopíše.
-- Pokud je text **už celý zobrazený**, přejde na další repliku.
+| **ENTER**         | Přejít na další repliku |
+| **SPACE**         | Při průzkumu ihned zobrazit celou repliku |
 
 ---
 
 ## 🎒 Inventář
 
-Inventář se otevírá klávesou **I**.
+Inventář se otevírá klávesou **TAB**.
 
 V inventáři jsou uložené předměty sebrané během průzkumu.  
 Některé předměty mohou být potřeba pro otevření dveří (např. klíče).
@@ -121,6 +121,7 @@ Trial je definován v JSON souborech, např.:
 - dialog,
 - nonstop debate,
 - volbu odpovědi,
+- rekonstrukci případu (Closing Argument),
 - následný dialog.
 
 ---
@@ -137,6 +138,11 @@ Hráč musí najít rozpor a zasáhnout ho správným **truth bulletem**.
 | **Pohyb myší** | Míření                 |
 | **SPACE**      | Vystřelit truth bullet |
 | **TAB**        | Změna truth bulletu    |
+| **E**          | Otevřít spis s důkazy  |
+
+Ve spisu se odpočet zastaví. Šipkami si prohlédněte záznamy a klávesou **Enter** se s vybraným důkazem vraťte k výpovědi. V případu archivních dveří musíte ověřit dvě různá tvrzení.
+
+V celoobrazovkovém spisu lze vybírat také kliknutím nebo kolečkem myši.
 
 - Správný důkaz → trial pokračuje.
 - Špatný důkaz → hráč může ztratit život.
@@ -153,6 +159,12 @@ Hráč musí najít rozpor a zasáhnout ho správným **truth bulletem**.
 
 ---
 
+## Rekonstrukce případu
+
+Seřaďte tři panely podle toho, jak se události odehrály. Šipkami vyberte panel a klávesou **Enter** ho potvrďte. Chybný pokus stojí jeden život. Po sestavení všech tří panelů zakončete rekonstrukci klávesou **Enter**.
+
+---
+
 ## Životy a čas v trialu
 
 Během trialu má hráč:
@@ -162,6 +174,8 @@ Během trialu má hráč:
 Špatná odpověď nebo špatný truth bullet:
 - snižuje životy,
 - může vést k neúspěchu trialu.
+
+Po vypršení času nebo ztrátě posledního života stiskněte **Enter** pro nový pokus nebo **Esc** pro návrat na mapu.
 
 ---
 

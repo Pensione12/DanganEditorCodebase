@@ -8,10 +8,18 @@ import org.example.States.SpriteStates;
  */
 public class DialogueLine {
 
+    @com.google.gson.annotations.SerializedName(value = "speaker", alternate = "speakerId")
     private final String speaker;
+    @com.google.gson.annotations.SerializedName(value = "emotion", alternate = "poseId")
     private final SpriteStates emotion;
     private final String text;
     private final DialogueType type;
+    private String id;
+    private String voiceId;
+    private String effect;
+    public String getId() { return id; }
+    public String getVoiceId() { return voiceId; }
+    public String getEffect() { return effect; }
 
     /**
      * Constuctor.

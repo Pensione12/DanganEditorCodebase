@@ -96,11 +96,7 @@ public class SaveManager {
 
             GameWorldLoader.loadDay(world);
 
-            world.changeMap(
-                    mapID,
-                    (int) playerX,
-                    (int) playerY
-            );
+            world.changeMap(mapID, playerX, playerY);
 
             loadInventory(world, save);
             removePickedUpItemsFromAllMaps(world);

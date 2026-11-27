@@ -20,7 +20,31 @@ public class NonStopDebate {
     private final List<NonStopDebateStatement> statements = new ArrayList<>();
     private int currentStatementIndex = 0;
     private boolean finished = false;
-    private String resultDialoguePath;
+    private record Solution(String targetId, String evidenceId, String nextEventId) {}
+    private List<Solution> solutions = List.of();
+    private String nextEventId;
+    private Integer timeLimitMs;
+    private Integer loopMs;
+    private List<String> evidenceIds;
+
+    public boolean allowsEvidence(TruthBullet bullet) {
+        return evidenceIds == null || evidenceIds.contains(bullet.getEvidenceId());
+    }
+
+    public int getTimeLimitMs() { return timeLimitMs == null ? 0 : Math.max(0, timeLimitMs); }
+
+    public int statementDurationMs() {
+        var statement = getCurrentStatement();
+        if (statement == null) return 0;
+        if (loopMs != null && currentStatementIndex == statements.size() - 1 && statement.durationMs() > 0) {
+            int preceding = 0;
+            for (int i = 0; i < currentStatementIndex; i++) preceding += statements.get(i).durationMs();
+            return Math.max(1, loopMs - preceding);
+        }
+        return statement.durationMs();
+    }
+
+    public String getNextEventId() { return nextEventId; }
 
     public NonStopDebate(String id) {
         this.id = id;
@@ -44,6 +68,10 @@ public class NonStopDebate {
         return statements.get(currentStatementIndex);
     }
 
+    public boolean nextStatementInterrupts() {
+        return statements.size() > 1 && statements.get((currentStatementIndex + 1) % statements.size()).interrupts();
+    }
+
     public void nextStatement() {
         LOG.info("INFO: next statement...");
         if (statements.isEmpty() || finished) {
@@ -64,6 +92,8 @@ public class NonStopDebate {
     public void reset() {
         currentStatementIndex = 0;
         finished = false;
+        nextEventId = null;
+        statements.forEach(NonStopDebateStatement::prepare);
     }
 
     public boolean checkContradiction(TruthBullet bullet) {
@@ -78,6 +108,16 @@ public class NonStopDebate {
             return false;
         }
 
+        if (statement.getTargetId() != null) {
+            for (Solution solution : solutions) {
+                if (statement.getTargetId().equals(solution.targetId()) && bullet.getEvidenceId().equals(solution.evidenceId())) {
+                    nextEventId = solution.nextEventId();
+                    finished = true;
+                    return true;
+                }
+            }
+            return false;
+        }
         if (statement.getContradictionEvidenceId() == null) {
             return false;
         }

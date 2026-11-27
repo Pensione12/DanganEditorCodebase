@@ -111,6 +111,8 @@ public class GameWorld {
         storyManager.setStoryState(chapter, storyManager.getDay());
     }
     public GameStates getCurrent_phaze() {
+        if (trialManager.isActive()) return GameStates.TRIAL;
+        if (dialogueManager.isActive()) return GameStates.DIALOGUE;
         return current_phaze;
     }
 
@@ -167,7 +169,7 @@ public class GameWorld {
      * @param x target player position on x
      * @param y target player position on y
      */
-    public void changeMap(String mapId, int x, int y) {
+    public void changeMap(String mapId, double x, double y) {
         currentMap = maps.get(mapId);
         if(!maps.containsKey(mapId)) {
             LOG.error("ERROR: map not found {}", mapId);

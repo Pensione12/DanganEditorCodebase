@@ -1,0 +1,34 @@
+{
+  "id": "nonstop_debate_2",
+  "wrongEvidenceText": "Как это вообще связано с этим?",
+  "statements": [
+    {
+      "speaker": "Nagito Komaeda",
+      "text": "Даже если я там был. У вас нет доказательств",
+      "contradictionEvidenceId": null,
+      "weakPoint": false,
+      "emotion": "HAPPY"
+    },
+    {
+      "speaker": "Nagito Komaeda",
+      "text": "На теле ведь не было отпечатков, верно?",
+      "contradictionEvidenceId": null,
+      "weakPoint": false,
+      "emotion": "EXCITED"
+    },
+    {
+      "speaker": "Kaito Momota",
+      "text": "Вроде не было, я не знаю",
+      "contradictionEvidenceId": null,
+      "weakPoint": false,
+      "emotion": "SPECIAL"
+    },
+    {
+      "speaker": "Nagito Komaeda",
+      "text": "Что ж тогда это печально, мы не решим дело",
+      "contradictionEvidenceId": "marks",
+      "weakPoint": true,
+      "emotion": "HAPPY"
+    }
+  ]
+}

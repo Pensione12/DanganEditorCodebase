@@ -8,11 +8,67 @@ import org.example.States.SpriteStates;
  */
 public class NonStopDebateStatement {
 
-    private final String speaker;
-    private final String text;
+
+    private String text;
     private final String contradictionEvidenceId;
     private final boolean weakPoint;
     private SpriteStates emotion;
+    private String entrance;
+    private record Segment(String text, Integer showAtMs, String targetId, String targetKind,
+                           Integer activeFromMs, Integer activeUntilMs) {}
+    @com.google.gson.annotations.SerializedName(value = "speaker", alternate = "speakerId")
+    private String authoredSpeaker;
+    private java.util.List<Segment> segments;
+    private Integer startMs;
+    private Integer endMs;
+    private String targetText;
+
+    void prepare() {
+        if (segments == null || segments.isEmpty()) return;
+        var combined = new StringBuilder();
+        for (Segment segment : segments) {
+            String words = java.util.Objects.toString(segment.text(), "");
+            if (segment.targetId() != null && targetId == null) {
+                targetOffset = combined.length();
+                targetId = segment.targetId();
+                targetKind = segment.targetKind();
+                targetText = words;
+                showTargetAtMs = relative(segment.showAtMs());
+                activeFromMs = relative(segment.activeFromMs());
+                activeUntilMs = relative(segment.activeUntilMs());
+            }
+            combined.append(words);
+        }
+        text = combined.toString();
+    }
+
+    private Integer relative(Integer value) {
+        return value == null ? null : value - (startMs == null ? 0 : startMs);
+    }
+
+    public int durationMs() { return startMs == null || endMs == null ? 0 : Math.max(0, endMs - startMs); }
+    private transient Integer targetOffset;
+    private String targetId;
+    private String targetKind;
+    private Integer showTargetAtMs;
+    private Integer activeFromMs;
+    private Integer activeUntilMs;
+
+    public String getTargetId() { return targetId; }
+    public boolean isAgreement() { return "AGREE".equals(targetKind); }
+    public int targetStart() { return targetOffset != null ? targetOffset : targetText == null || text == null ? 0 : text.indexOf(targetText); }
+    public int targetEnd() { return targetText == null ? (text == null ? 0 : text.length()) : targetStart() + targetText.length(); }
+    public int showTargetAt(int fallback) { return showTargetAtMs == null ? fallback : Math.max(0, showTargetAtMs); }
+    public int activeFrom(int fallback) { return activeFromMs == null ? fallback : Math.max(fallback, activeFromMs); }
+    public int activeUntil(int fallback) { return activeUntilMs == null ? fallback : activeUntilMs; }
+
+    public boolean interrupts() {
+        return "interrupt".equals(entrance);
+    }
+
+    public boolean hesitates() {
+        return "hesitate".equals(entrance);
+    }
 
     /**
      * Constuctor for NonStopDebateStanement
@@ -23,14 +79,14 @@ public class NonStopDebateStatement {
      * @param weakPoint               true if the statement contains a contradiction point
      */
     public NonStopDebateStatement(String speaker, String text, String contradictionEvidenceId, boolean weakPoint) {
-        this.speaker = speaker;
+        this.authoredSpeaker = speaker;
         this.text = text;
         this.contradictionEvidenceId = contradictionEvidenceId;
         this.weakPoint = weakPoint;
     }
 
     public String getSpeaker() {
-        return speaker;
+        return authoredSpeaker;
     }
 
     public String getText() {
@@ -42,7 +98,7 @@ public class NonStopDebateStatement {
     }
 
     public boolean isWeakPoint() {
-        return weakPoint;
+        return weakPoint || targetId != null;
     }
 
     public SpriteStates getEmotion() {

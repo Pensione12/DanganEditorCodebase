@@ -1,39 +1,35 @@
 {
-  "question": "What proves smth",
+  "question": "Чем убили ???",
   "choices": [
     {
-      "text": "Correct choice",
-      "correct": true
-    },
-    {
-      "text": "False1",
+      "text": "Ядом отчаяния",
       "correct": false,
       "wrong_dialogue": {
-        "id": "wrong_choice",
-        "start": null,
-        "end": null,
+        "id": "person",
         "lines": [
           {
             "speaker": "Shuichi Saihara",
-            "emotion": "HAPPY",
-            "text": "No, that does not seem right",
+            "emotion": "SPECIAL",
+            "text": "Да не бред",
             "type": "THOUGHTS"
           }
         ]
       }
     },
     {
-      "text": "False2",
+      "text": "ТОПОРОМ",
+      "correct": true
+    },
+    {
+      "text": "Молотком",
       "correct": false,
       "wrong_dialogue": {
-        "id": "wrong_choice",
-        "start": null,
-        "end": null,
+        "id": "replacement",
         "lines": [
           {
             "speaker": "Shuichi Saihara",
-            "emotion": "NORMAL",
-            "text": "No, that does not seem right",
+            "emotion": "SPECIAL",
+            "text": "Но на теле были рубленные раны, не так.",
             "type": "THOUGHTS"
           }
         ]

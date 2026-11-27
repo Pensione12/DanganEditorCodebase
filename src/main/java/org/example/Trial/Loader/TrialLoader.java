@@ -2,6 +2,7 @@ package org.example.Trial.Loader;
 
 import com.google.gson.*;
 import org.example.Trial.NonStopDebate;
+import org.example.Trial.SlashRebuttal;
 import org.example.utils.ResourceLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -47,6 +48,21 @@ public class TrialLoader {
             LOG.error("ERROR: Couldn't not load nonstopdebate {}: {}", path, e.toString());
             return null;
         }
+    }
+
+    public static SlashRebuttal loadRebuttal(String path) {
+        try (Reader reader = ResourceLoader.openReader(path)) {
+            if (reader == null) {
+                LOG.warn("Missing rebuttal {}", path);
+                return null;
+            }
+            SlashRebuttal round = new Gson().fromJson(reader, SlashRebuttal.class);
+            if (round != null && round.validate()) return round;
+            LOG.warn("Invalid rebuttal {}", path);
+        } catch (Exception exception) {
+            LOG.warn("Cannot load rebuttal {}", path, exception);
+        }
+        return null;
     }
 
     public static ChoiceData loadChoice(String path) {

@@ -2,16 +2,28 @@
   "id": "trial_intro",
   "lines": [
     {
-      "speaker": "Nagito Komaeda",
+      "speaker": "Kaito Momota",
       "emotion": "HAPPY",
-      "text": "The class trial will now begin.",
-      "type": "IMPORTANT"
+      "text": "Бро Шуичи ты сможешь",
+      "type": "NORMAL"
     },
     {
       "speaker": "Shuichi Saihara",
       "emotion": "HAPPY",
-      "text": "Find the contradiction and shoot it with the correct Truth Bullet.",
+      "text": "Давайте тогда начнём у нас дело 50/50 с Нагито и Некомару",
       "type": "NORMAL"
+    },
+    {
+      "speaker": "Nagito Komaeda",
+      "emotion": "HAPPY",
+      "text": "Хах не бойтесь на последней минуте я скажу правду абсолюты",
+      "type": "NORMAL"
+    },
+    {
+      "speaker": "Shuichi Saihara",
+      "emotion": "SPECIAL",
+      "text": "Пиздец.",
+      "type": "IMPORTANT"
     }
   ]
 }

@@ -1,0 +1,11 @@
+{
+  "GameStates": {
+    "DAILYLIFE": ["beautifulmorning.mp3"],
+    "TRIAL": ["trialTheSun.mp3"]
+  },
+  "TrialState": {
+    "CHOICE": ["argument.mp3"],
+    "CLOSING_ARGUMENT": ["closingargument.mp3"],
+    "NONSTOP_DEBATE": ["nonstopdebate.mp3", "argument.mp3"]
+  }
+}

@@ -6,19 +6,17 @@ import org.example.Trial.NonStopDebateStatement;
 
 final class DebateMotion {
     enum Entrance {
-        SNAP(96, 8, 3, 1, 0, 0, 0),
-        SLIDE(164, -67, 9, -5, 27, -4, 1),
-        LIFT(176, 18, 38, 4, 18, -7, -1),
-        ARC(176, 66, -7, 6, -26, 6, 1.5),
-        INTERRUPT(128, 94, -9, 7, -22, 4, 1),
-        HESITATE(168, -14, 26, -4, 19, -3, -1);
+        SNAP(8, 3, 1, 0, 0, 0),
+        SLIDE(-67, 9, -5, 27, -4, 1),
+        LIFT(18, 38, 4, 18, -7, -1),
+        ARC(66, -7, 6, -26, 6, 1.5),
+        INTERRUPT(94, -9, 7, -22, 4, 1),
+        HESITATE(-14, 26, -4, 19, -3, -1);
 
-        final long duration;
         private final double entryX, entryY, entryAngle, travelX, travelY, travelAngle;
 
-        Entrance(int millis, double entryX, double entryY, double entryAngle,
+        Entrance(double entryX, double entryY, double entryAngle,
                  double travelX, double travelY, double travelAngle) {
-            this.duration = millis * 1_000_000L;
             this.entryX = entryX;
             this.entryY = entryY;
             this.entryAngle = entryAngle;
@@ -72,15 +70,7 @@ final class DebateMotion {
 
     private DebateMotion() {}
 
-    static Entrance choose(NonStopDebateStatement statement, String text, int seed) {
-        if (statement.interrupts()) return Entrance.INTERRUPT;
-        if (statement.hesitates()) return Entrance.HESITATE;
-        if (text.codePointCount(0, text.length()) <= 24) return Entrance.SNAP;
-        if (text.stripTrailing().endsWith("?")) return Entrance.LIFT;
-        return switch (Math.floorMod(seed, 3)) {
-            case 0 -> Entrance.SLIDE;
-            case 1 -> Entrance.ARC;
-            default -> Entrance.LIFT;
-        };
+    static Entrance choose(NonStopDebateStatement statement) {
+        return Entrance.valueOf(statement.entranceStyle().name());
     }
 }

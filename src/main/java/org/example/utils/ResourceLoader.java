@@ -1,53 +1,56 @@
 package org.example.utils;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
+import java.net.JarURLConnection;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
 
-/**
- * Resolves text resources from the classpath first and the filesystem second.
- */
+/** Finds bundled resources and supports files supplied by the editor. */
 public final class ResourceLoader {
-    private static final Logger LOG = LoggerFactory.getLogger(ResourceLoader.class);
+    private ResourceLoader() {}
 
-    private ResourceLoader() {
+    public static URL find(String path) throws IOException {
+        if (path == null || path.isBlank()) throw new IOException("Resource path is blank");
+        String name = path.trim().replace('\\', '/');
+        if (name.startsWith("src/main/resources/")) {
+            name = name.substring("src/main/resources/".length());
+        }
+        URL resource = ResourceLoader.class.getResource(name.startsWith("/") ? name : "/" + name);
+        if (resource != null) return resource;
+        Path file = Path.of(path.trim());
+        return Files.exists(file) ? file.toUri().toURL() : null;
     }
 
     public static Reader openReader(String path) throws IOException {
-        if (path == null || path.isBlank()) {
-            throw new IOException("Resource path is blank");
-        }
+        URL resource = find(path);
+        return resource == null ? null : new InputStreamReader(resource.openStream(), StandardCharsets.UTF_8);
+    }
 
-        String normalized = path.trim().replace('\\', '/');
-        String absoluteResourcePath = normalized.startsWith("/") ? normalized : "/" + normalized;
-        String resourcePath = absoluteResourcePath.substring(1);
-
-        if (resourcePath.startsWith("src/main/resources/")) {
-            resourcePath = resourcePath.substring("src/main/resources/".length());
-            absoluteResourcePath = "/" + resourcePath;
+    public static List<String> list(String folder, String extension) throws IOException {
+        URL resource = find(folder);
+        if (resource == null) return List.of();
+        if (resource.openConnection() instanceof JarURLConnection jar) {
+            jar.setUseCaches(false);
+            String prefix = jar.getEntryName() + "/";
+            try (var file = jar.getJarFile()) {
+                return file.stream().map(entry -> entry.getName())
+                        .filter(name -> name.startsWith(prefix) && name.endsWith(extension))
+                        .filter(name -> !name.substring(prefix.length()).contains("/"))
+                        .map(name -> "/" + name).sorted().toList();
+            }
         }
-
-        InputStream stream = ResourceLoader.class.getResourceAsStream(absoluteResourcePath);
-        if (stream == null) {
-            stream = ResourceLoader.class.getClassLoader().getResourceAsStream(resourcePath);
+        try (var files = Files.list(Path.of(resource.toURI()))) {
+            return files.filter(Files::isRegularFile)
+                    .map(path -> path.getFileName().toString())
+                    .filter(name -> name.endsWith(extension))
+                    .map(name -> folder + "/" + name).sorted().toList();
+        } catch (java.net.URISyntaxException exception) {
+            throw new IOException(exception);
         }
-        if (stream != null) {
-            return new InputStreamReader(stream, StandardCharsets.UTF_8);
-        }
-
-        File file = new File(normalized);
-        if (file.exists()) {
-            return new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8);
-        }
-
-        LOG.debug("Resource not found: {}", path);
-        return null;
     }
 }

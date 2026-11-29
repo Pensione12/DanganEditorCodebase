@@ -61,11 +61,12 @@ public class DaytimeHUDRenderer {
 
     private static void drawMusicAnimation(GraphicsContext gc, GameViewport port, DaytimeHudState hud) {
         // заблоковане поки на .mp3 якщо щось інше то поламається потім змінити ок
-        String title = hud.nowPlaying().replace(".mp3", "");
-        if (title.isBlank()) {
+        String track = hud.nowPlaying();
+        if (track == null || track.isBlank()) {
             return;
         }
 
+        String title = track.replace(".mp3", "");
         double x = port.left() + 55;
         double y = port.bottom() - 32;
         double width = port.right() - port.left() - 55;

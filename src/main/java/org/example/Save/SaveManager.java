@@ -1,6 +1,5 @@
 package org.example.Save;
 
-import org.example.Map.GameMap;
 import org.example.Map.Objects.Item;
 import org.example.Map.Objects.ItemType;
 import org.example.States.Chapter;
@@ -9,146 +8,118 @@ import org.example.World.GameWorldLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Properties;
 
-
-/**
- * Saves and loads game state data.
- */
 public class SaveManager {
-
     private static final Logger LOG = LoggerFactory.getLogger(SaveManager.class);
-    private static final String SAVE_FILE = "save.properties";
+    private static final Path SAVE_FILE = Path.of("save.properties");
 
-    /**
-     * Handles save behavior.
-     * @param world GameWorld to save is current state
-     */
     public static void save(GameWorld world) {
+        Properties save = new Properties();
         try {
-            LOG.info("INFO: Saving...");
-            Properties save = new Properties();
-
             save.setProperty("chapter", world.getCurrent_chapter().name());
             save.setProperty("day", String.valueOf(world.getCurrent_day()));
-
             save.setProperty("mapID", world.getCurrentMap().getId());
-
             save.setProperty("playerX", String.valueOf(world.getPlayer().getX()));
             save.setProperty("playerY", String.valueOf(world.getPlayer().getY()));
 
-            saveInventory(world, save);
+            var items = world.getPlayer().getInventory();
+            save.setProperty("inventorySize", String.valueOf(items.size()));
+            for (int i = 0; i < items.size(); i++) {
+                Item item = items.get(i);
+                String key = "inventory." + i + ".";
+                save.setProperty(key + "name", item.getName());
+                save.setProperty(key + "type", item.getType().name());
+                save.setProperty(key + "image", item.getImage() == null ? "" : item.getImage());
+                save.setProperty(key + "description", item.getDescription());
+            }
 
-            FileOutputStream out = new FileOutputStream(SAVE_FILE);
-            save.store(out, "Game Save");
-
-            LOG.info("INFO: Gave saved...");
-            out.close();
-
-        } catch (Exception e) {
-            LOG.error("ERROR: Couldn't save. Excpetion {}", String.valueOf(e));
+            Path temporary = Files.createTempFile(SAVE_FILE.toAbsolutePath().getParent(), "save-", ".tmp");
+            try {
+                try (var out = Files.newOutputStream(temporary)) {
+                    save.store(out, "Game Save");
+                }
+                try {
+                    Files.move(temporary, SAVE_FILE, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                } catch (AtomicMoveNotSupportedException exception) {
+                    Files.move(temporary, SAVE_FILE, StandardCopyOption.REPLACE_EXISTING);
+                }
+            } finally {
+                Files.deleteIfExists(temporary);
+            }
+        } catch (IOException | RuntimeException exception) {
+            LOG.warn("Cannot save game", exception);
         }
     }
 
-    /**
-     * Handles save inventory behavior.
-     * @param world GameWorld to take inventory
-     * @param save value used by this operation.
-     */
-    private static void saveInventory(GameWorld world, Properties save) {
-        int inventorySize = world.getPlayer().getInventory().size();
-
-        save.setProperty("inventorySize", String.valueOf(inventorySize));
-
-        for (int i = 0; i < inventorySize; i++) {
-            Item item = world.getPlayer().getInventory().get(i);
-
-            save.setProperty("inventory." + i + ".name", item.getName());
-            save.setProperty("inventory." + i + ".type", item.getType().name());
-            save.setProperty("inventory." + i + ".image", item.getImage());
-        }
-    }
-
-    /**
-     * Loads data from the path and converts it into the game data model.
-     * @param world data to be inserted there
-     */
     public static void load(GameWorld world) {
         try {
-            LOG.info("INFO: Loading game...");
             Properties save = new Properties();
+            try (var in = Files.newInputStream(SAVE_FILE)) {
+                save.load(in);
+            }
+            Chapter chapter = Chapter.valueOf(required(save, "chapter"));
+            int day = Integer.parseInt(required(save, "day"));
+            String mapId = required(save, "mapID");
+            double x = Double.parseDouble(required(save, "playerX"));
+            double y = Double.parseDouble(required(save, "playerY"));
+            if (day < 1 || !Double.isFinite(x) || !Double.isFinite(y)) {
+                throw new IllegalArgumentException("Invalid day or player position");
+            }
+            List<Item> items = loadInventory(save);
 
-            FileInputStream in = new FileInputStream(SAVE_FILE);
-            save.load(in);
-            in.close();
+            // Load the maps before replacing anything in the live world.
+            GameWorld prepared = new GameWorld(world.getPlayer());
+            prepared.getStoryManager().setStoryState(chapter, day);
+            GameWorldLoader.loadDay(prepared);
+            if (!prepared.getMaps().containsKey(mapId)) {
+                throw new IllegalArgumentException("Saved map not found: " + mapId);
+            }
+            var names = new HashSet<String>();
+            items.forEach(item -> names.add(item.getName()));
+            prepared.getMaps().values().forEach(map -> map.getObjects()
+                    .removeIf(object -> object instanceof Item item && names.contains(item.getName())));
 
-            Chapter chapter = Chapter.valueOf(save.getProperty("chapter"));
-            int day = Integer.parseInt(save.getProperty("day"));
-
-            String mapID = save.getProperty("mapID");
-            double playerX = Double.parseDouble(save.getProperty("playerX"));
-            double playerY = Double.parseDouble(save.getProperty("playerY"));
-
-            world.setCurrent_chapter(chapter);
-            world.setCurrent_day(day);
-
-            GameWorldLoader.loadDay(world);
-
-            world.changeMap(mapID, playerX, playerY);
-
-            loadInventory(world, save);
-            removePickedUpItemsFromAllMaps(world);
-
-            LOG.info("INFO: Game loaded...");
-
-        } catch (Exception e) {
-            LOG.error("ERROR: Couldn't load a game. Exception {}", String.valueOf(e));
+            world.getStoryManager().setStoryState(chapter, day);
+            world.getMaps().clear();
+            world.getMaps().putAll(prepared.getMaps());
+            world.getBackgrounds().clear();
+            world.getBackgrounds().putAll(prepared.getBackgrounds());
+            world.getCharacters().clear();
+            world.getCharacters().addAll(prepared.getCharacters());
+            var inventory = world.getPlayer().getInventory();
+            inventory.clear();
+            inventory.addAll(items);
+            world.changeMap(mapId, x, y);
+        } catch (IOException | RuntimeException exception) {
+            LOG.warn("Cannot load game", exception);
         }
     }
 
-
-    /**
-     * Handles remove picked up items from all maps behavior.
-     * @param world gameworld for data
-     */
-    private static void removePickedUpItemsFromAllMaps(GameWorld world) {
-        for (GameMap map : world.getMaps().values()) {
-            map.getObjects().removeIf(obj -> {
-                if (!(obj instanceof Item item)) {
-                    return false;
-                }
-
-                return world.getPlayer().getInventory().stream()
-                        .anyMatch(invItem -> invItem.getName().equals(item.getName()));
-            });
+    private static List<Item> loadInventory(Properties save) {
+        int size = Integer.parseInt(save.getProperty("inventorySize", "0"));
+        if (size < 0) throw new IllegalArgumentException("Invalid inventory size");
+        List<Item> items = new ArrayList<>();
+        for (int i = 0; i < size; i++) {
+            String key = "inventory." + i + ".";
+            items.add(new Item(16, 16, 0, 0, required(save, key + "name"),
+                    ItemType.valueOf(required(save, key + "type")), save.getProperty(key + "image", ""),
+                    save.getProperty(key + "description", "")));
         }
+        return items;
     }
 
-
-    /**
-     * Handles load inventory behavior.
-     * @param world GameWorld for info
-     * @param save save data
-     */
-    private static void loadInventory(GameWorld world, Properties save) {
-        LOG.info("INFO: Loading inventory...");
-        world.getPlayer().getInventory().clear();
-
-        int inventorySize = Integer.parseInt(save.getProperty("inventorySize", "0"));
-
-        for (int i = 0; i < inventorySize; i++) {
-            String name = save.getProperty("inventory." + i + ".name");
-            String typeText = save.getProperty("inventory." + i + ".type");
-            String image = save.getProperty("inventory." + i + ".image");
-
-            ItemType type = ItemType.valueOf(typeText);
-
-            Item item = new Item(16, 16, 0, 0, name, type, image);
-
-            world.getPlayer().addtoInventory(item);
-        }
-        LOG.info("INFO: Inventory loaded");
+    private static String required(Properties save, String key) {
+        String value = save.getProperty(key);
+        if (value == null || value.isBlank()) throw new IllegalArgumentException("Missing " + key);
+        return value;
     }
 }

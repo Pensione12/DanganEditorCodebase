@@ -20,6 +20,46 @@ public class NonStopDebate {
     private final List<NonStopDebateStatement> statements = new ArrayList<>();
     private int currentStatementIndex = 0;
     private boolean finished = false;
+    private long statementAge;
+    private static final long MILLIS = 1_000_000L;
+    public static final long STATEMENT_EXIT = 150 * MILLIS;
+
+    public record Timing(long entry, long blockAt, long revealAt, long activeUntil, long fadeFrom, long transitionAt) {}
+
+    public long getStatementAge() { return statementAge; }
+
+    public Timing timing() {
+        var statement = getCurrentStatement();
+        long entry = statement.entranceStyle().millis * MILLIS;
+        int block = statement.showTargetAt(statement.hesitates() ? 280 : 0);
+        int reveal = statement.activeFrom((int) (entry / MILLIS) + block);
+        int duration = statementDurationMs();
+        String text = java.util.Objects.toString(statement.getText(), "");
+        int hold = (int) Math.clamp(1_500 + 27L * text.length(), 1_800, 2_400);
+        int defaultEnd = duration > 0 ? Math.max(0, duration - 150) : reveal + hold;
+        long activeUntil = Math.max(reveal, statement.activeUntil(defaultEnd)) * MILLIS;
+        long transition = duration > 0 ? duration * MILLIS
+                : activeUntil + (nextStatementInterrupts() ? 0 : STATEMENT_EXIT);
+        long fade = duration > 0 ? Math.max(activeUntil, transition - STATEMENT_EXIT) : activeUntil;
+        return new Timing(entry, block * MILLIS, reveal * MILLIS, activeUntil, fade, transition);
+    }
+
+    public boolean isTargetOpen() {
+        if (finished || getCurrentStatement() == null || !getCurrentStatement().isWeakPoint()) return false;
+        Timing timing = timing();
+        return statementAge >= timing.revealAt() && statementAge < timing.activeUntil();
+    }
+
+    public void tick(long elapsed) {
+        if (finished || getCurrentStatement() == null) return;
+        statementAge += Math.max(0, elapsed);
+        long transition = timing().transitionAt();
+        if (statementAge >= transition) {
+            long extra = statementAge - transition;
+            nextStatement();
+            statementAge = extra;
+        }
+    }
     private record Solution(String targetId, String evidenceId, String nextEventId) {}
     private List<Solution> solutions = List.of();
     private String nextEventId;
@@ -78,6 +118,7 @@ public class NonStopDebate {
             return;
         }
 
+        statementAge = 0;
         currentStatementIndex++;
 
         if (currentStatementIndex >= statements.size()) {
@@ -91,6 +132,7 @@ public class NonStopDebate {
 
     public void reset() {
         currentStatementIndex = 0;
+        statementAge = 0;
         finished = false;
         nextEventId = null;
         statements.forEach(NonStopDebateStatement::prepare);

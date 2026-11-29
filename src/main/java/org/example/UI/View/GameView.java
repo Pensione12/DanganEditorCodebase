@@ -56,6 +56,7 @@ public class GameView {
     private final AnimationTimer timer;
     private final GameMusic music = new GameMusic();
     private final GameKeyboardController keyboard;
+    private final InventoryHUDRenderer inventory = new InventoryHUDRenderer();
     private final EnumSet<KeyCode> movementKeys = EnumSet.noneOf(KeyCode.class);
 
     private final Map<String, WritableImage> backgrounds;
@@ -86,7 +87,11 @@ public class GameView {
         scene.setOnMouseDragged(this::trackPointer);
         canvas.setOnMouseClicked(this::handleClick);
         canvas.setOnScroll(event -> {
-            if (world.getTrialManager().isCaseFileOpen() && event.getDeltaY() != 0) {
+            if (isExplorationInventoryOpen() && event.getDeltaY() != 0 && canvas.getWidth() > 0 && canvas.getHeight() > 0) {
+                GameViewport view = GameViewport.fit(canvas.getWidth(), canvas.getHeight());
+                inventory.scroll(view, world.getPlayer().getInventory(), view.gameX(event.getX()), event.getDeltaY());
+                event.consume();
+            } else if (world.getTrialManager().isCaseFileOpen() && event.getDeltaY() != 0) {
                 world.getTrialManager().moveEvidenceSelection(event.getDeltaY() < 0 ? 1 : -1);
                 event.consume();
             }
@@ -104,6 +109,7 @@ public class GameView {
                     double elapsed = prevTick == 0 ? 0 : Math.min((now - prevTick) / 1_000_000_000.0, 0.05);
                     prevTick = now;
                     var trial = world.getTrialManager();
+                    trial.tickArgumentRound(now);
                     music.play(world.getCurrent_phaze(), trial.getCurrentState(), trial.getCurrentMusic());
                     updateExploration(elapsed);
                     render();
@@ -193,11 +199,23 @@ public class GameView {
         );
 
         DaytimeHUDRenderer.render(gc, view, hud);
-        InventoryHUDRenderer.render(gc, world);
+        if (isExplorationInventoryOpen()) inventory.render(gc, view, world.getPlayer().getInventory());
         DialogueHUDRenderer.render(gc, world, view);
     }
 
     private void trackMovementKey(KeyEvent event) {
+        if (isExplorationInventoryOpen()) {
+            var items = world.getPlayer().getInventory();
+            switch (event.getCode()) {
+                case LEFT -> inventory.move(items, -1, 0);
+                case RIGHT -> inventory.move(items, 1, 0);
+                case UP -> inventory.move(items, 0, -1);
+                case DOWN -> inventory.move(items, 0, 1);
+                default -> { return; }
+            }
+            event.consume();
+            return;
+        }
         switch (event.getCode()) {
             case W, A, S, D -> {
                 if (!world.getTrialManager().isActive() && !world.getDialogueManager().isActive()) {
@@ -217,7 +235,7 @@ public class GameView {
             return;
         }
         explorationSeconds += elapsed;
-        if (world.getDialogueManager().isActive()) {
+        if (world.getDialogueManager().isActive() || world.isInventoryOpen()) {
             movementKeys.clear();
         }
 
@@ -245,13 +263,22 @@ public class GameView {
         player.updateWalk(player.getX() - originalX, player.getY() - originalY, elapsed);
     }
 
+    private boolean isExplorationInventoryOpen() {
+        return world.isInventoryOpen() && !world.getTrialManager().isActive() && !world.getDialogueManager().isActive();
+    }
+
     private void handleClick(MouseEvent event) {
         boolean primary = event.getButton() == MouseButton.PRIMARY;
         boolean secondary = event.getButton() == MouseButton.SECONDARY;
         if (!event.isStillSincePress() || (!primary && !secondary)) return;
 
         var trial = world.getTrialManager();
-        if (trial.isCaseFileOpen()) {
+        if (isExplorationInventoryOpen()) {
+            if (primary) {
+                GameViewport view = GameViewport.fit(canvas.getWidth(), canvas.getHeight());
+                inventory.selectAt(view, world.getPlayer().getInventory(), view.gameX(event.getX()), view.gameY(event.getY()));
+            }
+        } else if (trial.isCaseFileOpen()) {
             if (primary) {
                 GameViewport view = GameViewport.fit(canvas.getWidth(), canvas.getHeight());
                 CaseFileRenderer.selectAt(view, trial, view.gameX(event.getX()), view.gameY(event.getY()));

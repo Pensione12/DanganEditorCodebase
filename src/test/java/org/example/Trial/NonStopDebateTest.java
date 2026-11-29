@@ -6,6 +6,32 @@ import static org.junit.jupiter.api.Assertions.*;
 class NonStopDebateTest {
 
     @Test
+    void clockAdvancesStatementsAndControlsTargetWindow() {
+        var debate = new NonStopDebate("timing");
+        var opening = new NonStopDebateStatement("A", "Listen.", null, false);
+        var target = new NonStopDebateStatement("B", "The door stayed closed.", "key", true);
+        debate.addStatement(opening);
+        debate.addStatement(target);
+
+        debate.tick(debate.timing().transitionAt() - 1);
+        assertSame(opening, debate.getCurrentStatement());
+        debate.tick(1);
+        assertSame(target, debate.getCurrentStatement());
+        assertEquals(0, debate.getStatementAge());
+
+        debate.tick(debate.timing().revealAt() - 1);
+        assertFalse(debate.isTargetOpen());
+        debate.tick(1);
+        assertTrue(debate.isTargetOpen());
+        debate.tick(debate.timing().activeUntil() - debate.getStatementAge());
+        assertFalse(debate.isTargetOpen());
+
+        debate.tick(debate.timing().transitionAt() - debate.getStatementAge());
+        assertSame(opening, debate.getCurrentStatement());
+    }
+
+
+    @Test
     void debateCyclesStatementsUntilSolved() {
         NonStopDebate debate = new NonStopDebate("case1");
 

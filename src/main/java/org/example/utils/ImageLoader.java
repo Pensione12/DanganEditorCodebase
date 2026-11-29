@@ -28,7 +28,7 @@ public final class ImageLoader {
 
         String normalized = path.trim();
 
-        if (normalized.startsWith("file:") || normalized.startsWith("http:") || normalized.startsWith("https:")) {
+        if (normalized.startsWith("jar:") || normalized.startsWith("file:") || normalized.startsWith("http:") || normalized.startsWith("https:")) {
             return new Image(normalized);
         }
 

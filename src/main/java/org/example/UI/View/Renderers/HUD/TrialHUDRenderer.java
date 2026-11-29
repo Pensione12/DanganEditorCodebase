@@ -51,7 +51,6 @@ public class TrialHUDRenderer {
     private static final Image breakImage = ImageLoader.load("/GameAssets/HUD/break.png");
 
     private static final long MILLIS = 1_000_000L;
-    private static final long STATEMENT_EXIT = 150 * MILLIS;
     private static final long BULLET_FLIGHT = TruthBulletEffects.TRAVEL_MILLIS * MILLIS;
     private static final long REJECTED_DURATION = 680 * MILLIS;
     private static final long CONFIRM_DURATION = 440L * 1_000_000_000L / 60;
@@ -65,8 +64,6 @@ public class TrialHUDRenderer {
     private static long screenChangedAt;
     private static NonStopDebateStatement lastStatement;
     private static NonStopDebate currentDebate;
-    private static long statementStartedAt;
-    private static long statementHoldDuration;
     private static int statementSeed;
     private static DebateMotion.Entrance entrance = DebateMotion.Entrance.SNAP;
     private static DebateMotion.Pose statementPose = new DebateMotion.Pose(0, 0, 0);
@@ -77,7 +74,6 @@ public class TrialHUDRenderer {
     private static double mouseX = Double.NaN;
     private static double mouseY = Double.NaN;
     private static double targetLeft, targetRight;
-    private static long caseFileOpenedAt;
     private static double currentStatementX;
     private static double currentStatementY;
     private static double currentStatementW;
@@ -125,16 +121,11 @@ public class TrialHUDRenderer {
         drawDeco(gc, now);
 
         TrialManager trialManager = world.getTrialManager();
-        trialManager.tickArgumentRound(now);
         boolean failed = trialManager.hasFailed();
         Object screen = failed ? Overlay.FAILURE : trialManager.isCaseFileOpen() ? Overlay.FILE : trialManager.getCurrentStep();
         if (screen != previousScreen) {
             previousScreen = screen;
             screenChangedAt = now;
-        }
-        if (!trialManager.isCaseFileOpen() && caseFileOpenedAt != 0) {
-            statementStartedAt += now - caseFileOpenedAt;
-            caseFileOpenedAt = 0;
         }
         if (failed || currentDebate != trialManager.getActiveDebate()) {
             currentDebate = trialManager.getActiveDebate();
@@ -147,7 +138,6 @@ public class TrialHUDRenderer {
             lastDialogueLine = null;
             drawFailure(gc, view, trialManager);
         } else if (trialManager.isCaseFileOpen()) {
-            if (caseFileOpenedAt == 0) caseFileOpenedAt = now;
             currentStatementW = 0;
             CaseFileRenderer.render(gc, view, trialManager);
         } else if (trialManager.getCurrentState() == TrialState.CLOSING_ARGUMENT) {
@@ -309,7 +299,9 @@ public class TrialHUDRenderer {
 
         TrialManager trial = world.getTrialManager();
         NonStopDebate debate = trial.getActiveDebate();
-        if (debate != null && !correctHitActive) updateDebateStatement(trial, debate, now);
+        if (debate != null && debate.getCurrentStatement() != null && debate.getCurrentStatement() != lastStatement) {
+            beginDebateStatement(debate.getCurrentStatement());
+        }
         double kick = 0;
         if (bulletShotActive && impactAge >= 0 && impactAge < 170 * MILLIS) {
             double t = progress(impactAge, 170 * MILLIS);
@@ -326,7 +318,7 @@ public class TrialHUDRenderer {
         if (debate != null && debate.getCurrentStatement() != null && exit <= .05) {
             gc.save();
             double accent = !correctHitActive && speakerChanged
-                    ? 1 - progress(now - statementStartedAt, entrance.duration) : 0;
+                    ? 1 - progress(debate.getStatementAge(), debate.timing().entry()) : 0;
             gc.translate(16 * accent * accent, 0);
             gc.setGlobalAlpha(1 - .18 * accent);
             drawDebateSpeakerSprite(gc, world, debate.getCurrentStatement(), view);
@@ -498,35 +490,7 @@ public class TrialHUDRenderer {
         gc.restore();
     }
 
-    private record StatementTiming(long blockAt, long revealAt, long activeUntil, long fadeFrom, long transitionAt) {}
-
-    private static StatementTiming statementTiming(NonStopDebate debate, NonStopDebateStatement statement) {
-        long blockAt = statement.showTargetAt(statement.hesitates() ? 280 : 0) * MILLIS;
-        long revealAt = statement.activeFrom((int) ((entrance.duration + blockAt) / MILLIS)) * MILLIS;
-        int durationMs = debate.statementDurationMs();
-        int defaultEnd = durationMs > 0 ? Math.max(0, durationMs - 150) : (int) ((revealAt + statementHoldDuration) / MILLIS);
-        long activeUntil = Math.max(revealAt, statement.activeUntil(defaultEnd) * MILLIS);
-        long transitionAt = durationMs > 0 ? durationMs * MILLIS
-                : activeUntil + (debate.nextStatementInterrupts() ? 0 : STATEMENT_EXIT);
-        long fadeFrom = durationMs > 0 ? Math.max(activeUntil, transitionAt - STATEMENT_EXIT) : activeUntil;
-        return new StatementTiming(blockAt, revealAt, activeUntil, fadeFrom, transitionAt);
-    }
-
-    private static void updateDebateStatement(TrialManager trial, NonStopDebate debate, long now) {
-        NonStopDebateStatement statement = debate.getCurrentStatement();
-        if (statement == null) return;
-        if (statement != lastStatement) {
-            beginDebateStatement(statement, now);
-            return;
-        }
-        long endsAt = statementTiming(debate, statement).transitionAt();
-        if (now - statementStartedAt >= endsAt) {
-            trial.nextDebateStatement();
-            beginDebateStatement(debate.getCurrentStatement(), statementStartedAt + endsAt);
-        }
-    }
-
-    private static void beginDebateStatement(NonStopDebateStatement statement, long startedAt) {
+    private static void beginDebateStatement(NonStopDebateStatement statement) {
         speakerChanged = lastStatement == null || !Objects.equals(lastStatement.getSpeaker(), statement.getSpeaker());
         interrupted = statement.interrupts() && statement != lastStatement ? lastStatement : null;
         interruptedX = currentStatementX;
@@ -534,12 +498,9 @@ public class TrialHUDRenderer {
         interruptedMaxWidth = lastMaxWidth;
         interruptedPose = statementPose;
         lastStatement = statement;
-        statementStartedAt = startedAt;
         String text = Objects.toString(statement.getText(), "");
         statementSeed = Objects.hash(statement.getSpeaker(), text);
-        entrance = DebateMotion.choose(statement, text, statementSeed);
-        long readingTime = 1_500 + 27L * text.length();
-        statementHoldDuration = Math.clamp(readingTime, 1_800, 2_400) * MILLIS;
+        entrance = DebateMotion.choose(statement);
     }
 
     private static void drawNonstopDebate(GraphicsContext gc, GameWorld world, GameViewport view, long now) {
@@ -558,21 +519,21 @@ public class TrialHUDRenderer {
         Bounds bounds = CanvasText.bounds(gc, text);
         double width = Math.min(bounds.getWidth(), maxWidth);
         double x = currentStatementX;
-        long age = now - statementStartedAt;
+        long age = debate.getStatementAge();
 
         int targetStart = statement.targetStart();
         int targetEnd = statement.targetEnd();
         boolean hasTarget = statement.isWeakPoint() && targetStart >= 0 && targetEnd > targetStart;
-        StatementTiming timing = statementTiming(debate, statement);
+        var timing = debate.timing();
         long blockAt = timing.blockAt();
-        long blockDuration = Math.min(entrance.duration, 124 * MILLIS);
-        boolean targetable = age >= timing.revealAt() && age < timing.activeUntil();
+        long blockDuration = Math.min(timing.entry(), 124 * MILLIS);
+        boolean targetable = debate.isTargetOpen();
         double baseline = lastBaseline;
         double opacity = 1;
         if (!correctHitActive) {
-            double drift = progress(age - entrance.duration, Math.max(1, timing.fadeFrom() - entrance.duration));
-            DebateMotion.Sample motion = entrance.at(progress(age, entrance.duration), drift,
-                    progress(age - timing.fadeFrom(), STATEMENT_EXIT));
+            double drift = progress(age - timing.entry(), Math.max(1, timing.fadeFrom() - timing.entry()));
+            DebateMotion.Sample motion = entrance.at(progress(age, timing.entry()), drift,
+                    progress(age - timing.fadeFrom(), NonStopDebate.STATEMENT_EXIT));
             double lane = .14 + .16 * Math.floorMod(statementSeed, 3);
             double homeX = Math.max(58, (GameViewport.BASE_WIDTH - width) * lane + 22);
             double homeY = 274 + 22 * Math.floorMod(statementSeed >>> 6, 3);
@@ -597,8 +558,8 @@ public class TrialHUDRenderer {
         currentStatementW = targetable && hasTarget ? width : 0;
         lastBaseline = baseline;
         lastMaxWidth = maxWidth;
-        if (interrupted != null && age < entrance.duration && interruptedMaxWidth > 0) {
-            double p = progress(age, entrance.duration);
+        if (interrupted != null && age < timing.entry() && interruptedMaxWidth > 0) {
+            double p = progress(age, timing.entry());
             double shunt = p * p;
             double dx = -96 * shunt;
             double dy = -16 * shunt;

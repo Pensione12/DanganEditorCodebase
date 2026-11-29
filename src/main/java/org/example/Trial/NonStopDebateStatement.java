@@ -7,6 +7,28 @@ import org.example.States.SpriteStates;
  * A statement can have a contractiction or cant, it is not obligatory
  */
 public class NonStopDebateStatement {
+    public enum Entrance {
+        SNAP(96), SLIDE(164), LIFT(176), ARC(176), INTERRUPT(128), HESITATE(168);
+
+        final int millis;
+
+        Entrance(int millis) {
+            this.millis = millis;
+        }
+    }
+
+    public Entrance entranceStyle() {
+        if (interrupts()) return Entrance.INTERRUPT;
+        if (hesitates()) return Entrance.HESITATE;
+        String words = java.util.Objects.toString(getText(), "");
+        if (words.codePointCount(0, words.length()) <= 24) return Entrance.SNAP;
+        if (words.stripTrailing().endsWith("?")) return Entrance.LIFT;
+        return switch (Math.floorMod(java.util.Objects.hash(getSpeaker(), words), 3)) {
+            case 0 -> Entrance.SLIDE;
+            case 1 -> Entrance.ARC;
+            default -> Entrance.LIFT;
+        };
+    }
 
 
     private String text;

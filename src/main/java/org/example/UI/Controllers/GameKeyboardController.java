@@ -142,6 +142,13 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
             return;
         }
 
+        if (game.isInventoryOpen()) {
+            if (keyEvent.getCode() == KeyCode.TAB || keyEvent.getCode() == KeyCode.ESCAPE) {
+                game.toggleInventory();
+            }
+            keyEvent.consume();
+            return;
+        }
 
         handleMapInput(keyEvent);
     }

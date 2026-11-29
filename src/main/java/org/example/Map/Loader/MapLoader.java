@@ -34,7 +34,10 @@ public class MapLoader {
      */
     public static GameMap loadMap(String path, GameWorld world) {
 
-        TiledMapData tiledData = TiledLoader.load(path);
+        return loadMap(path, world, TiledLoader.load(path));
+    }
+
+    public static GameMap loadMap(String path, GameWorld world, TiledMapData tiledData) {
 
         GameMap map = new GameMap(getMapID(path), tiledData.width, tiledData.height);
         map.setLayers(tiledData.layers);
@@ -135,7 +138,7 @@ public class MapLoader {
                     }
 
                     obj = new Item(objData.width, objData.height, objData.x, objData.y,
-                            itemName, type, image);
+                            itemName, type, image, java.util.Objects.toString(objData.properties.get("description"), ""));
 
                     break;
             }

@@ -8,9 +8,11 @@ import org.example.Map.Loader.Data.TiledTileSetInfo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.File;
-import java.io.FileNotFoundException;
-import java.io.FileReader;
+import org.example.utils.ResourceLoader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 
 
 /**
@@ -32,7 +34,12 @@ public class TiledLoader {
         TiledMapData mpData = new TiledMapData();
 
         try {
-            JsonObject json = JsonParser.parseReader(new FileReader(path)).getAsJsonObject();
+            URL map = ResourceLoader.find(path);
+            if (map == null) throw new IOException("Map not found: " + path);
+            JsonObject json;
+            try (var reader = new InputStreamReader(map.openStream(), StandardCharsets.UTF_8)) {
+                json = JsonParser.parseReader(reader).getAsJsonObject();
+            }
             mpData.width = json.get("width").getAsInt();
             mpData.height = json.get("height").getAsInt();
 
@@ -46,14 +53,12 @@ public class TiledLoader {
 
                 String tsxSource = tsObj.get("source").getAsString();
 
-                String tsxFileName = new File(tsxSource).getName();
-
-                File tsxFile = new File(
-                        "src/main/resources/GameAssets/Tilesets/" + tsxFileName
-                );
-
-
-                TiledTileSetInfo info = TileSetLoader.load(tsxFile.getPath(), firstgid);
+                String source = tsxSource.replace('\\', '/');
+                TiledTileSetInfo info = TileSetLoader.load(new URL(map, source), firstgid);
+                if (info == null) {
+                    String name = source.substring(source.lastIndexOf('/') + 1);
+                    info = TileSetLoader.load(ResourceLoader.find("/GameAssets/Tilesets/" + name), firstgid);
+                }
 
                 if(info != null) {
                     mpData.tileSets.add(new TiledTileSet(info));
@@ -123,13 +128,11 @@ public class TiledLoader {
                     }
                 }
             }
-        } catch (FileNotFoundException e) {
-            LOG.error("ERROR: No map found by path: {}", path);
-            throw new RuntimeException(e);
-        } catch (Exception e) {
-            LOG.error("ERROR: Exception occured:{}", String.valueOf(e));
+            return mpData;
+        } catch (IOException | RuntimeException exception) {
+            LOG.warn("Cannot load map {}", path, exception);
+            return new TiledMapData();
         }
-        return mpData;
     }
 
     private static Object getObject(JsonElement valueElement) {

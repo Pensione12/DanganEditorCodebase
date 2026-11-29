@@ -16,6 +16,7 @@ public class Item extends GameMapObject implements Interactable {
     private final ItemType type;
 
     private final String image;
+    private final String description;
 
     /**
      * Constructor of item
@@ -28,7 +29,12 @@ public class Item extends GameMapObject implements Interactable {
      * @param type item type {@link ItemType}
      */
     public Item(double width, double height, double x, double y, String name, ItemType type, String image) {
+        this(width, height, x, y, name, type, image, "");
+    }
+
+    public Item(double width, double height, double x, double y, String name, ItemType type, String image, String description) {
         super(width, height, x, y);
+        this.description = description == null ? "" : description;
         this.name = name;
         this.type = type;
         this.image = image;
@@ -77,6 +83,10 @@ public class Item extends GameMapObject implements Interactable {
 
     public ItemType getType() {
         return type;
+    }
+
+    public String getDescription() {
+        return description;
     }
 
     public String getImage() {

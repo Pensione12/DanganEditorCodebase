@@ -86,11 +86,13 @@ public class TrialManager {
         }
         if (roundTick != 0) {
             long previousSecond = roundElapsed / 1_000_000_000;
-            roundElapsed += Math.max(0, now - roundTick);
+            long elapsed = Math.max(0, now - roundTick);
+            roundElapsed += elapsed;
             int passed = (int) (roundElapsed / 1_000_000_000 - previousSecond);
             if (passed > 0) decreaseTime(passed);
             int limit = debatePlaying ? activeDebate.getTimeLimitMs() : 0;
             if (limit > 0 && roundElapsed >= limit * 1_000_000L) setTimeLeft(0);
+            if (debatePlaying && !hasFailed()) activeDebate.tick(elapsed);
         }
         roundTick = now;
         if (rebuttalPlaying && !hasFailed()) activeRebuttal.tick(now);
@@ -308,7 +310,7 @@ public class TrialManager {
             return ShotResult.MISSED;
         }
 
-        if (!hitWeakPoint) {
+        if (!hitWeakPoint || !activeDebate.isTargetOpen()) {
             return hitText ? ShotResult.HIT_TEXT : ShotResult.MISSED;
         }
 

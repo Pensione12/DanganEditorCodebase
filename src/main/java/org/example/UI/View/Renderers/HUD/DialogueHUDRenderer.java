@@ -6,6 +6,7 @@ import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
+import javafx.scene.text.TextAlignment;
 import org.example.Dialogue.DialogueLine;
 import org.example.Map.Characters.GameMapCharacter;
 import org.example.States.DialogueType;
@@ -63,20 +64,20 @@ public class DialogueHUDRenderer {
         gc.translate(15 * (1 - entrance) * (1 - entrance), 0);
         drawCurrentSpeakerSprite(gc, world, curLine, view);
         gc.restore();
-        drawDialogueImage(gc, view);
+        view.frame(gc, dialogueBoxImage, 125, 112, 60, 198);
         if (curLine.getType() != DialogueType.NARRATION) drawSpeakerName(gc, curLine, view);
         gc.setFill(getDialogueColor(curLine.getType()));
-        gc.setFont(Font.font("Arial", FontWeight.BOLD, 24));
-        if (world.getDialogueManager().playback().draw(gc, view.left() + 91, view.bottom() - 115, view.width() - 182, world.getDialogueManager().playbackTime(now))) {
-            gc.fillText("▾", view.right() - 95, view.bottom() - 20);
+        gc.setFont(Font.font("Arial", FontWeight.BOLD, 22));
+        boolean complete = world.getDialogueManager().playback().draw(gc,
+                view.left() + 100, view.bottom() - 109, view.width() - 212, 70, now);
+        if (complete) {
+            gc.save();
+            gc.setTextAlign(TextAlignment.RIGHT);
+            gc.setFill(getDialogueColor(DialogueType.HELP));
+            gc.setFont(Font.font("Arial", FontWeight.BOLD, 14));
+            gc.fillText("ENTER · F AUTO", view.right() - 112, view.bottom() - 24);
+            gc.restore();
         }
-    }
-
-    private static void drawDialogueImage(GraphicsContext gc, GameViewport view) {
-        view.frame(gc, dialogueBoxImage, 125, 112, 60, 198);
-        gc.setFill(getDialogueColor(DialogueType.HELP));
-        gc.setFont(Font.font("Arial", FontWeight.BOLD, 14));
-        gc.fillText("ENTER · F AUTO · L LOG", view.right() - 210, view.bottom() - 19);
     }
 
     private static void drawSpeakerName(GraphicsContext gc, DialogueLine curLine, GameViewport view) {
@@ -89,7 +90,7 @@ public class DialogueHUDRenderer {
         gc.setFill(Color.GREEN);
         gc.setFont(Font.font("Arial", FontWeight.BOLD, 20));
 
-        gc.fillText(speaker, view.left() + 57, view.bottom() - 133);
+        gc.fillText(speaker.strip(), view.left() + 63, view.bottom() - 128, 154);
     }
 
     private static void drawCurrentSpeakerSprite(GraphicsContext gc, GameWorld world, DialogueLine curLine, GameViewport view) {

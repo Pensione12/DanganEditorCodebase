@@ -233,8 +233,9 @@ public class TrialHUDRenderer {
         drawTrialHudImage(gc, view);
         if (curLine.getType() != DialogueType.NARRATION) drawSpeakerName(gc, curLine.getSpeaker(), view);
         gc.setFill(getDialogueColor(curLine.getType()));
-        gc.setFont(Font.font("Arial", FontWeight.BOLD, 24));
-        if (world.getDialogueManager().playback().draw(gc, view.left() + 58, view.bottom() - 107, view.width() - 120, world.getDialogueManager().playbackTime(now))) {
+        gc.setFont(Font.font("Arial", FontWeight.BOLD, 22));
+        if (world.getDialogueManager().playback().draw(gc,
+                view.left() + 116, view.bottom() - 109, view.width() - 265, 76, now)) {
             drawHelpText(gc, view);
         }
     }
@@ -759,21 +760,24 @@ public class TrialHUDRenderer {
             speaker = "???";
         }
 
-        String[] parts = speaker.split(" ", 2);
+        String[] parts = speaker.strip().split("\\s+", 2);
         String firstName = parts[0];
         String lastName = parts.length > 1 ? parts[1] : "";
 
         gc.setFill(Color.rgb(120, 255, 255));
         gc.setFont(Font.font("Arial", FontWeight.BOLD, 22));
 
-        gc.fillText(firstName, view.left() + 50, view.bottom() - 200);
-        gc.fillText(lastName, view.left() + 50, view.bottom() - 172);
+        gc.fillText(firstName, view.left() + 50, view.bottom() - 200, 88);
+        gc.fillText(lastName, view.left() + 50, view.bottom() - 172, 88);
     }
 
     private static void drawHelpText(GraphicsContext gc, GameViewport view) {
+        gc.save();
+        gc.setTextAlign(TextAlignment.RIGHT);
         gc.setFill(Color.LIGHTGREEN);
-        gc.setFont(Font.font("Arial", FontWeight.BOLD, 17));
-        gc.fillText("ENTER · F AUTO · L LOG", view.right() - 260, view.bottom() - 20);
+        gc.setFont(Font.font("Arial", FontWeight.BOLD, 15));
+        gc.fillText("ENTER · F AUTO", view.right() - 149, view.bottom() - 15);
+        gc.restore();
     }
 
     private static void drawTruthBullets(GraphicsContext gc, TrialManager trialManager, GameViewport view) {

@@ -1,11 +1,15 @@
 {
   "GameStates": {
-    "DAILYLIFE": ["beautifulmorning.mp3"],
-    "TRIAL": ["trialTheSun.mp3"]
+    "DAILYLIFE": ["beautifulmorning.mp3", "BeutifulLie.mp3", "BecomingFriends.mp3", "CoolMorning.mp3", "BeutifulDeath.mp3"],
+    "TRIAL": [
+      "trialTheSun.mp3", "LivingInALazyParallelWorld.mp3", "NewClassMatesOfTheDead.mp3", "ReboysLifeOfDespair.mp3",
+      "ClassTrialFuture.mp3"
+    ]
   },
   "TrialState": {
     "CHOICE": ["argument.mp3"],
     "CLOSING_ARGUMENT": ["closingargument.mp3"],
-    "NONSTOP_DEBATE": ["nonstopdebate.mp3", "argument.mp3"]
+    "NONSTOP_DEBATE": ["nonstopdebate.mp3", "argument.mp3", "ArgumentHopeOrDespair.mp3"],
+    "REBUTTAL": ["CrossSword.mp3"]
   }
 }

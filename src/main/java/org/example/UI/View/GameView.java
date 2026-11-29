@@ -17,6 +17,7 @@ import javafx.stage.Stage;
 import org.example.Map.Characters.Player;
 import org.example.Map.GameMap;
 import org.example.States.TrialState;
+import org.example.UI.View.Renderers.HUD.Records.DaytimeHudState;
 import org.example.utils.GameMusic;
 import org.example.UI.Controllers.GameKeyboardController;
 import org.example.UI.View.Renderers.DynamicRenderer;
@@ -93,7 +94,7 @@ public class GameView {
         canvas.setOnMouseExited(event -> {
             pointerSceneX = pointerSceneY = Double.NaN;
             TrialHUDRenderer.setMousePosition(Double.NaN, Double.NaN);
-            keyboard.setRebuttalPointer(null);
+            keyboard.updateRebuttalBlade(null, null);
         });
 
         timer = new AnimationTimer() {
@@ -107,7 +108,7 @@ public class GameView {
                     updateExploration(elapsed);
                     render();
                     var dialogue = world.getDialogueManager();
-                    if (dialogue.isActive() && dialogue.isAuto() && !dialogue.isJournalOpen() && !dialogue.isVoicePlaying()
+                    if (dialogue.isActive() && dialogue.isAuto() && !dialogue.isVoicePlaying()
                             && dialogue.playback().autoReady(System.nanoTime())) keyboard.advanceDialogue();
                 }
             }
@@ -148,13 +149,12 @@ public class GameView {
         if (!rebuttal) SlashRebuttalRenderer.hide();
         boolean canAim = rebuttal && trial.getActiveRebuttal().getInterlude() == null
                 && !trial.getActiveRebuttal().isFinished();
-        scene.setCursor(debate ? Cursor.NONE : canAim ? Cursor.CROSSHAIR : Cursor.DEFAULT);
+        scene.setCursor(debate || canAim ? Cursor.NONE : Cursor.DEFAULT);
         gc.setFill(trial.isActive() ? Color.rgb(18, 17, 27) : Color.WHITE);
         gc.fillRect(view.left(), view.top(), view.width(), view.height());
         if (trial.isActive()) {
             updateAim(view);
             TrialHUDRenderer.render(gc, world, view);
-            drawJournal(view);
             if (!trial.hasFailed() && TrialHUDRenderer.isCorrectHitFinished()) {
                 TrialHUDRenderer.resetCorrectHitFinished();
                 trial.continueAfterMinigame(world.getDialogueManager());
@@ -185,27 +185,16 @@ public class GameView {
         DynamicRenderer.render(gc, world, explorationSeconds);
         gc.restore();
 
-        DaytimeHUDRenderer.render(gc, world, view, explorationSeconds);
+        DaytimeHudState hud = new DaytimeHudState(
+                world.getCurrent_chapter().toString(),
+                world.getCurrent_phaze().toString(),
+                explorationSeconds,
+                music.getCurrentTrack()
+        );
+
+        DaytimeHUDRenderer.render(gc, view, hud);
         InventoryHUDRenderer.render(gc, world);
         DialogueHUDRenderer.render(gc, world, view);
-        drawJournal(view);
-    }
-
-    private void drawJournal(GameViewport view) {
-        var dialogue = world.getDialogueManager();
-        if (!dialogue.isJournalOpen()) return;
-        var line = dialogue.journalLine();
-        if (line == null) return;
-        gc.save();
-        gc.setFill(javafx.scene.paint.Color.web("#171725", .97));
-        gc.fillRoundRect(view.left() + 50, view.top() + 65, view.width() - 100, view.height() - 130, 24, 24);
-        gc.setFill(javafx.scene.paint.Color.WHITE);
-        gc.setFont(javafx.scene.text.Font.font("Arial", 23));
-        gc.fillText("Dialogue log   ↑ / ↓   ·   L / Esc", view.left() + 85, view.top() + 115);
-        gc.fillText(java.util.Objects.toString(line.getSpeaker(), ""), view.left() + 85, view.top() + 175);
-        org.example.UI.View.Renderers.HUD.CanvasText.wrap(gc, java.util.Objects.toString(line.getText(), ""),
-                view.left() + 85, view.top() + 220, view.width() - 170, 29);
-        gc.restore();
     }
 
     private void trackMovementKey(KeyEvent event) {
@@ -298,10 +287,10 @@ public class GameView {
         if (Double.isFinite(pointer.getX()) && Double.isFinite(pointer.getY()) && canvas.contains(pointer)) {
             Point2D aim = new Point2D(view.gameX(pointer.getX()), view.gameY(pointer.getY()));
             TrialHUDRenderer.setMousePosition(aim.getX(), aim.getY());
-            keyboard.setRebuttalPointer(aim);
+            keyboard.updateRebuttalBlade(view, aim);
         } else {
             TrialHUDRenderer.setMousePosition(Double.NaN, Double.NaN);
-            keyboard.setRebuttalPointer(null);
+            keyboard.updateRebuttalBlade(null, null);
         }
     }
 

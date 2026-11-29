@@ -31,6 +31,7 @@ public final class GameMusic {
     private MediaPlayer player;
     private List<String> tracks = List.of();
     private final Map<List<String>, Integer> nextTrack = new HashMap<>();
+    private String currentTrack;
 
     public GameMusic() {
         try (var reader = ResourceLoader.openReader("/Sounds/playlists.json")) {
@@ -61,6 +62,7 @@ public final class GameMusic {
         if (state == GameStates.TRIAL) {
             if (music != null && !music.isBlank()) {
                 String name = music.strip();
+                setCurrentTrack(name);
                 if (tracks.size() == 1 && tracks.getFirst().equals(name)) return;
                 next = List.of(name);
             } else {
@@ -78,6 +80,7 @@ public final class GameMusic {
         if (skipped >= tracks.size()) return;
         int index = nextTrack.computeIfAbsent(tracks, list -> ThreadLocalRandom.current().nextInt(list.size()));
         String name = tracks.get(index);
+        setCurrentTrack(name);
         nextTrack.put(tracks, (index + 1) % tracks.size());
         long request = generation;
         loader.execute(() -> {
@@ -93,6 +96,14 @@ public final class GameMusic {
                 });
             }
         });
+    }
+
+    public String getCurrentTrack() {
+        return currentTrack;
+    }
+
+    private void setCurrentTrack(String track) {
+        currentTrack = track;
     }
 
     private void startPrepared(long request, MediaPlayer current, String name, int skipped) {

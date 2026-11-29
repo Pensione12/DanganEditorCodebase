@@ -5,9 +5,10 @@ import javafx.scene.SnapshotParameters;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.WritableImage;
 import javafx.scene.paint.Color;
-import javafx.scene.shape.ClosePath;
+import javafx.scene.paint.Paint;
 import javafx.scene.shape.LineTo;
 import javafx.scene.shape.MoveTo;
+import javafx.scene.text.Font;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
 
@@ -18,93 +19,145 @@ import java.util.regex.Pattern;
 public final class DialoguePlayback {
     private static final Pattern GRAPHEME = Pattern.compile("\\X");
     private static final long MILLIS = 1_000_000;
-    private record Glyph(int start, int end, long at, double top) {}
+    private static final long AUTO_PAUSE = 950 * MILLIS;
+    private static final long PAGE_IN_PROGRESS = Long.MIN_VALUE;
+    private record Glyph(int end, long at, double top, double bottom) {}
 
+    private final boolean instant;
     private DialogueLine line;
     private TextFlow flow;
     private WritableImage image;
     private final List<Glyph> glyphs = new ArrayList<>();
-    private int first, limit, visible;
-    private double width, top;
+    private int pageStart, revealedThrough, visible, limit;
+    private double width, height, cropTop;
+    private Font font;
+    private Paint paint;
     private long started;
-    private boolean forced;
+    private long completedAt = PAGE_IN_PROGRESS;
+    private boolean revealNextDraw;
+
+    public DialoguePlayback() {
+        this(false);
+    }
+
+    public DialoguePlayback(boolean instant) {
+        this.instant = instant;
+    }
 
     public void begin(DialogueLine line) {
         this.line = line;
-        image = null;
-        first = limit = visible = 0;
-        forced = false;
+        pageStart = revealedThrough = 0;
+        clearPage();
     }
 
     public boolean advance(long now) {
-        if (image == null || visible < limit) {
-            forced = true;
-            if (image != null) visible = limit;
+        if (flow == null) {
+            revealNextDraw = true;
+            return false;
+        }
+        if (visible < limit) {
+            revealTo(limit, now);
             return false;
         }
         if (limit == glyphs.size()) return true;
-        first = limit;
-        startPage(now);
+        pageStart += glyphs.get(limit - 1).end;
+        clearPage();
         return false;
     }
 
-    public void delay(long duration) { started += duration; }
-
     public boolean autoReady(long now) {
-        return image != null && visible == limit
-                && now - started >= revealTime() + 950 * MILLIS;
+        return completedAt != PAGE_IN_PROGRESS && now - completedAt >= AUTO_PAUSE;
     }
 
-    public boolean draw(GraphicsContext gc, double x, double y, double width, long now) {
-        if (image == null || this.width != width) layout(gc, width, now);
-        while (visible < limit && (forced || glyphs.get(visible).at - glyphs.get(first).at <= now - started)) visible++;
-        if (visible > first) {
-            gc.save();
-            gc.beginPath();
-            for (var element : flow.rangeShape(glyphs.get(first).start, glyphs.get(visible - 1).end)) {
-                if (element instanceof MoveTo m) gc.moveTo(x + m.getX(), y + m.getY() - top);
-                else if (element instanceof LineTo l) gc.lineTo(x + l.getX(), y + l.getY() - top);
-                else if (element instanceof ClosePath) gc.closePath();
-            }
-            gc.clip();
-            gc.drawImage(image, x, y - top);
-            gc.restore();
+    public boolean draw(GraphicsContext gc, double x, double y, double width, double height, long now) {
+        if (width <= 0 || height <= 0) return false;
+        if (flow == null || this.width != width || this.height != height
+                || !gc.getFont().equals(font) || !gc.getFill().equals(paint)) {
+            layout(gc, width, height, now);
         }
+        int count = visible;
+        while (count < limit && (instant || revealNextDraw || glyphs.get(count).at <= now - started)) count++;
+        revealTo(count, now);
+        revealNextDraw = false;
+        if (visible > 0) drawVisible(gc, x, y, glyphs.get(visible - 1).end);
         return visible == limit;
     }
 
-    private void layout(GraphicsContext gc, double width, long now) {
+    private void clearPage() {
+        flow = null;
+        image = null;
+        visible = limit = 0;
+        completedAt = PAGE_IN_PROGRESS;
+        revealNextDraw = false;
+    }
+
+    private void revealTo(int count, long now) {
+        visible = count;
+        if (count > 0) revealedThrough = Math.max(revealedThrough, pageStart + glyphs.get(count - 1).end);
+        if (count == limit && completedAt == PAGE_IN_PROGRESS) completedAt = now;
+    }
+
+    private void layout(GraphicsContext gc, double width, double height, long now) {
+        boolean newPage = flow == null;
         this.width = width;
+        this.height = height;
+        font = gc.getFont();
+        paint = gc.getFill();
+        if (newPage) started = now;
+
         String value = line == null || line.getText() == null ? "" : line.getText();
-        Text text = new Text(value);
-        text.setFont(gc.getFont());
-        text.setFill(gc.getFill());
-        flow = new TextFlow(text);
+        String page = value.substring(pageStart);
+        flow = new TextFlow();
         String emphasis = line == null ? null : line.getEffect();
-        int index = emphasis == null || emphasis.isBlank() ? -1 : value.indexOf(emphasis);
-        if (index >= 0) {
-            Text before = new Text(value.substring(0, index));
-            Text accent = new Text(emphasis);
-            Text after = new Text(value.substring(index + emphasis.length()));
-            for (Text part : List.of(before, accent, after)) {
-                part.setFont(gc.getFont());
-                part.setFill(gc.getFill());
-            }
-            accent.setFill(Color.GOLD);
-            flow.getChildren().setAll(before, accent, after);
+        int match = emphasis == null || emphasis.isBlank() ? -1 : value.indexOf(emphasis);
+        if (match >= 0 && match + emphasis.length() > pageStart) {
+            int from = Math.max(0, match - pageStart);
+            int to = match + emphasis.length() - pageStart;
+            flow.getChildren().setAll(text(page.substring(0, from), paint),
+                    text(page.substring(from, to), Color.GOLD), text(page.substring(to), paint));
+        } else {
+            flow.getChildren().setAll(text(page, paint));
         }
         flow.resize(width, Math.ceil(flow.prefHeight(width)));
         flow.layout();
+        measureGlyphs(page);
+
+        visible = limit = 0;
+        if (glyphs.isEmpty()) return;
+        cropTop = Math.floor(glyphs.getFirst().top);
+        while (limit < glyphs.size()
+                && (limit == 0 || glyphs.get(limit).bottom <= cropTop + height + .1)) limit++;
+        while (visible < limit && pageStart + glyphs.get(visible).end <= revealedThrough) visible++;
+        if (visible < limit && completedAt != PAGE_IN_PROGRESS) {
+            // Widening a completed page can expose more words. Resume the typewriter from there.
+            started = now - (visible == 0 ? 0 : glyphs.get(visible - 1).at);
+            completedAt = PAGE_IN_PROGRESS;
+        }
+
+        SnapshotParameters params = new SnapshotParameters();
+        params.setFill(Color.TRANSPARENT);
+        params.setViewport(new Rectangle2D(0, cropTop, width, height));
+        image = flow.snapshot(params, null);
+    }
+
+    private Text text(String value, Paint fill) {
+        Text node = new Text(value);
+        node.setFont(font);
+        node.setFill(fill);
+        return node;
+    }
+
+    private void measureGlyphs(String page) {
         glyphs.clear();
-        var matcher = GRAPHEME.matcher(value);
+        var matcher = GRAPHEME.matcher(page);
         long at = 0;
-        int start = 0;
         while (matcher.find()) {
             String grapheme = matcher.group();
             if (grapheme.isBlank()) continue;
-            double row = ((MoveTo) flow.caretShape(matcher.start(), true)[0]).getY();
-            glyphs.add(new Glyph(start, matcher.end(), at, row));
-            start = matcher.end();
+            var caret = flow.caretShape(matcher.start(), true);
+            double top = ((MoveTo) caret[0]).getY();
+            double bottom = ((LineTo) caret[1]).getY();
+            glyphs.add(new Glyph(matcher.end(), at, Math.min(top, bottom), Math.max(top, bottom)));
             at += (22 + switch (grapheme) {
                 case "," -> 60;
                 case ".", "?", "!" -> 140;
@@ -112,22 +165,30 @@ public final class DialoguePlayback {
                 default -> 0;
             }) * MILLIS;
         }
-        SnapshotParameters params = new SnapshotParameters();
-        params.setFill(Color.TRANSPARENT);
-        params.setViewport(new Rectangle2D(0, 0, Math.ceil(width), Math.max(1, flow.getHeight())));
-        image = flow.snapshot(params, null);
-        startPage(now);
     }
 
-    private void startPage(long now) {
-        started = now;
-        visible = limit = first;
-        if (first == glyphs.size()) return;
-        top = glyphs.get(first).top;
-        while (limit < glyphs.size() && glyphs.get(limit).top - top < 57) limit++;
+    private void drawVisible(GraphicsContext gc, double x, double y, int end) {
+        double left = 0, right = 0, top = 0, bottom = 0;
+        for (var element : flow.rangeShape(0, end)) {
+            if (element instanceof MoveTo start) {
+                drawRange(gc, x, y, left, top, right, bottom);
+                left = right = start.getX();
+                top = bottom = start.getY() - cropTop;
+            } else if (element instanceof LineTo side) {
+                left = Math.min(left, side.getX());
+                right = Math.max(right, side.getX());
+                top = Math.min(top, side.getY() - cropTop);
+                bottom = Math.max(bottom, side.getY() - cropTop);
+            }
+        }
+        drawRange(gc, x, y, left, top, right, bottom);
     }
 
-    private long revealTime() {
-        return limit == first ? 0 : glyphs.get(limit - 1).at - glyphs.get(first).at;
+    private void drawRange(GraphicsContext gc, double x, double y, double left, double top, double right, double bottom) {
+        left = Math.max(0, left);
+        top = Math.max(0, top);
+        double w = Math.min(width, right) - left;
+        double h = Math.min(height, bottom) - top;
+        if (w > 0 && h > 0) gc.drawImage(image, left, top, w, h, x + left, y + top, w, h);
     }
 }

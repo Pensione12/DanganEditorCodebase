@@ -22,6 +22,7 @@ import org.example.Trial.Evidence;
 import org.example.Trial.NonStopDebate;
 import org.example.UI.View.Renderers.HUD.TrialHUDRenderer;
 import org.example.UI.View.Renderers.HUD.SlashRebuttalRenderer;
+import org.example.UI.View.Renderers.HUD.RebuttalBlade;
 import org.example.World.GameWorld;
 import org.example.World.GameWorldLoader;
 import org.example.utils.LoggerController;
@@ -41,7 +42,7 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
     private static final Logger LOG = LoggerFactory.getLogger(GameKeyboardController.class);
 
     private final GameWorld game;
-    private Point2D rebuttalPointer;
+    private RebuttalBlade.Stroke rebuttalBlade;
     private final SoundEffects effects = new SoundEffects();
     private final PauseTransition impact = new PauseTransition(Duration.millis(TruthBulletEffects.TRAVEL_MILLIS));
     public GameKeyboardController(GameWorld game) {
@@ -63,33 +64,27 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
         }
     }
 
-    public void setRebuttalPointer(Point2D pointer) {
-        rebuttalPointer = pointer;
-    }
-
-    private static Point2D slashRadius(Point2D pointer) {
-        double x = pointer.getX() - GameViewport.BASE_WIDTH / 2.0;
-        double y = pointer.getY() - GameViewport.BASE_HEIGHT / 2.0;
-        double octant = Math.PI / 4;
-        double angle = Math.round(Math.atan2(y, x) / octant) * octant;
-        return new Point2D(68 * Math.cos(angle), 68 * Math.sin(angle));
+    public void updateRebuttalBlade(GameViewport view, Point2D pointer) {
+        var trial = game.getTrialManager();
+        var round = trial.getActiveRebuttal();
+        boolean aiming = pointer != null && round != null && round.getInterlude() == null
+                && !round.isFinished() && !trial.isCaseFileOpen() && !trial.hasFailed();
+        rebuttalBlade = aiming ? RebuttalBlade.stroke(view, pointer) : null;
+        SlashRebuttalRenderer.setBlade(rebuttalBlade);
     }
 
     public void slash(boolean evidence) {
         var trial = game.getTrialManager();
         var rebuttal = trial.getActiveRebuttal();
         long now = System.nanoTime();
-        if (rebuttalPointer == null || rebuttal == null || rebuttal.getInterlude() != null || rebuttal.isFinished()
+        if (rebuttalBlade == null || rebuttal == null || rebuttal.getInterlude() != null || rebuttal.isFinished()
                 || trial.isCaseFileOpen() || trial.hasFailed()
                 || SlashRebuttalRenderer.isStrikeAnimating(rebuttal, now)) {
             return;
         }
-        Point2D radius = slashRadius(rebuttalPointer);
-        Point2D from = rebuttalPointer.subtract(radius);
-        Point2D to = rebuttalPointer.add(radius);
-        var hit = SlashRebuttalRenderer.hit(rebuttal, from, to);
+        var hit = SlashRebuttalRenderer.hit(rebuttal, rebuttalBlade);
         var result = trial.slashRebuttal(hit.section(), hit.target(), evidence);
-        SlashRebuttalRenderer.showStrike(rebuttal, from, to, result, now);
+        SlashRebuttalRenderer.showStrike(rebuttal, rebuttalBlade.from(), rebuttalBlade.to(), result, now);
         switch (result) {
             case MISS -> effects.play("switching.wav", .35);
             case PARTIAL, CUT -> effects.play("hit1.wav", .6);
@@ -101,8 +96,10 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
     public void confirmRebuttalInterlude() {
         var trial = game.getTrialManager();
         var round = trial.getActiveRebuttal();
+        long now = System.nanoTime();
         if (round != null && round.getInterlude() != null && !trial.hasFailed()
-                && !SlashRebuttalRenderer.isStrikeAnimating(round, System.nanoTime())) {
+                && !SlashRebuttalRenderer.isStrikeAnimating(round, now)
+                && SlashRebuttalRenderer.advanceReply(round, now)) {
             round.continueRound();
             SlashRebuttalRenderer.hide();
         }
@@ -133,14 +130,8 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
         var dialogue = game.getDialogueManager();
         if (dialogue.isActive()) {
             switch (keyEvent.getCode()) {
-                case L -> dialogue.toggleJournal();
-                case F -> { if (!dialogue.isJournalOpen()) dialogue.toggleAuto(); }
-                case UP -> { if (dialogue.isJournalOpen()) dialogue.scrollJournal(-1); }
-                case DOWN, SPACE, ENTER -> {
-                    if (dialogue.isJournalOpen()) dialogue.scrollJournal(1);
-                    else if (keyEvent.getCode() != KeyCode.DOWN) advanceDialogue();
-                }
-                case ESCAPE -> { if (dialogue.isJournalOpen()) dialogue.toggleJournal(); }
+                case F -> dialogue.toggleAuto();
+                case SPACE, ENTER -> advanceDialogue();
                 default -> { }
             }
             keyEvent.consume();

@@ -1,20 +1,8 @@
 package org.example.States;
 
-/*
- * enum SpriteStates containing various tags to refer, when
- * choosing sprite for walking, staying still, or dialogue poses.
- */
+/** Animation frames for characters on the map. */
 public enum SpriteStates {
     STILL,
     WALK1,
-    WALK2,
-
-    SAD,
-    HAPPY,
-    SCARED,
-    EXCITED,
-    CONFUSED,
-    NORMAL,
-    SPECIAL,
+    WALK2
 }
-

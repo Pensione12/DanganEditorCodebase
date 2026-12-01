@@ -1,6 +1,6 @@
 package org.example.Map.Characters;
 
-import org.example.Map.Objects.Item;
+import org.example.Inventory.InventoryItem;
 import org.example.States.SpriteStates;
 
 import java.util.ArrayList;
@@ -10,7 +10,7 @@ import java.util.Map;
 public class Player extends GameMapCharacter {
     private static final double STEPS_PER_SECOND = 3.4;
 
-    private final List<Item> inventory;
+    private final List<InventoryItem> inventory;
     private boolean facingLeft;
     private double walkPhase;
 
@@ -50,20 +50,26 @@ public class Player extends GameMapCharacter {
         return 1.4 * Math.sin(Math.PI * walkPhase);
     }
 
-    public List<Item> getInventory() {
+    public List<InventoryItem> getInventory() {
         return inventory;
     }
 
-    public void addtoInventory(Item item) {
-        if (item == null) {
-            return;
+    public boolean addItem(InventoryItem item) {
+        if (item == null || inventory.stream().anyMatch(owned -> owned.id().equals(item.id()))) {
+            return false;
         }
 
-        if (inventory.contains(item)) {
-            return;
-        }
+        return inventory.add(item);
+    }
 
-        inventory.add(item);
+    public boolean removeItemById(String id) {
+        for (var iterator = inventory.iterator(); iterator.hasNext();) {
+            if (iterator.next().id().equals(id)) {
+                iterator.remove();
+                return true;
+            }
+        }
+        return false;
     }
 
     public boolean removeItemByName(String itemName) {
@@ -71,8 +77,8 @@ public class Player extends GameMapCharacter {
             return false;
         }
 
-        for (Item item : inventory) {
-            if (item.getName().equals(itemName)) {
+        for (InventoryItem item : inventory) {
+            if (item.name().equals(itemName)) {
                 inventory.remove(item);
                 return true;
             }
@@ -86,8 +92,8 @@ public class Player extends GameMapCharacter {
             return false;
         }
 
-        for(Item item : inventory) {
-            if(item.getName().equalsIgnoreCase(itemName)) {
+        for (InventoryItem item : inventory) {
+            if(item.name().equalsIgnoreCase(itemName)) {
                 return true;
             }
         }

@@ -27,16 +27,25 @@ public final class GameMusic {
     private final Map<TrialState, List<String>> trialPlaylists = new EnumMap<>(TrialState.class);
     private static final ExecutorService loader = Executors.newSingleThreadExecutor(
             Thread.ofPlatform().daemon().name("music-loader").factory());
+    private static final GameMusic INSTANCE = new GameMusic();
+
+    private List<String> menuTracks = List.of();
     private long generation;
     private MediaPlayer player;
     private List<String> tracks = List.of();
     private final Map<List<String>, Integer> nextTrack = new HashMap<>();
     private String currentTrack;
 
-    public GameMusic() {
+    public static GameMusic getInstance() {
+        return INSTANCE;
+    }
+
+    private GameMusic() {
         try (var reader = ResourceLoader.openReader("/Sounds/playlists.json")) {
             if (reader == null) return;
             var config = JsonParser.parseReader(reader).getAsJsonObject();
+            var menu = config.getAsJsonArray("Menu");
+            if (menu != null) menuTracks = menu.asList().stream().map(entry -> entry.getAsString()).toList();
             loadPlaylists(config.getAsJsonObject("GameStates"), GameStates.values(), gamePlaylists);
             loadPlaylists(config.getAsJsonObject("TrialState"), TrialState.values(), trialPlaylists);
         } catch (IOException | RuntimeException ex) {
@@ -53,6 +62,11 @@ public final class GameMusic {
         }
     }
 
+
+    public void playMenu() {
+        playPlaylist(menuTracks);
+    }
+
     public void play(GameStates state, TrialState step) {
         play(state, step, null);
     }
@@ -61,18 +75,20 @@ public final class GameMusic {
         var next = gamePlaylists.getOrDefault(state, gamePlaylists.getOrDefault(GameStates.DAILYLIFE, List.of()));
         if (state == GameStates.TRIAL) {
             if (music != null && !music.isBlank()) {
-                String name = music.strip();
-                setCurrentTrack(name);
-                if (tracks.size() == 1 && tracks.getFirst().equals(name)) return;
-                next = List.of(name);
+                next = List.of(music.strip());
             } else {
                 next = trialPlaylists.getOrDefault(step, next);
             }
         }
+        playPlaylist(next);
+    }
+
+    private void playPlaylist(List<String> next) {
         if (tracks.equals(next)) return;
         generation++;
         release();
         tracks = next;
+        setCurrentTrack(null);
         playTrack(0);
     }
 
@@ -143,6 +159,7 @@ public final class GameMusic {
         generation++;
         tracks = List.of();
         nextTrack.clear();
+        setCurrentTrack(null);
         release();
     }
 }

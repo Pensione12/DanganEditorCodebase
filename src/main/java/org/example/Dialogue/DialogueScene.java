@@ -8,6 +8,7 @@ public class DialogueScene {
 
     private final String id;
     private final List<DialogueLine> lines;
+    private final String rewardItemId;
 
     /**
      * Handles dialogue scene behavior.
@@ -16,8 +17,17 @@ public class DialogueScene {
      * @param lines list of {@link DialogueLine}.
      */
     public DialogueScene(String id, List<DialogueLine> lines) {
+        this(id, lines, null);
+    }
+
+    public DialogueScene(String id, List<DialogueLine> lines, String rewardItemId) {
         this.id = id;
         this.lines = lines;
+        this.rewardItemId = rewardItemId;
+    }
+
+    public String getRewardItemId() {
+        return rewardItemId;
     }
 
     public String getId() {

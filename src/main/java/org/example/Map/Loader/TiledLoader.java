@@ -96,6 +96,9 @@ public class TiledLoader {
                         JsonObject obj = objElement.getAsJsonObject();
 
                         TiledObjectData data = new TiledObjectData();
+                        if (obj.has("id")) {
+                            data.id = obj.get("id").getAsInt();
+                        }
 
                         if (obj.has("name")) {
                             data.name = obj.get("name").getAsString();
@@ -107,8 +110,8 @@ public class TiledLoader {
                             data.type = obj.get("type").getAsString();
                         }
 
-                        data.x = (int) obj.get("x").getAsDouble();
-                        data.y = (int) obj.get("y").getAsDouble();
+                        data.x = obj.get("x").getAsDouble();
+                        data.y = obj.get("y").getAsDouble();
                         data.width = obj.get("width").getAsDouble();
                         data.height = obj.get("height").getAsDouble();
 

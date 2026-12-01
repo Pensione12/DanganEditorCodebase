@@ -13,10 +13,11 @@ public class TiledObjectData {
     /*
      * Type of object (for example {@link org.example.Map.Objects.Door} {@link org.example.Map.Objects.Wall}
      */
+    public int id;
     public String type;
     public String name;
-    public int x;
-    public int y;
+    public double x;
+    public double y;
 
     public double width;
     public double height;

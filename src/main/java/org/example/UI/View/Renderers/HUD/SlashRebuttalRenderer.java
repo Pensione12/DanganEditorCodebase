@@ -10,13 +10,12 @@ import javafx.scene.text.FontWeight;
 import javafx.scene.text.TextAlignment;
 import org.example.Dialogue.DialogueLine;
 import org.example.Dialogue.DialoguePlayback;
-import org.example.Map.Characters.GameMapCharacter;
 import org.example.States.DialogueType;
-import org.example.States.SpriteStates;
 import org.example.Trial.SlashRebuttal;
 import org.example.UI.View.GameViewport;
 import org.example.World.GameWorld;
 import org.example.utils.ImageLoader;
+import org.example.utils.PortraitLoader;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -29,6 +28,7 @@ import java.util.regex.Pattern;
 public final class SlashRebuttalRenderer {
     public record Hit(int section, boolean target) {}
 
+    private static final HudLayout LAYOUT = HudLayout.section("rebuttal");
     private static final Color INK = Color.web("#140f1d");
     private static final Color PAPER = Color.web("#fff4e9");
     private static final Color CYAN = Color.web("#95c9f1");
@@ -36,7 +36,7 @@ public final class SlashRebuttalRenderer {
     private static final Color ERROR = Color.web("#ed6a7b");
     private static final Color RIVAL = Color.web("#ec9aaf");
     private static final Font TITLE = Font.font("Impact", 29);
-    private static final Font PHRASE = Font.font("Arial", FontWeight.EXTRA_BOLD, 34);
+    private static final Font PHRASE = Font.font("Arial", FontWeight.EXTRA_BOLD, LAYOUT.number("lineFontSize", 34));
     private static final Font REPLY = Font.font("Arial", FontWeight.BOLD, 24);
     private static final Font SMALL = Font.font("Arial", FontWeight.BOLD, 14);
     private static final Font LABEL = Font.font("Arial", FontWeight.BOLD, 17);
@@ -44,7 +44,7 @@ public final class SlashRebuttalRenderer {
     private static final long SWING_LOCK = 185 * MILLIS;
     private static final long CUT_HOLD = 300 * MILLIS;
     private static final long FINISH_HOLD = 840 * MILLIS;
-    private static final double TRAY_HEIGHT = 78;
+    private static final double TRAY_HEIGHT = LAYOUT.number("trayHeight", 78);
     private static final Pattern WORD = Pattern.compile("(?U)\\S+");
 
     private static Phrase frame;
@@ -209,13 +209,15 @@ public final class SlashRebuttalRenderer {
         if (line == null) return null;
         gc.setFont(PHRASE);
         Bounds bounds = CanvasText.bounds(gc, line.text());
-        double width = Math.min(bounds.getWidth(), 610);
+        double width = Math.min(bounds.getWidth(), LAYOUT.number("lineMaxWidth", 610));
         double textScale = width / Math.max(1, bounds.getWidth());
         double p = round.getLineProgress();
         int lane = round.getLineIndex() % 3;
         double direction = round.getLineIndex() % 2 == 0 ? 1 : -1;
-        double x = view.left() + view.width() * .5 + direction * (2 * p - 1) * 94 + recoil;
-        double y = 306 + (lane - 1) * 52 + direction * (p - .5) * 47;
+        double x = LAYOUT.number("lineCenterX", view.left() + view.width() * .5)
+                + direction * (2 * p - 1) * LAYOUT.number("lineHorizontalTravel", 94) + recoil;
+        double y = LAYOUT.number("lineCenterY", 306) + (lane - 1) * LAYOUT.number("lineLaneGap", 52)
+                + direction * (p - .5) * LAYOUT.number("lineVerticalTravel", 47);
         double tilt = direction * (7 - p * 11);
         double opacity = ease(Math.min(p / .13, (1 - p) / .11));
         double left = 0;
@@ -256,7 +258,7 @@ public final class SlashRebuttalRenderer {
     }
 
     private static void updateBarrier(SlashRebuttal round, GameViewport view, long now, boolean impact) {
-        double center = view.left() + view.width() / 2;
+        double center = LAYOUT.number("dividerCenterX", view.left() + view.width() / 2);
         if (board != round) {
             board = round;
             replyRound = -1;
@@ -264,7 +266,8 @@ public final class SlashRebuttalRenderer {
             barrierX = center;
             barrierFrame = now;
         }
-        double target = center - round.getAdvantage() * Math.min(166, view.width() * .18);
+        double travel = Math.min(LAYOUT.number("dividerMaxTravel", 166), view.width() * .18);
+        double target = center - round.getAdvantage() * travel;
         double elapsed = Math.max(0, Math.min(200 * MILLIS, now - barrierFrame));
         barrierX += (target - barrierX) * (1 - Math.exp(-elapsed / ((impact ? 42.0 : 125.0) * MILLIS)));
         barrierFrame = now;
@@ -277,10 +280,11 @@ public final class SlashRebuttalRenderer {
         double centerY = top + (bottom - top) * .49;
         double[] seamX = {barrierX - 22, barrierX - 5, barrierX + 7, barrierX + 22};
         double[] seamY = {top, centerY - 13, centerY + 13, bottom};
-        GameMapCharacter opponent = line == null || line.speaker() == null ? null : world.getCharacterByName(line.speaker());
-        drawArenaSide(gc, view, seamX, seamY, true, world.getPlayer(), focus > 0 ? SpriteStates.EXCITED : SpriteStates.HAPPY,
+        drawArenaSide(gc, view, seamX, seamY, true, world.getPlayer().getName(), focus > 0 ? "excited" : "happy",
                 .90 + .10 * focus, focus);
-        drawArenaSide(gc, view, seamX, seamY, false, opponent, line == null ? null : line.emotion(), .97 - .39 * focus, 0);
+        String opponent = line == null ? null : line.speaker();
+        String poseId = line == null ? null : line.poseId();
+        drawArenaSide(gc, view, seamX, seamY, false, opponent, poseId, .97 - .39 * focus, 0);
 
         gc.setStroke(INK);
         gc.setLineWidth(7);
@@ -294,7 +298,7 @@ public final class SlashRebuttalRenderer {
     }
 
     private static void drawArenaSide(GraphicsContext gc, GameViewport view, double[] seamX, double[] seamY,
-                                      boolean playerSide, GameMapCharacter fighter, SpriteStates pose, double opacity, double focus) {
+                                      boolean playerSide, String speaker, String poseId, double opacity, double focus) {
         double edge = playerSide ? view.left() : view.right();
         double top = view.top(), height = view.height();
         double bottom = seamY[seamY.length - 1];
@@ -314,9 +318,12 @@ public final class SlashRebuttalRenderer {
             }
         }
 
-        Image image = fighter == null ? null : fighter.getSprite(pose == null ? SpriteStates.HAPPY : pose);
+        Image image = PortraitLoader.load(speaker, poseId == null ? "happy" : poseId);
         if (image != null && image.getHeight() > 0) {
-            double h = Math.min(485 + 24 * focus, Math.min(height * (.74 + .10 * focus), (right - left - 20 + 12 * focus) * image.getHeight() / image.getWidth()));
+            double maxHeight = LAYOUT.number("portraitMaxHeight", 485) + 24 * focus;
+            double heightLimit = height * (LAYOUT.number("portraitHeightRatio", .74) + .10 * focus);
+            double widthLimit = (right - left - 20 + 12 * focus) * image.getHeight() / image.getWidth();
+            double h = Math.min(maxHeight, Math.min(heightLimit, widthLimit));
             double w = h * image.getWidth() / image.getHeight();
             double center = (left + right) / 2;
             gc.save();
@@ -324,76 +331,84 @@ public final class SlashRebuttalRenderer {
             gc.drawImage(image, center - w * .5, bottom - h + 4, w, h);
             gc.restore();
         }
-        if (fighter != null) {
+        if (speaker != null) {
             gc.setFont(LABEL);
             gc.setTextAlign(TextAlignment.CENTER);
             double center = (left + right) / 2;
-            double width = Math.min(CanvasText.bounds(gc, fighter.getName()).getWidth() + 26, right - left);
+            double width = Math.min(CanvasText.bounds(gc, speaker).getWidth() + 26, right - left);
             gc.setFill(INK.deriveColor(0, 1, 1, .91));
             gc.fillRect(center - width / 2, bottom - 30, width, 24);
             gc.setFill(playerSide ? CYAN : RIVAL);
-            gc.fillText(fighter.getName(), center, bottom - 13, width - 16);
+            gc.fillText(speaker, center, bottom - 13, width - 16);
             gc.setTextAlign(TextAlignment.LEFT);
         }
     }
 
     private static void drawHeader(GraphicsContext gc, GameViewport view, SlashRebuttal round) {
         double x = view.left() + view.width() / 2;
-        double y = view.top() + 29;
+        double y = view.top() + LAYOUT.number("roundBadgeTopInset", 29);
+        double halfWidth = LAYOUT.number("roundBadgeWidth", 144) / 2;
+        double height = LAYOUT.number("roundBadgeHeight", 38);
         gc.setFill(INK);
-        gc.fillPolygon(new double[]{x - 63, x + 72, x + 62, x - 72}, new double[]{y, y, y + 38, y + 38}, 4);
+        gc.fillPolygon(new double[]{x - halfWidth + 9, x + halfWidth, x + halfWidth - 10, x - halfWidth},
+                new double[]{y, y, y + height, y + height}, 4);
         gc.setFill(PAPER);
         gc.setFont(SMALL);
         gc.setTextAlign(TextAlignment.CENTER);
-        gc.fillText("ROUND " + (round.getRoundIndex() + 1) + " / " + round.getRoundCount(), x, y + 16);
+        gc.fillText("ROUND " + (round.getRoundIndex() + 1) + " / " + round.getRoundCount(), x, y + height * 16 / 38);
         int count = Math.min(round.getLineCount(), 9);
         int first = Math.max(0, round.getLineIndex() - count + 1);
         for (int slot = 0; slot < count; slot++) {
             int index = first + slot;
             gc.setFill(index < round.getLineIndex() || round.getInterlude() != null || round.isFinished() ? CYAN
                     : index == round.getLineIndex() ? GOLD : Color.web("#826b83"));
-            gc.fillRect(x - count * 6 + slot * 12, y + 24, 8, 3);
+            gc.fillRect(x - count * 6 + slot * 12, y + height * 24 / 38, 8, 3);
         }
         gc.setTextAlign(TextAlignment.LEFT);
     }
 
     private static void drawTray(GraphicsContext gc, GameWorld world, GameViewport view, boolean replying, boolean hints) {
-        double left = view.left(), bottom = view.bottom(), panel = Math.min(330, view.width() * .43);
+        double left = view.left(), bottom = view.bottom();
+        double panel = Math.min(LAYOUT.number("evidenceMaxWidth", 330), view.width() * .43);
         gc.setFill(INK);
         gc.fillRect(left, bottom - TRAY_HEIGHT, view.width(), TRAY_HEIGHT);
         if (replying) return;
-        double x = left + 29, y = bottom - 61;
+        double inset = LAYOUT.number("evidenceSideInset", 29);
+        double height = LAYOUT.number("evidenceHeight", 47);
+        double x = left + inset, y = bottom - LAYOUT.number("evidenceBottomInset", 14) - height;
         gc.setFill(Color.web("#28202f"));
-        gc.fillPolygon(new double[]{x, x + panel, x + panel - 12, x}, new double[]{y, y, y + 47, y + 47}, 4);
+        gc.fillPolygon(new double[]{x, x + panel, x + panel - 12, x}, new double[]{y, y, y + height, y + height}, 4);
         gc.setFill(GOLD);
-        gc.fillRect(x, y, 3, 47);
+        gc.fillRect(x, y, 3, height);
         var evidence = world.getTrialManager().getSelectedTruthBullet();
         if (evidence != null && evidence.getImage() != null && !evidence.getImage().isBlank()) {
             Image icon = EVIDENCE_IMAGES.computeIfAbsent(evidence.getImage(), ImageLoader::load);
             if (icon.getWidth() > 0 && icon.getHeight() > 0) {
                 double scale = Math.min(45 / icon.getWidth(), 33 / icon.getHeight());
                 double w = icon.getWidth() * scale, h = icon.getHeight() * scale;
-                gc.drawImage(icon, x + 29 - w / 2, y + 23 - h / 2, w, h);
+                gc.drawImage(icon, x + 29 - w / 2, y + (height - 1) / 2 - h / 2, w, h);
             }
         }
         gc.setFill(PAPER);
         gc.setFont(LABEL);
-        gc.fillText(evidence == null ? "No evidence equipped" : evidence.getTitle(), x + 60, y + 29, panel - 78);
+        gc.fillText(evidence == null ? "No evidence equipped" : evidence.getTitle(), x + 60, y + height - 18, panel - 78);
         if (hints) {
             gc.setTextAlign(TextAlignment.RIGHT);
             gc.setFont(SMALL);
-            gc.fillText("Click / Space   Slash    ·    Right click   Evidence cut", view.right() - 29, y + 19);
+            gc.fillText("Click / Space   Slash    ·    Right click   Evidence cut", view.right() - inset, y + 19);
             gc.setFill(CYAN);
-            gc.fillText("Tab   Switch evidence    ·    E   Case File", view.right() - 29, y + 41);
+            gc.fillText("Tab   Switch evidence    ·    E   Case File", view.right() - inset, y + 41);
             gc.setTextAlign(TextAlignment.LEFT);
         }
     }
 
     private static void drawReply(GraphicsContext gc, GameWorld world, GameViewport view, long now) {
-        double w = Math.min(710, view.width() - 78), x = (GameViewport.BASE_WIDTH - w) / 2;
-        double y = view.bottom() - 225;
+        double w = Math.min(LAYOUT.number("replyMaxWidth", 710), view.width() - 2 * LAYOUT.number("replySideInset", 39));
+        double x = (GameViewport.BASE_WIDTH - w) / 2;
+        double height = LAYOUT.number("replyHeight", 151);
+        double y = view.bottom() - LAYOUT.number("replyBottomInset", 74) - height;
         double[] xs = {x, x + w, x + w, x + w - 13, x};
-        double[] ys = {y, y, y + 138, y + 151, y + 151};
+        double[] ys = {y, y, y + height - 13, y + height, y + height};
         gc.setFill(INK.deriveColor(0, 1, 1, .96));
         gc.fillPolygon(xs, ys, xs.length);
         gc.setStroke(CYAN);
@@ -405,11 +420,11 @@ public final class SlashRebuttalRenderer {
         gc.fillText(world.getPlayer().getName(), x + 32, y + 32, w - 56);
         gc.setFont(REPLY);
         gc.setFill(PAPER);
-        replyPlayback.draw(gc, x + 24, y + 45, w - 48, 69, now);
+        replyPlayback.draw(gc, x + 24, y + 45, w - 48, height - 82, now);
         gc.setTextAlign(TextAlignment.RIGHT);
         gc.setFont(SMALL);
         gc.setFill(CYAN);
-        gc.fillText("Enter / Click   Continue", x + w - 24, y + 130);
+        gc.fillText("Enter / Click   Continue", x + w - 24, y + height - 21);
         gc.setTextAlign(TextAlignment.LEFT);
     }
 
@@ -553,7 +568,7 @@ public final class SlashRebuttalRenderer {
             gc.setFill(ERROR);
             gc.setFont(LABEL);
             gc.setTextAlign(TextAlignment.CENTER);
-            gc.fillText("Deflected", view.left() + view.width() / 2, 430);
+            gc.fillText("Deflected", view.left() + view.width() / 2, LAYOUT.number("deflectedY", 430));
         }
         gc.restore();
     }
@@ -596,18 +611,21 @@ public final class SlashRebuttalRenderer {
     private static void drawVerdict(GraphicsContext gc, GameViewport view, long age) {
         double a = ease(age / (150.0 * MILLIS));
         double cx = view.left() + view.width() / 2;
+        double y = LAYOUT.number("verdictTop", 249);
+        double halfWidth = LAYOUT.number("verdictWidth", 334) / 2;
+        double height = LAYOUT.number("verdictHeight", 60);
         gc.save();
         gc.setGlobalAlpha(a);
         gc.setFill(INK);
-        gc.fillPolygon(new double[]{cx - 150, cx + 162, cx + 145, cx - 167},
-                new double[]{249, 249, 309, 309}, 4);
+        gc.fillPolygon(new double[]{cx - halfWidth + 17, cx + halfWidth - 5, cx + halfWidth - 22, cx - halfWidth},
+                new double[]{y, y, y + height, y + height}, 4);
         gc.setStroke(GOLD);
         gc.setLineWidth(3);
-        gc.strokeLine(cx - 129, 308, cx + 129, 308);
+        gc.strokeLine(cx - halfWidth + 38, y + height - 1, cx + halfWidth - 38, y + height - 1);
         gc.setTextAlign(TextAlignment.CENTER);
         gc.setFont(TITLE);
         gc.setFill(GOLD);
-        gc.fillText("REBUTTAL CUT", cx, 289);
+        gc.fillText("REBUTTAL CUT", cx, y + height * 2 / 3);
         gc.restore();
     }
 

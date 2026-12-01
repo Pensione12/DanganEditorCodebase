@@ -8,7 +8,8 @@ import org.example.Map.Characters.Player;
 import org.example.Map.GameMap;
 import org.example.Map.Interactable;
 import org.example.Map.Objects.GameMapObject;
-import org.example.Map.Objects.Item;
+import org.example.Map.Objects.ItemPickup;
+import org.example.UI.View.Renderers.HUD.HudLayout;
 import org.example.World.GameWorld;
 import org.example.utils.ImageLoader;
 import org.slf4j.Logger;
@@ -19,7 +20,8 @@ public class DynamicRenderer {
     private static final Logger LOG = LoggerFactory.getLogger(DynamicRenderer.class);
     private static final double TILE_SIZE = 16;
     private static final Color CHARACTER_SHADOW = Color.rgb(33, 28, 40, 0.23);
-    private static final Image INTERACT_ICON = ImageLoader.load("/GameAssets/HUD/mark.png");
+    private static final HudLayout UI = HudLayout.section("exploration");
+    private static final Image INTERACT_ICON = UI.image("interactionIcon", "/GameAssets/HUD/mark.png");
 
     public static void render(GraphicsContext gc, GameWorld game, double seconds) {
         GameMap map = game.getCurrentMap();
@@ -46,9 +48,13 @@ public class DynamicRenderer {
         } else if (interactable instanceof GameMapObject object) {
             objectX = object.getX() + object.getWidth() / 2;
         }
-        double width = 16 * INTERACT_ICON.getWidth() / INTERACT_ICON.getHeight();
+        if (INTERACT_ICON == null) return;
+
+        double height = UI.number("interactionHeight", 16);
+        double width = UI.number("interactionWidth", 0);
+        if (width <= 0) width = height * INTERACT_ICON.getWidth() / INTERACT_ICON.getHeight();
         double lift = 2 * Math.sin(seconds * 5);
-        gc.drawImage(INTERACT_ICON, objectX - width / 2, objectY - 19 - lift, width, 16);
+        gc.drawImage(INTERACT_ICON, objectX - width / 2, objectY - UI.number("interactionLift", 19) - lift, width, height);
     }
 
     private static void renderCharacter(GraphicsContext gc, GameMapCharacter character, double seconds) {
@@ -81,10 +87,10 @@ public class DynamicRenderer {
 
     private static void renderItems(GraphicsContext gc, GameMap map, double seconds) {
         for (GameMapObject object : map.getObjects()) {
-            if (!(object instanceof Item item) || item.isPickedUp()) {
+            if (!(object instanceof ItemPickup item) || item.isPickedUp()) {
                 continue;
             }
-            Image sprite = ImageLoader.load(item.getImage());
+            Image sprite = ImageLoader.load(item.item().image());
             if (sprite.isError()) {
                 continue;
             }

@@ -1,7 +1,5 @@
 package org.example.Trial;
 
-import org.example.States.SpriteStates;
-
 /**
  * Represents a statement in nonstopdebate
  * A statement can have a contractiction or cant, it is not obligatory
@@ -34,7 +32,7 @@ public class NonStopDebateStatement {
     private String text;
     private final String contradictionEvidenceId;
     private final boolean weakPoint;
-    private SpriteStates emotion;
+    private String poseId;
     private String entrance;
     private record Segment(String text, Integer showAtMs, String targetId, String targetKind,
                            Integer activeFromMs, Integer activeUntilMs) {}
@@ -123,7 +121,7 @@ public class NonStopDebateStatement {
         return weakPoint || targetId != null;
     }
 
-    public SpriteStates getEmotion() {
-        return emotion;
+    public String getPoseId() {
+        return poseId;
     }
 }

@@ -12,7 +12,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
@@ -66,10 +68,10 @@ public class TrialManager {
     private int selectedChoiceIndex = 0;
 
     private int health;
-    private final int maxHealth = 8;
+    private int maxHealth = TrialData.DEFAULT_MAX_HEALTH;
 
     private int timeLeft;
-    private final int maxTime = 300;
+    private int maxTime = TrialData.DEFAULT_TIME_LIMIT_SECONDS;
 
     private SlashRebuttal activeRebuttal;
     private Timeline timer;
@@ -101,9 +103,7 @@ public class TrialManager {
 
     public void initTrial(String trialPath, DialogueManager dialogueManager, EvidenceManager investigationEvidence) {
         LOG.info("INFO: Starting trial...\n {}", trialPath);
-        TrialData trial = TrialLoader.load(trialPath);
-        createTruthBulletsFromEvidence(investigationEvidence);
-        startTrial(trial, dialogueManager);
+        startTrial(TrialLoader.load(trialPath), dialogueManager, investigationEvidence);
     }
 
     /**
@@ -115,42 +115,51 @@ public class TrialManager {
      * @param trial trial data loaded from JSON
      */
     public void startTrial(TrialData trial, DialogueManager dialogueManager) {
+        startTrial(trial, dialogueManager, null);
+    }
+
+    private void startTrial(TrialData trial, DialogueManager dialogueManager, EvidenceManager investigationEvidence) {
         if (trial == null || trial.getSteps() == null || trial.getSteps().isEmpty()) {
             LOG.warn("WARNING: Cannot start an empty trial");
             return;
         }
 
-        this.activeTrial = trial;
-        this.currentStepIndex = 0;
-        this.active = true;
-        this.activeDebate = null;
-        this.health = maxHealth;
-        this.timeLeft = maxTime;
+        createTruthBullets(trial, investigationEvidence);
+        beginTrial(trial, dialogueManager);
+    }
+
+    private void beginTrial(TrialData trial, DialogueManager dialogueManager) {
+        activeTrial = trial;
+        currentStepIndex = 0;
+        active = true;
+        activeDebate = null;
+        selectedBulletIndex = 0;
+        maxHealth = trial.getMaxHealth();
+        maxTime = trial.getTimeLimitSeconds();
+        resetTrialStats();
 
         startTrialTimer(dialogueManager);
         beginCurrentStep(dialogueManager);
     }
 
-    private void createTruthBulletsFromEvidence(EvidenceManager investigationEvidence) {
+    private void createTruthBullets(TrialData trial, EvidenceManager investigationEvidence) {
+        List<Evidence> evidence = new ArrayList<>();
+        if (investigationEvidence != null) {
+            evidence.addAll(investigationEvidence.getEvidenceList());
+        }
+        evidence.addAll(trial.getStartingEvidence());
+
         truthBullets.clear();
-        selectedBulletIndex = 0;
-
-        if (investigationEvidence == null) {
-            return;
-        }
-
-        for (Evidence evidence : investigationEvidence.getEvidenceList()) {
-            if (evidence == null) {
+        Set<String> addedIds = new HashSet<>();
+        for (Evidence entry : evidence) {
+            if (entry == null || entry.isHidden() || entry.getId() == null || entry.getId().isBlank()) {
                 continue;
             }
-
-            if (evidence.isHidden()) {
-                continue;
+            if (addedIds.add(entry.getId())) {
+                truthBullets.add(new TruthBullet(entry));
             }
-
-            truthBullets.add(new TruthBullet(evidence));
         }
-        LOG.info("INFO: Created {} truth bullets from investigation evidence", truthBullets.size());
+        LOG.info("Created {} truth bullets", truthBullets.size());
     }
 
     public int getSelectedChoiceIndex() {
@@ -463,8 +472,7 @@ public class TrialManager {
     public void retry(DialogueManager dialogue) {
         if (!hasFailed()) return;
         dialogue.endDialogue();
-        selectedBulletIndex = 0;
-        startTrial(activeTrial, dialogue);
+        beginTrial(activeTrial, dialogue);
     }
 
     public String getChoiceQuestion() {

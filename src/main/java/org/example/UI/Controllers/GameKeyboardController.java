@@ -15,11 +15,10 @@ import org.example.Map.GameMap;
 import org.example.Map.Interactable;
 import org.example.Map.Interaction;
 import org.example.Save.SaveManager;
-import org.example.States.GameStates;
 import org.example.States.TrialState;
 import org.example.Trial.Choice;
-import org.example.Trial.Evidence;
 import org.example.Trial.NonStopDebate;
+import org.example.UI.View.Renderers.HUD.InventoryHUDRenderer;
 import org.example.UI.View.Renderers.HUD.TrialHUDRenderer;
 import org.example.UI.View.Renderers.HUD.SlashRebuttalRenderer;
 import org.example.UI.View.Renderers.HUD.RebuttalBlade;
@@ -42,11 +41,13 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
     private static final Logger LOG = LoggerFactory.getLogger(GameKeyboardController.class);
 
     private final GameWorld game;
+    private final InventoryHUDRenderer inventory;
     private RebuttalBlade.Stroke rebuttalBlade;
     private final SoundEffects effects = new SoundEffects();
     private final PauseTransition impact = new PauseTransition(Duration.millis(TruthBulletEffects.TRAVEL_MILLIS));
-    public GameKeyboardController(GameWorld game) {
+    public GameKeyboardController(GameWorld game, InventoryHUDRenderer inventory) {
         this.game = game;
+        this.inventory = inventory;
         effects.preloadAll();
     }
 
@@ -105,7 +106,7 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
         }
     }
 
-    public void finishRebuttal() {
+    public void finishTrialMinigame() {
         game.getTrialManager().continueAfterMinigame(game.getDialogueManager());
         handleTrialFinished();
     }
@@ -123,11 +124,17 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
      */
     @Override
     public void handle(KeyEvent keyEvent) {
-        if (!held.add(keyEvent.getCode())) {
+        boolean firstPress = held.add(keyEvent.getCode());
+        var dialogue = game.getDialogueManager();
+        boolean trialActive = game.getTrialManager().isActive();
+        if (game.isInventoryOpen() && !dialogue.isActive() && !trialActive) {
+            handleInventoryInput(keyEvent, firstPress);
+            return;
+        }
+        if (!firstPress) {
             keyEvent.consume();
             return;
         }
-        var dialogue = game.getDialogueManager();
         if (dialogue.isActive()) {
             switch (keyEvent.getCode()) {
                 case F -> dialogue.toggleAuto();
@@ -137,20 +144,28 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
             keyEvent.consume();
             return;
         }
-        if (game.getTrialManager().isActive()) {
+        if (trialActive) {
             handleTrialInput(keyEvent);
             return;
         }
 
-        if (game.isInventoryOpen()) {
-            if (keyEvent.getCode() == KeyCode.TAB || keyEvent.getCode() == KeyCode.ESCAPE) {
-                game.toggleInventory();
-            }
-            keyEvent.consume();
-            return;
-        }
-
         handleMapInput(keyEvent);
+    }
+
+    private void handleInventoryInput(KeyEvent event, boolean firstPress) {
+        var items = game.getPlayer().getInventory();
+        switch (event.getCode()) {
+            case TAB, ESCAPE -> {
+                if (firstPress) game.toggleInventory();
+            }
+            case LEFT, A -> inventory.move(items, -1, 0);
+            case RIGHT, D -> inventory.move(items, 1, 0);
+            case UP, W -> inventory.move(items, 0, -1);
+            case DOWN, S -> inventory.move(items, 0, 1);
+            case PAGE_UP -> inventory.scrollDescription(-1);
+            case PAGE_DOWN -> inventory.scrollDescription(1);
+        }
+        event.consume();
     }
 
     /**
@@ -179,41 +194,12 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
                 Interaction interaction = new Interaction(game.getPlayer(), game);
                 interaction.doInteraction(interactable);
             }
-            case T -> {
-                if (game.getEvidenceManager().getEvidenceById("marks") == null) {
-                    game.getEvidenceManager().addEvidence(new Evidence(
-                            "marks",
-                            "Кровавый топор",
-                            "Топор найден в туалете, на нём окрв.отпечатки Нэкомару",
-                            false, "/GameAssets/Trial/fireaxe.png"
-                    ));
-                }
-
-                if (game.getEvidenceManager().getEvidenceById("nagito") == null) {
-                    game.getEvidenceManager().addEvidence(new Evidence(
-                            "nagito",
-                            "Смазанные отпечатки",
-                            "Кто-то скрыл следы",
-                            false, "/GameAssets/Trial/misleading.png"
-                    ));
-                }
-
-                if (game.getEvidenceManager().getEvidenceById("correct") == null) {
-                    game.getEvidenceManager().addEvidence(new Evidence(
-                            "correct",
-                            "Показания Каэде",
-                            "Каэде видела как они шли в сад",
-                            false, "/GameAssets/Trial/nagitonekomaru.png"
-                    ));
-                }
-
-                game.getTrialManager().initTrial(
-                        game.getStoryManager().getTrialPath(),
-                        game.getDialogueManager(),
-                        game.getEvidenceManager()
-                );
-            }
-            case TAB -> game.toggleInventory();
+            case T -> game.getTrialManager().initTrial(
+                    game.getStoryManager().getTrialPath(),
+                    game.getDialogueManager(),
+                    game.getEvidenceManager()
+            );
+            case TAB -> handleInventoryInput(keyEvent, true);
             case U -> SaveManager.load(game);
             case L -> LoggerController.toggle();
         }
@@ -358,8 +344,7 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
 
                     if (choice != null && choice.isCorrect()) {
                         game.getTrialManager().heal(1);
-                        game.getTrialManager().continueAfterMinigame(
-                                game.getDialogueManager());
+                        finishTrialMinigame();
                     } else if (choice != null) {
                         game.getTrialManager().damage(1);
                         game.getDialogueManager().startDialogue(choice.getWrong_dialogue());
@@ -381,8 +366,8 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
         }
 
         game.getStoryManager().advanceAfterTrial();
-        GameWorldLoader.loadDay(game);
-        game.setCurrent_phaze(GameStates.DAILYLIFE);
+        game.setCurrent_phaze(game.getStoryManager().getDayPhase());
+        GameWorldLoader.enterDay(game);
     }
 }
 

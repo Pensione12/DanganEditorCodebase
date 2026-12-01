@@ -1,7 +1,6 @@
 package org.example.Dialogue;
 
 import org.example.States.DialogueType;
-import org.example.States.SpriteStates;
 
 /**
  * Represents a dialogue line
@@ -10,8 +9,7 @@ public class DialogueLine {
 
     @com.google.gson.annotations.SerializedName(value = "speaker", alternate = "speakerId")
     private final String speaker;
-    @com.google.gson.annotations.SerializedName(value = "emotion", alternate = "poseId")
-    private final SpriteStates emotion;
+    private final String poseId;
     private final String text;
     private final DialogueType type;
     private String id;
@@ -24,13 +22,13 @@ public class DialogueLine {
     /**
      * Constuctor.
      * @param speaker Name of character speaking (needs to be pretty much precise) .
-     * @param emotion Its sprite to use.
+     * @param poseId Portrait ID from the character catalog.
      * @param text Text of dialogue.
      * @param type Colour of text depending on context of text.
      */
-    public DialogueLine(String speaker, SpriteStates emotion, String text, DialogueType type) {
+    public DialogueLine(String speaker, String poseId, String text, DialogueType type) {
         this.speaker = speaker;
-        this.emotion = emotion;
+        this.poseId = poseId;
         this.text = text;
         this.type = type;
     }
@@ -39,8 +37,8 @@ public class DialogueLine {
         return speaker;
     }
 
-    public SpriteStates getEmotion() {
-        return emotion;
+    public String getPoseId() {
+        return poseId;
     }
 
     public String getText() {

@@ -1,7 +1,7 @@
 package org.example.Trial;
 
 /**
- * Represents a piece of evidence collected during investigation using {@link org.example.Map.Objects.Item}
+ * Represents a piece of evidence collected during investigation using {@link org.example.Inventory.InventoryItem}
  * Evidence can later be used in trial minimodes
  */
 public class Evidence {

@@ -54,7 +54,7 @@ public class GameView {
     private final GraphicsContext gc;
     private final Canvas canvas;
     private final AnimationTimer timer;
-    private final GameMusic music = new GameMusic();
+    private final GameMusic music = GameMusic.getInstance();
     private final GameKeyboardController keyboard;
     private final InventoryHUDRenderer inventory = new InventoryHUDRenderer();
     private final EnumSet<KeyCode> movementKeys = EnumSet.noneOf(KeyCode.class);
@@ -75,7 +75,7 @@ public class GameView {
         canvas.heightProperty().bind(pane.heightProperty());
         scene = new Scene(pane, GameViewport.BASE_WIDTH, GameViewport.BASE_HEIGHT);
 
-        keyboard = new GameKeyboardController(world);
+        keyboard = new GameKeyboardController(world, inventory);
         scene.setOnKeyPressed(keyboard);
         scene.addEventFilter(KeyEvent.KEY_PRESSED, this::trackMovementKey);
         scene.setOnKeyReleased(event -> {
@@ -163,10 +163,10 @@ public class GameView {
             TrialHUDRenderer.render(gc, world, view);
             if (!trial.hasFailed() && TrialHUDRenderer.isCorrectHitFinished()) {
                 TrialHUDRenderer.resetCorrectHitFinished();
-                trial.continueAfterMinigame(world.getDialogueManager());
+                keyboard.finishTrialMinigame();
             } else if (rebuttal && SlashRebuttalRenderer.isSuccessAnimationFinished(
                     trial.getActiveRebuttal(), System.nanoTime())) {
-                keyboard.finishRebuttal();
+                keyboard.finishTrialMinigame();
             }
             return;
         }
@@ -204,24 +204,13 @@ public class GameView {
     }
 
     private void trackMovementKey(KeyEvent event) {
-        if (isExplorationInventoryOpen()) {
-            var items = world.getPlayer().getInventory();
-            switch (event.getCode()) {
-                case LEFT -> inventory.move(items, -1, 0);
-                case RIGHT -> inventory.move(items, 1, 0);
-                case UP -> inventory.move(items, 0, -1);
-                case DOWN -> inventory.move(items, 0, 1);
-                default -> { return; }
-            }
-            event.consume();
+        if (world.isInventoryOpen() || world.getTrialManager().isActive() || world.getDialogueManager().isActive()) {
             return;
         }
         switch (event.getCode()) {
             case W, A, S, D -> {
-                if (!world.getTrialManager().isActive() && !world.getDialogueManager().isActive()) {
-                    movementKeys.add(event.getCode());
-                    event.consume();
-                }
+                movementKeys.add(event.getCode());
+                event.consume();
             }
         }
     }

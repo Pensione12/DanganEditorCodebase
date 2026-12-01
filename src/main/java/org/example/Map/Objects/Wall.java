@@ -15,7 +15,7 @@ public class Wall extends GameMapObject implements Colideable {
      * @param x location on x axis
      * @param y on y axis
      */
-    public Wall(double width, double height, int x, int y) {
+    public Wall(double width, double height, double x, double y) {
         super(width, height, x, y);
     }
 

@@ -5,14 +5,14 @@ import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.ArcType;
 import org.example.UI.View.GameViewport;
-import org.example.utils.ImageLoader;
 
 /** Animates a truth bullet nose-first from the right edge to the captured reticle. */
 public final class TruthBulletEffects {
     public static final int TRAVEL_MILLIS = 235;
     static final int CONTACT_MILLIS = 55;
     private static final int BURST_MILLIS = 480;
-    private static final Image BULLET = ImageLoader.load("/GameAssets/HUD/bullet.png");
+    private static final HudLayout UI = HudLayout.section("trialEffects");
+    private static final Image BULLET = UI.image("bulletImage", "/GameAssets/HUD/bullet.png");
     private static final Color GOLD = Color.web("#ffbd39");
     private static final Color HOT = Color.web("#fff5bb");
     private static final Color AMBER = Color.web("#ee7c24");
@@ -74,10 +74,13 @@ public final class TruthBulletEffects {
     }
 
     private static void drawShell(GraphicsContext gc) {
+        if (BULLET == null) return;
+
+        double width = UI.number("bulletWidth", 54);
         gc.save();
-        // The tip in bullet.png sits at the lower left. Pin it to the local origin.
-        gc.rotate(41.5);
-        gc.drawImage(BULLET, -.5, -46, 54, 54 * BULLET.getHeight() / BULLET.getWidth());
+        gc.rotate(UI.number("bulletAngle", 41.5));
+        gc.drawImage(BULLET, UI.number("bulletX", -.5), UI.number("bulletY", -46),
+                width, width * BULLET.getHeight() / BULLET.getWidth());
         gc.restore();
     }
 

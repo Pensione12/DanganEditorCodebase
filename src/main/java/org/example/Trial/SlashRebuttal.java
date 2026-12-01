@@ -1,7 +1,5 @@
 package org.example.Trial;
 
-import org.example.States.SpriteStates;
-
 import java.util.List;
 
 /** A rebuttal duel with rounds of cuttable arguments and one decisive claim. */
@@ -19,7 +17,7 @@ public final class SlashRebuttal {
     }
 
     public record Line(String text, String speaker, String target, String evidenceId,
-                       Integer durationMs, SpriteStates emotion, Integer cuts) {
+                       Integer durationMs, String poseId, Integer cuts) {
         public boolean isWeakPoint() {
             return target != null;
         }

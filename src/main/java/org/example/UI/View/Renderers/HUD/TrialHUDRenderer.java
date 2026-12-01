@@ -2,6 +2,7 @@ package org.example.UI.View.Renderers.HUD;
 
 import javafx.scene.canvas.GraphicsContext;
 import javafx.geometry.Bounds;
+import javafx.geometry.Rectangle2D;
 import javafx.geometry.Point2D;
 import org.example.UI.View.GameViewport;
 import javafx.scene.image.Image;
@@ -10,7 +11,6 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.TextAlignment;
 import org.example.Dialogue.DialogueLine;
-import org.example.Map.Characters.GameMapCharacter;
 import org.example.States.DialogueType;
 import org.example.States.TrialState;
 import org.example.Trial.NonStopDebate;
@@ -19,9 +19,7 @@ import org.example.Trial.TrialManager;
 import org.example.Trial.TruthBullet;
 import org.example.World.GameWorld;
 import org.example.Trial.Choice;
-import org.example.utils.ImageLoader;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.example.utils.PortraitLoader;
 
 import java.util.List;
 import java.util.Objects;
@@ -39,16 +37,21 @@ import java.util.Objects;
  * called every frame from {@link org.example.UI.View.GameView}
  */
 public class TrialHUDRenderer {
-    private static final Logger LOG = LoggerFactory.getLogger(TrialHUDRenderer.class);
 
-    private static final Image trialHudImage = ImageLoader.load("/GameAssets/HUD/trial_hud.png");
-    private static final Image trialBackgroundImage = ImageLoader.load("/GameAssets/HUD/trial_background.jpg");
-    private static final Image decoImage = ImageLoader.load("/GameAssets/HUD/deco.png");
-    private static final Image cursorCrossImage = ImageLoader.load("/GameAssets/HUD/the cross.png");
-    private static final Image counterFace = ImageLoader.load("/GameAssets/HUD/counter_face.png");
-    private static final Image counterImage = ImageLoader.load("/GameAssets/HUD/counter.png");
-    private static final Image nonstopHudImage = ImageLoader.load("/GameAssets/HUD/nonstopdebatehud.png");
-    private static final Image breakImage = ImageLoader.load("/GameAssets/HUD/break.png");
+    private static final HudLayout TRIAL = HudLayout.section("trial");
+    private static final HudLayout DEBATE = HudLayout.section("debate");
+    private static final HudLayout EFFECTS = HudLayout.section("trialEffects");
+
+    private static final Image trialFrame = TRIAL.image("dialogueFrameImage", "/GameAssets/HUD/trial_hud.png");
+    private static final Image dialoguePanel = TRIAL.image("dialoguePanelImage", null);
+    private static final Image trialBackground = TRIAL.image("backgroundImage", "/GameAssets/HUD/trial_background.jpg");
+    private static final Image decoration = TRIAL.image("decorationImage", "/GameAssets/HUD/deco.png");
+    private static final Image debateFrame = DEBATE.image("frameImage", "/GameAssets/HUD/nonstopdebatehud.png");
+    private static final Image cursor = DEBATE.image("cursorImage", "/GameAssets/HUD/the cross.png");
+    private static final Image counterPortrait = EFFECTS.image("counterPortraitImage", "/GameAssets/HUD/counter_face.png");
+    private static final Image counterBackground = EFFECTS.image("counterBackgroundImage", "/GameAssets/HUD/counter.png");
+    private static final Image counterWord = EFFECTS.image("counterWordImage", "/GameAssets/HUD/counter.png");
+    private static final Image breakImage = EFFECTS.image("breakImage", "/GameAssets/HUD/break.png");
 
     private static final long MILLIS = 1_000_000L;
     private static final long BULLET_FLIGHT = TruthBulletEffects.TRAVEL_MILLIS * MILLIS;
@@ -117,7 +120,7 @@ public class TrialHUDRenderer {
         visibleTextWidth = 0;
         outgoingLeft = outgoingRight = 0;
         long now = System.nanoTime();
-        view.cover(gc, trialBackgroundImage);
+        if (trialBackground != null) view.cover(gc, trialBackground);
         drawDeco(gc, now);
 
         TrialManager trialManager = world.getTrialManager();
@@ -168,31 +171,32 @@ public class TrialHUDRenderer {
 
     private static void drawFailure(GraphicsContext gc, GameViewport view, TrialManager trial) {
         double center = GameViewport.BASE_WIDTH / 2.0;
-        double width = 610;
+        double width = TRIAL.number("failureWidth", 610);
         double left = center - width / 2;
-        double top = GameViewport.BASE_HEIGHT / 2.0 - 106;
+        double height = TRIAL.number("failureHeight", 212);
+        double top = GameViewport.BASE_HEIGHT / 2.0 - height / 2;
         String verdict = trial.getHealth() <= 0 ? "Insufficient evidence" : "Time expired";
 
         gc.save();
         gc.setFill(Color.rgb(9, 6, 14, .73));
         gc.fillRect(view.left(), view.top(), view.width(), view.height());
         gc.setFill(Color.rgb(29, 19, 39, .97));
-        gc.fillRoundRect(left, top, width, 212, 22, 22);
+        gc.fillRoundRect(left, top, width, height, 22, 22);
         gc.setStroke(REJECTED_COLOR);
         gc.setLineWidth(2);
-        gc.strokeRoundRect(left, top, width, 212, 22, 22);
+        gc.strokeRoundRect(left, top, width, height, 22, 22);
         gc.setTextAlign(TextAlignment.CENTER);
         gc.setFill(REJECTED_COLOR);
         gc.setFont(Font.font("Arial", FontWeight.EXTRA_BOLD, 16));
-        gc.fillText("TRIAL SUSPENDED", center, top + 52);
+        gc.fillText("TRIAL SUSPENDED", center, top + height * 52 / 212);
         gc.setFill(Color.WHITE);
         gc.setFont(Font.font("Arial", FontWeight.EXTRA_BOLD, 40));
-        gc.fillText(verdict, center, top + 109);
+        gc.fillText(verdict, center, top + height * 109 / 212);
         gc.setStroke(Color.rgb(255, 120, 156, .35));
-        gc.strokeLine(left + 37, top + 140, left + width - 37, top + 140);
+        gc.strokeLine(left + 37, top + height * 140 / 212, left + width - 37, top + height * 140 / 212);
         gc.setFont(Font.font("Arial", FontWeight.BOLD, 20));
-        gc.fillText("ENTER  Retry trial", center - 127, top + 178);
-        gc.fillText("ESC  Return to map", center + 127, top + 178);
+        gc.fillText("ENTER  Retry trial", center - width * 127 / 610, top + height * 178 / 212);
+        gc.fillText("ESC  Return to map", center + width * 127 / 610, top + height * 178 / 212);
         gc.restore();
     }
 
@@ -218,14 +222,17 @@ public class TrialHUDRenderer {
         gc.save();
         gc.translate(28 * accent * accent, 0);
         gc.setGlobalAlpha(1 - .25 * accent);
-        drawCurrentSpeakerSprite(gc, world, curLine, view);
+        drawPortrait(gc, view, curLine.getSpeaker(), curLine.getPoseId());
         gc.restore();
         drawTrialHudImage(gc, view);
         if (curLine.getType() != DialogueType.NARRATION) drawSpeakerName(gc, curLine.getSpeaker(), view);
         gc.setFill(getDialogueColor(curLine.getType()));
-        gc.setFont(Font.font("Arial", FontWeight.BOLD, 22));
+        gc.setFont(Font.font("Arial", FontWeight.BOLD, TRIAL.number("dialogueFontSize", 22)));
+        double left = TRIAL.number("dialogueTextLeft", 116);
+        double right = TRIAL.number("dialogueTextRight", 149);
         if (world.getDialogueManager().playback().draw(gc,
-                view.left() + 116, view.bottom() - 109, view.width() - 265, 76, now)) {
+                view.left() + left, view.bottom() - TRIAL.number("dialogueTextBottom", 109),
+                view.width() - left - right, TRIAL.number("dialogueTextHeight", 76), now)) {
             drawHelpText(gc, view);
         }
     }
@@ -239,12 +246,14 @@ public class TrialHUDRenderer {
 
         int selected = trialManager.getSelectedChoiceIndex();
 
-        double boxW = Math.min(820, view.width() - 150);
-        double optionH = 52;
-        double gap = 12;
+        double boxW = Math.min(TRIAL.number("choiceMaxWidth", 820), view.width() - 2 * TRIAL.number("choiceSideMargin", 75));
+        double optionH = TRIAL.number("choiceRowHeight", 52);
+        double gap = TRIAL.number("choiceRowGap", 12);
 
         double startX = (GameViewport.BASE_WIDTH - boxW) / 2.0;
-        double startY = view.bottom() - 270;
+        double startY = view.bottom() - TRIAL.number("choiceBottom", 270);
+        double optionBaseline = optionH * 34 / 52;
+        double textInset = TRIAL.number("choiceTextInset", 65);
 
         String question = trialManager.getChoiceQuestion();
 
@@ -253,10 +262,10 @@ public class TrialHUDRenderer {
         if (question != null && !question.isBlank()) {
             gc.setStroke(Color.BLACK);
             gc.setLineWidth(5);
-            gc.strokeText(question, startX, startY - 28, boxW);
+            gc.strokeText(question, startX, startY - TRIAL.number("choiceQuestionGap", 28), boxW);
 
             gc.setFill(Color.WHITE);
-            gc.fillText(question, startX, startY - 28, boxW);
+            gc.fillText(question, startX, startY - TRIAL.number("choiceQuestionGap", 28), boxW);
         }
 
         gc.setFont(Font.font("Arial", FontWeight.EXTRA_BOLD, 22));
@@ -279,10 +288,10 @@ public class TrialHUDRenderer {
             gc.setFill(Color.WHITE);
 
             if (isSelected) {
-                gc.fillText("▶", startX + 20, y + 34);
+                gc.fillText("▶", startX + TRIAL.number("choiceMarkerInset", 20), y + optionBaseline);
             }
 
-            gc.fillText(choices.get(i).getText(), startX + 65, y + 34, boxW - 95);
+            gc.fillText(choices.get(i).getText(), startX + textInset, y + optionBaseline, boxW - textInset - TRIAL.number("choiceTextRightInset", 30));
         }
     }
 
@@ -321,7 +330,8 @@ public class TrialHUDRenderer {
                     ? 1 - progress(debate.getStatementAge(), debate.timing().entry()) : 0;
             gc.translate(16 * accent * accent, 0);
             gc.setGlobalAlpha(1 - .18 * accent);
-            drawDebateSpeakerSprite(gc, world, debate.getCurrentStatement(), view);
+            var statement = debate.getCurrentStatement();
+            drawPortrait(gc, view, statement.getSpeaker(), statement.getPoseId());
             gc.restore();
         }
         gc.save();
@@ -397,19 +407,33 @@ public class TrialHUDRenderer {
     /** The original COUNTER composition, using its two atlas regions and separate portrait. */
     private static void drawCounterCutIn(GraphicsContext gc, GameViewport view) {
         gc.save();
-        // Stay inside each atlas cell so linear filtering cannot sample its opaque teal gutter.
-        gc.drawImage(counterImage, 521, 578, 459, 547,
-                view.left() - 20, view.top() - view.height() / 6, view.width() + 40, view.height() * 7 / 6);
-        double wordWidth = Math.min(view.width() * .65, view.height() * 1.04);
-        double wordHeight = wordWidth * 590 / 790;
-        gc.drawImage(counterImage, 21, 1151, 790, 590, view.left() + 10,
-                288 - wordHeight / 2, wordWidth, wordHeight);
-        double faceSize = Math.min(view.height() * 1.17, view.width() * .91);
-        gc.save();
-        gc.translate(view.right() - faceSize * .29, 330);
-        gc.rotate(-8);
-        gc.drawImage(counterFace, -faceSize / 2, -faceSize / 2, faceSize, faceSize);
-        gc.restore();
+        double bleed = EFFECTS.number("counterBackgroundBleed", 20);
+        double top = view.height() * EFFECTS.number("counterBackgroundTopRatio", 0.16666666666666666);
+        drawCutInImage(gc, counterBackground, "counterBackground",
+                view.left() - bleed, view.top() - top, view.width() + 2 * bleed, view.height() + top);
+
+        double wordWidth = Math.min(view.width() * EFFECTS.number("counterWordWidthRatio", 0.65),
+                view.height() * EFFECTS.number("counterWordMaxHeightRatio", 1.04));
+        double wordHeight = wordWidth * EFFECTS.number("counterWordAspectHeight", 590.0 / 790);
+        double wordX = view.left() + EFFECTS.number("counterWordLeft", 10);
+        double wordY = EFFECTS.number("counterWordCenterY", 288);
+        if (counterWord != null) {
+            drawCutInImage(gc, counterWord, "counterWord", wordX, wordY - wordHeight / 2, wordWidth, wordHeight);
+        } else {
+            gc.setFill(Color.GOLD);
+            gc.setFont(Font.font("Arial", FontWeight.EXTRA_BOLD, 64));
+            gc.fillText("COUNTER", wordX, wordY, wordWidth);
+        }
+
+        if (counterPortrait != null) {
+            double faceSize = Math.min(view.height() * EFFECTS.number("counterPortraitHeightRatio", 1.17),
+                    view.width() * EFFECTS.number("counterPortraitWidthRatio", 0.91));
+            gc.save();
+            gc.translate(view.right() - faceSize * EFFECTS.number("counterPortraitRightRatio", 0.29), EFFECTS.number("counterPortraitCenterY", 330));
+            gc.rotate(EFFECTS.number("counterPortraitAngle", -8));
+            gc.drawImage(counterPortrait, -faceSize / 2, -faceSize / 2, faceSize, faceSize);
+            gc.restore();
+        }
         gc.restore();
     }
 
@@ -418,21 +442,48 @@ public class TrialHUDRenderer {
         gc.setFill(Color.rgb(0, 0, 0, .80));
         gc.fillRect(view.left() - 20, view.top(), view.width() + 40, view.height());
         double size = .75 + exit * .35;
-        double w = 560 * size, h = 85 * size;
-        double x = 400 - w / 2, y = 292.5 - h / 2;
+        double w = EFFECTS.number("breakWidth", 560) * size, h = EFFECTS.number("breakHeight", 85) * size;
+        double x = EFFECTS.number("breakCenterX", 400) - w / 2, y = EFFECTS.number("breakCenterY", 292.5) - h / 2;
         gc.setGlobalAlpha(.85 * Math.min(1, exit * 2));
         gc.setFill(Color.rgb(0, 0, 0, .9));
         gc.fillRoundRect(x - 80, y - 60, w + 160, h + 120, 24, 24);
-        gc.drawImage(breakImage, 10, 2100, 950, 85, x, y, w, h);
+        if (breakImage != null) {
+            drawCutInImage(gc, breakImage, "break", x, y, w, h);
+        } else {
+            gc.setFill(Color.WHITE);
+            gc.setTextAlign(TextAlignment.CENTER);
+            gc.setFont(Font.font("Arial", FontWeight.EXTRA_BOLD, h * .7));
+            gc.fillText("BREAK", x + w / 2, y + h * .75);
+        }
         gc.restore();
+    }
+
+    private static void drawCutInImage(GraphicsContext gc, Image image, String layer,
+                                       double x, double y, double width, double height) {
+        if (image == null) return;
+
+        var source = switch (layer) {
+            case "counterBackground" -> new Rectangle2D(521, 578, 459, 547);
+            case "counterWord" -> new Rectangle2D(21, 1151, 790, 590);
+            default -> new Rectangle2D(10, 2100, 950, 85);
+        };
+        double sx = EFFECTS.number(layer + "SourceX", source.getMinX());
+        double sy = EFFECTS.number(layer + "SourceY", source.getMinY());
+        double sw = EFFECTS.number(layer + "SourceWidth", source.getWidth());
+        double sh = EFFECTS.number(layer + "SourceHeight", source.getHeight());
+        if (sx >= 0 && sy >= 0 && sw > 0 && sh > 0 && sx + sw <= image.getWidth() && sy + sh <= image.getHeight()) {
+            gc.drawImage(image, sx, sy, sw, sh, x, y, width, height);
+        } else {
+            gc.drawImage(image, x, y, width, height);
+        }
     }
 
     private static void drawShotFeedback(GraphicsContext gc, GameViewport view, long impactAge) {
         double appear = progress(impactAge, 100 * MILLIS);
         double exit = progress(impactAge - (REJECTED_DURATION - 150 * MILLIS), 150 * MILLIS);
-        double width = 350;
+        double width = DEBATE.number("feedbackWidth", 350);
         double x = (GameViewport.BASE_WIDTH - width) / 2;
-        double y = view.bottom() - 205 + (1 - appear) * 12;
+        double y = view.bottom() - DEBATE.number("feedbackBottom", 205) + (1 - appear) * 12;
         String label = bulletHitStatement ? "EVIDENCE REJECTED  ·  −1 LIFE" : "MISSED  ·  −1 LIFE";
 
         gc.save();
@@ -448,13 +499,15 @@ public class TrialHUDRenderer {
     }
 
     private static void drawDebateControls(GraphicsContext gc, GameViewport view) {
-        double x = view.right() - 355;
-        double y = view.bottom() - 76;
+        double x = view.right() - DEBATE.number("controlsRight", 355);
+        double y = view.bottom() - DEBATE.number("controlsBottom", 76);
+        double width = DEBATE.number("controlsWidth", 328);
+        double height = DEBATE.number("controlsHeight", 35);
         gc.setFill(Color.rgb(16, 14, 24, .92));
-        gc.fillRoundRect(x, y, 328, 35, 8, 8);
+        gc.fillRoundRect(x, y, width, height, 8, 8);
         gc.setFill(Color.WHITE);
         gc.setFont(Font.font("Arial", FontWeight.BOLD, 15));
-        gc.fillText("E  Case file     TAB  Evidence     SPACE  Fire", x + 13, y + 23, 302);
+        gc.fillText("E  Case file     TAB  Evidence     SPACE  Fire", x + 13, y + height * 23 / 35, width - 26);
     }
 
     public static void resetCorrectHitFinished() {
@@ -475,18 +528,39 @@ public class TrialHUDRenderer {
     }
 
     private static void drawTrialHudImage(GraphicsContext gc, GameViewport view) {
-        view.frame(gc, trialHudImage, 172, 132, 110, 138);
+        if (dialoguePanel == null && trialFrame != null) {
+            view.frame(gc, trialFrame, TRIAL.number("dialogueFrameLeftCap", 172), TRIAL.number("dialogueFrameRightCap", 132),
+                    TRIAL.number("dialogueFrameTopCap", 110), TRIAL.number("dialogueFrameBottomCap", 138));
+            return;
+        }
+
+        double x = view.left() + TRIAL.number("dialoguePanelLeft", 96);
+        double width = view.right() - x - TRIAL.number("dialoguePanelRight", 125);
+        double height = TRIAL.number("dialoguePanelHeight", 114);
+        double y = view.bottom() - TRIAL.number("dialoguePanelBottomInset", 22) - height;
+        if (dialoguePanel != null) {
+            gc.drawImage(dialoguePanel, x, y, width, height);
+        } else {
+            gc.setFill(Color.rgb(20, 17, 29, .94));
+            gc.fillRoundRect(x, y, width, height, 12, 12);
+            gc.setStroke(Color.rgb(118, 213, 230, .7));
+            gc.strokeRoundRect(x, y, width, height, 12, 12);
+        }
     }
 
     private static void drawNonstopHudImage(GraphicsContext gc, GameViewport view) {
-        view.frame(gc, nonstopHudImage, 472, 315, 102, 164);
+        view.frame(gc, debateFrame, DEBATE.number("frameLeftCap", 472), DEBATE.number("frameRightCap", 315),
+                DEBATE.number("frameTopCap", 102), DEBATE.number("frameBottomCap", 164));
     }
 
     private static void drawDeco(GraphicsContext gc, long now) {
+        if (decoration == null) return;
+
+        double size = TRIAL.number("decorationSize", 1000);
         gc.save();
-        gc.translate(400, 500);
+        gc.translate(TRIAL.number("decorationCenterX", 400), TRIAL.number("decorationCenterY", 500));
         gc.rotate((now % (30_000 * MILLIS)) * 360 / (30_000.0 * MILLIS));
-        gc.drawImage(decoImage, -500, -500, 1000, 1000);
+        gc.drawImage(decoration, -size / 2, -size / 2, size, size);
         gc.restore();
     }
 
@@ -514,8 +588,10 @@ public class TrialHUDRenderer {
         NonStopDebateStatement statement = debate.getCurrentStatement();
         String text = statement.getText() == null ? "" : statement.getText();
 
-        gc.setFont(Font.font("Arial", FontWeight.EXTRA_BOLD, statement.isWeakPoint() ? 38 : 32));
-        double maxWidth = Math.min(680, view.width() - 120);
+        double weakPointFont = DEBATE.number("weakPointFontSize", 38);
+        double statementFont = DEBATE.number("statementFontSize", 32);
+        gc.setFont(Font.font("Arial", FontWeight.EXTRA_BOLD, statement.isWeakPoint() ? weakPointFont : statementFont));
+        double maxWidth = Math.min(DEBATE.number("statementMaxWidth", 680), view.width() - 2 * DEBATE.number("statementSideMargin", 60));
         Bounds bounds = CanvasText.bounds(gc, text);
         double width = Math.min(bounds.getWidth(), maxWidth);
         double x = currentStatementX;
@@ -534,9 +610,9 @@ public class TrialHUDRenderer {
             double drift = progress(age - timing.entry(), Math.max(1, timing.fadeFrom() - timing.entry()));
             DebateMotion.Sample motion = entrance.at(progress(age, timing.entry()), drift,
                     progress(age - timing.fadeFrom(), NonStopDebate.STATEMENT_EXIT));
-            double lane = .14 + .16 * Math.floorMod(statementSeed, 3);
-            double homeX = Math.max(58, (GameViewport.BASE_WIDTH - width) * lane + 22);
-            double homeY = 274 + 22 * Math.floorMod(statementSeed >>> 6, 3);
+            double lane = DEBATE.number("statementFirstLane", 0.14) + DEBATE.number("statementLaneSpacing", 0.16) * Math.floorMod(statementSeed, 3);
+            double homeX = Math.max(DEBATE.number("statementMinX", 58), (GameViewport.BASE_WIDTH - width) * lane + DEBATE.number("statementXOffset", 22));
+            double homeY = DEBATE.number("statementBaseline", 274) + DEBATE.number("statementBaselineSpacing", 22) * Math.floorMod(statementSeed >>> 6, 3);
             x = homeX + motion.x();
             baseline = homeY + motion.y();
             long contactAge = now - bulletShotStartedAt - BULLET_FLIGHT;
@@ -567,7 +643,7 @@ public class TrialHUDRenderer {
             gc.save();
             gc.setGlobalAlpha((1 - p) * gc.getGlobalAlpha());
             outgoingPose.apply(gc);
-            gc.setFont(Font.font("Arial", FontWeight.EXTRA_BOLD, interrupted.isWeakPoint() ? 38 : 32));
+            gc.setFont(Font.font("Arial", FontWeight.EXTRA_BOLD, interrupted.isWeakPoint() ? weakPointFont : statementFont));
             gc.setLineWidth(8);
             gc.setStroke(Color.BLACK);
             gc.setFill(Color.WHITE);
@@ -708,12 +784,17 @@ public class TrialHUDRenderer {
 
     private static void drawCursor(GraphicsContext gc) {
         if (!hasAimPosition()) return;
-        double scale = 150 / cursorCrossImage.getWidth();
-        // The visible cross is offset within the transparent source image.
-        double hotspotX = 68;
-        double hotspotY = 61;
-        gc.drawImage(cursorCrossImage, mouseX - hotspotX * scale, mouseY - hotspotY * scale,
-                cursorCrossImage.getWidth() * scale, cursorCrossImage.getHeight() * scale);
+        if (cursor == null) {
+            gc.setStroke(Color.WHITE);
+            gc.strokeOval(mouseX - 10, mouseY - 10, 20, 20);
+            return;
+        }
+
+        double scale = DEBATE.number("cursorWidth", 150) / cursor.getWidth();
+        double hotspotX = DEBATE.number("cursorHotspotX", 68);
+        double hotspotY = DEBATE.number("cursorHotspotY", 61);
+        gc.drawImage(cursor, mouseX - hotspotX * scale, mouseY - hotspotY * scale,
+                cursor.getWidth() * scale, cursor.getHeight() * scale);
     }
 
     private static void drawSpeakerName(GraphicsContext gc, String speaker, GameViewport view) {
@@ -728,8 +809,11 @@ public class TrialHUDRenderer {
         gc.setFill(Color.rgb(120, 255, 255));
         gc.setFont(Font.font("Arial", FontWeight.BOLD, 22));
 
-        gc.fillText(firstName, view.left() + 50, view.bottom() - 200, 88);
-        gc.fillText(lastName, view.left() + 50, view.bottom() - 172, 88);
+        double x = view.left() + TRIAL.number("speakerLeft", 50);
+        double baseline = view.bottom() - TRIAL.number("speakerBottom", 200);
+        double width = TRIAL.number("speakerWidth", 88);
+        gc.fillText(firstName, x, baseline, width);
+        gc.fillText(lastName, x, baseline + TRIAL.number("speakerLineGap", 28), width);
     }
 
     private static void drawHelpText(GraphicsContext gc, GameViewport view) {
@@ -737,7 +821,7 @@ public class TrialHUDRenderer {
         gc.setTextAlign(TextAlignment.RIGHT);
         gc.setFill(Color.LIGHTGREEN);
         gc.setFont(Font.font("Arial", FontWeight.BOLD, 15));
-        gc.fillText("ENTER · F AUTO", view.right() - 149, view.bottom() - 15);
+        gc.fillText("ENTER · F AUTO", view.right() - TRIAL.number("dialogueHelpRight", 149), view.bottom() - TRIAL.number("dialogueHelpBottom", 15));
         gc.restore();
     }
 
@@ -750,19 +834,25 @@ public class TrialHUDRenderer {
 
         String title = selected.getTitle();
 
+        double descriptionX = view.left() + DEBATE.number("evidenceDescriptionLeft", 32);
+        double descriptionY = view.top() + DEBATE.number("evidenceDescriptionTop", 70);
+        double descriptionWidth = DEBATE.number("evidenceDescriptionWidth", 295);
         gc.setFill(Color.rgb(16, 14, 24, .87));
-        gc.fillRoundRect(view.left() + 32, view.top() + 70, 295, 50, 8, 8);
+        gc.fillRoundRect(descriptionX, descriptionY, descriptionWidth, DEBATE.number("evidenceDescriptionHeight", 50), 8, 8);
         gc.setFont(Font.font("Arial", FontWeight.BOLD, 15));
         gc.setFill(Color.WHITE);
-        CanvasText.wrap(gc, selected.getDescription(), view.left() + 43, view.top() + 90, 270, 18);
+        CanvasText.wrap(gc, selected.getDescription(), descriptionX + 11, descriptionY + 20, descriptionWidth - 25, 18);
 
-        double centerX = view.left() + 280;
-        double centerY = view.bottom() - 80;
+        double centerX = view.left() + DEBATE.number("evidenceTitleLeft", 185);
+        double centerY = view.bottom() - DEBATE.number("evidenceTitleBottom", 80);
+        if (debateFrame == null) {
+            gc.setFill(Color.rgb(16, 14, 24, .92));
+            gc.fillRoundRect(centerX - 12, centerY - 20, DEBATE.number("evidenceTitleFallbackWidth", 295), 36, 8, 8);
+        }
 
         gc.save();
-        gc.translate(centerX, centerY);
-
-        gc.rotate(-4);
+        gc.translate(centerX + 95, centerY);
+        gc.rotate(DEBATE.number("evidenceTitleAngle", -4));
 
         gc.setFont(Font.font("Arial", FontWeight.EXTRA_BOLD, 24));
 
@@ -776,50 +866,12 @@ public class TrialHUDRenderer {
         gc.restore();
     }
 
-    private static void drawCurrentSpeakerSprite(GraphicsContext gc, GameWorld world, DialogueLine line, GameViewport view) {
-
-        if (line == null) {
-            return;
+    private static void drawPortrait(GraphicsContext gc, GameViewport view, String speaker, String poseId) {
+        Image portrait = PortraitLoader.load(speaker, poseId);
+        if (portrait != null) {
+            view.portrait(gc, portrait, TRIAL.number("portraitWidthRatio", 0.86), TRIAL.number("portraitHeightRatio", 0.84),
+                    TRIAL.number("portraitCenterX", 400), TRIAL.number("portraitBottom", 50));
         }
-
-        GameMapCharacter character = world.getCharacterByName(line.getSpeaker());
-
-        if (character == null) {
-            return;
-        }
-
-        Image sprite = character.getSprite(line.getEmotion());
-
-        if (sprite == null) {
-            LOG.info("ERROR: Sprite is null");
-            return;
-        }
-
-        view.portrait(gc, sprite);
-    }
-
-    private static void drawDebateSpeakerSprite(GraphicsContext gc,
-                                                GameWorld world,
-                                                NonStopDebateStatement statement, GameViewport view) {
-        if (statement == null || statement.getSpeaker() == null) {
-            return;
-        }
-
-        String speaker = statement.getSpeaker();
-        GameMapCharacter character = world.getCharacterByName(speaker);
-
-        if (character == null) {
-            return;
-        }
-
-        Image sprite = character.getSprite(statement.getEmotion());
-
-        if (sprite == null) {
-            LOG.error("ERROR: counter image is null");
-            return;
-        }
-
-        view.portrait(gc, sprite);
     }
 
     private static Color getDialogueColor(DialogueType type) {
@@ -832,22 +884,16 @@ public class TrialHUDRenderer {
     }
 
     private static void drawTrialStatusUI(GraphicsContext gc, TrialManager trialManager, GameViewport view) {
-        double x = 35;
-        double y = 25;
-
-        drawTimeUI(gc, trialManager, view.left() + x, view.top() + y);
-        gc.save();
-        gc.translate(-view.left(), view.top());
-        drawHealth(gc, trialManager);
-        gc.restore();
+        drawTimeUI(gc, trialManager, view.left() + TRIAL.number("timerLeft", 35), view.top() + TRIAL.number("timerTop", 25));
+        drawHealth(gc, trialManager, view);
     }
 
     private static void drawTimeUI(GraphicsContext gc, TrialManager trialManager, double x, double y) {
         int timeLeft = trialManager.getTimeLeft();
         int maxTime = trialManager.getMaxTime();
 
-        double w = 230;
-        double h = 36;
+        double w = TRIAL.number("timerWidth", 230);
+        double h = TRIAL.number("timerHeight", 36);
 
         double percent = maxTime <= 0 ? 0 : (double) timeLeft / maxTime;
         percent = Math.max(0, Math.min(1, percent));
@@ -867,13 +913,13 @@ public class TrialHUDRenderer {
         // label
         gc.setFill(Color.WHITE);
         gc.setFont(Font.font("Arial", FontWeight.BOLD, 16));
-        gc.fillText("TIME", x + 12, y + 24);
+        double labelBaseline = y + (h + 12) / 2;
+        gc.fillText("TIME", x + 12, labelBaseline);
 
-        // bar background
-        double barX = x + 72;
-        double barY = y + 9;
-        double barW = 145;
-        double barH = 18;
+        double barX = x + TRIAL.number("timerBarLeft", 72);
+        double barY = y + h / 4;
+        double barW = Math.max(0, x + w - barX - TRIAL.number("timerBarRight", 13));
+        double barH = h / 2;
 
         gc.setFill(Color.rgb(10, 10, 15, 0.95));
         gc.fillRoundRect(barX, barY, barW, barH, 8, 8);
@@ -892,21 +938,22 @@ public class TrialHUDRenderer {
         // number
         gc.setFill(Color.WHITE);
         gc.setFont(Font.font("Arial", FontWeight.BOLD, 14));
-        gc.fillText(String.valueOf(timeLeft), barX + 52, y + 24);
+        gc.fillText(String.valueOf(timeLeft), barX + barW * 52 / 145, labelBaseline);
     }
-    private static void drawHealth(GraphicsContext gc, TrialManager trialManager) {
+
+    private static void drawHealth(GraphicsContext gc, TrialManager trialManager, GameViewport view) {
         double percent = (double) trialManager.getHealth() / trialManager.getMaxHealth();
         percent = Math.max(0, Math.min(1, percent));
 
-        double x = 493;
-        double y = 21;
-        double w = 240;
-        double h = 8;
+        double x = view.right() - TRIAL.number("healthRight", 307);
+        double y = view.top() + TRIAL.number("healthTop", 21);
+        double w = TRIAL.number("healthWidth", 240);
+        double h = TRIAL.number("healthHeight", 8);
 
         gc.save();
         gc.translate(x,y);
 
-        gc.rotate(13);
+        gc.rotate(TRIAL.number("healthAngle", 13));
 
         gc.setFill(Color.rgb(30, 30, 40, 0.9));
         gc.fillRect(0, 0, w, h);

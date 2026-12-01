@@ -3,6 +3,8 @@ package org.example.Dialogue;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.function.Consumer;
+
 /**
  * Manages the currently active dialogue scene and its progression
  */
@@ -15,6 +17,15 @@ public class DialogueManager {
     private final DialoguePlayback playback = new DialoguePlayback();
     private boolean auto;
     private javafx.scene.media.AudioClip voice;
+    private final Consumer<String> giveItem;
+
+    public DialogueManager() {
+        this(id -> {});
+    }
+
+    public DialogueManager(Consumer<String> giveItem) {
+        this.giveItem = giveItem;
+    }
 
     private void stopVoice() {
         if (voice != null) voice.stop();
@@ -58,7 +69,12 @@ public class DialogueManager {
         currentIndex++;
 
         if (currentIndex >= activeScene.getLines().size()) {
+            String reward = activeScene.getRewardItemId();
             endDialogue();
+            if (reward != null && !reward.isBlank()) {
+                giveItem.accept(reward);
+            }
+            return;
         }
 
         printCurrentLine();

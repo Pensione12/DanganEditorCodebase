@@ -16,11 +16,13 @@ import org.slf4j.LoggerFactory;
 public class Door extends GameMapObject implements Interactable, Colideable {
     private static final Logger LOG = LoggerFactory.getLogger(Door.class);
 
+    private final int placementId;
     private final String targetmapID;
     private final int targetXpos;
     private final int targetYpos;
     private boolean isLocked;
     private final String requiredKeyName;
+    private final String requiredKeyId;
     private final DialogueScene ds;
 
     /**
@@ -36,13 +38,25 @@ public class Door extends GameMapObject implements Interactable, Colideable {
      */
     public Door(double width, double height, double x, double y,
                 String targetmapID, int targetXpos, int targetYpos, boolean isLocked, String requiredKeyName, DialogueScene ds) {
+        this(0, width, height, x, y, targetmapID, targetXpos, targetYpos, isLocked, requiredKeyName, null, ds);
+    }
+
+    public Door(int placementId, double width, double height, double x, double y,
+                String targetmapID, int targetXpos, int targetYpos, boolean isLocked,
+                String requiredKeyName, String requiredKeyId, DialogueScene ds) {
         super(width, height, x, y);
+        this.placementId = placementId;
         this.targetmapID = targetmapID;
         this.targetYpos = targetYpos;
         this.targetXpos = targetXpos;
         this.isLocked = isLocked;
         this.requiredKeyName = requiredKeyName;
+        this.requiredKeyId = requiredKeyId;
         this.ds = ds;
+    }
+
+    public int placementId() {
+        return placementId;
     }
 
     public double getX() {
@@ -83,40 +97,27 @@ public class Door extends GameMapObject implements Interactable, Colideable {
      */
     @Override
     public void interact(Interaction interaction) {
-        LOG.info("Interacting with DOOR");
+        var world = interaction.world();
+        boolean changesMap = !"NULL".equalsIgnoreCase(targetmapID);
+        if (changesMap && world.getMaps().get(targetmapID) == null) {
+            LOG.error("Door target map not found: {}", targetmapID);
+            return;
+        }
 
         if (isLocked()) {
-            LOG.info("DOOR is locked");
-            if (hasRequiredKey(interaction)) {
-                setLocked(false);
-                boolean deleted = interaction.player().removeItemByName(requiredKeyName);
-
-                if(deleted) {
-                    LOG.info("INFO: Deleted items from inventory after interacting with DOOR");
-                } else {
-                    LOG.error("ERROR: failed to delete items from inventory after interacting with DOOR");
-                }
-
-            } else {
-                LOG.info("INFO: Can't open a door");
-                interaction.world().getDialogueManager().startDialogue(ds);
+            boolean usedKey = requiredKeyId == null
+                    ? interaction.player().removeItemByName(requiredKeyName)
+                    : interaction.player().removeItemById(requiredKeyId);
+            if (!usedKey) {
+                world.getDialogueManager().startDialogue(ds);
                 return;
             }
+            setLocked(false);
         }
 
-        if(!(this.targetmapID.equalsIgnoreCase("NULL"))) {
-            interaction.world().changeMap(targetmapID, targetXpos, targetYpos);
+        if (changesMap) {
+            world.changeMap(targetmapID, targetXpos, targetYpos);
         }
-    }
-
-
-    private boolean hasRequiredKey(Interaction interaction) {
-        if (requiredKeyName == null) {
-            LOG.error("ERROR: RequiredKeyName is null");
-            return false;
-        }
-
-        return interaction.player().getInventory().stream().anyMatch(item -> item.getName().equals(requiredKeyName));
     }
 
 }

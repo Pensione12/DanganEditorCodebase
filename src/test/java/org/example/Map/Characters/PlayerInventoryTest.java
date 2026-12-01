@@ -1,7 +1,7 @@
 package org.example.Map.Characters;
 
-import org.example.Map.Objects.Item;
-import org.example.Map.Objects.ItemType;
+import org.example.Inventory.InventoryItem;
+import org.example.Inventory.ItemType;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
@@ -14,11 +14,11 @@ class PlayerInventoryTest {
     void addToInventory_addsItemOnlyOnce() {
         Player player = new Player(16, 16, 1, 1, Map.of(), "Nagito Komaeda");
 
-        Item key = new Item(16, 16, 0, 0, "Dorm Key", ItemType.KEY,
-                "src/main/resources/GameAssets/HUD/key_dorm.png");
+        InventoryItem key = new InventoryItem("key_dorm", "Dorm Key", ItemType.KEY,
+                "/GameAssets/HUD/key_dorm.png", "");
 
-        player.addtoInventory(key);
-        player.addtoInventory(key);
+        player.addItem(key);
+        player.addItem(key);
 
         assertEquals(1, player.getInventory().size());
         assertTrue(player.getInventory().contains(key));
@@ -28,10 +28,10 @@ class PlayerInventoryTest {
     void hasItem_isCaseInsensitive() {
         Player player = new Player(16, 16, 1, 1, Map.of(), "Nagito Komaeda");
 
-        Item key = new Item(16, 16, 0, 0, "Dorm Key", ItemType.KEY,
-                "src/main/resources/GameAssets/HUD/key_dorm.png");
+        InventoryItem key = new InventoryItem("key_dorm", "Dorm Key", ItemType.KEY,
+                "/GameAssets/HUD/key_dorm.png", "");
 
-        player.addtoInventory(key);
+        player.addItem(key);
 
         assertTrue(player.hasItem("Dorm Key"));
         assertTrue(player.hasItem("dorm key"));
@@ -42,14 +42,14 @@ class PlayerInventoryTest {
     void removeItemByName_removesMatchingItemAndKeepsOtherItems() {
         Player player = new Player(16, 16, 1, 1, Map.of(), "Nagito Komaeda");
 
-        Item key = new Item(16, 16, 0, 0, "key", ItemType.KEY,
-                "src/main/resources/GameAssets/HUD/key_dorm.png");
+        InventoryItem key = new InventoryItem("key", "key", ItemType.KEY,
+                "/GameAssets/HUD/key_dorm.png", "");
 
-        Item note = new Item(16, 16, 0, 0, "note", ItemType.NOTE,
-                "src/main/resources/GameAssets/HUD/key_dorm.png");
+        InventoryItem note = new InventoryItem("note", "note", ItemType.NOTE,
+                "/GameAssets/HUD/key_dorm.png", "");
 
-        player.addtoInventory(key);
-        player.addtoInventory(note);
+        player.addItem(key);
+        player.addItem(note);
 
         boolean removed = player.removeItemByName("key");
 
@@ -63,9 +63,9 @@ class PlayerInventoryTest {
     void removeItemByName_returnsFalseWhenItemDoesNotExist() {
         Player player = new Player(16, 16, 1, 1, Map.of(), "Nagito Komaeda");
 
-        Item key = new Item(16, 16, 0, 0, "key", ItemType.KEY,
-                "src/main/resources/GameAssets/HUD/key_dorm.png");
-        player.addtoInventory(key);
+        InventoryItem key = new InventoryItem("key", "key", ItemType.KEY,
+                "/GameAssets/HUD/key_dorm.png", "");
+        player.addItem(key);
 
         boolean removed = player.removeItemByName("key1");
 

@@ -1,8 +1,12 @@
 package org.example.World;
 
 import org.example.States.Chapter;
+import org.example.States.GameStates;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.nio.file.Path;
+import java.util.Locale;
 
 import static org.example.States.Chapter.*;
 
@@ -10,12 +14,13 @@ import static org.example.States.Chapter.*;
  * Stores and advances the players current story position.
  * The story state is represented by the current chapter and current day.
  * This manager is used by world loading code to build paths such as
- * {@code src/main/Story/PROLOGUE/Day1/} and by trial/bed logic to advance to the
+ * {@code /Story/PROLOGUE/Day1/} and by trial/bed logic to advance to the
  * next day or next chapter.
  */
 public class StoryManager {
     private static final Logger LOG = LoggerFactory.getLogger(StoryManager.class);
 
+    private final StoryContent content = StoryContent.load();
     private Chapter chapter = Chapter.PROLOGUE;
     private int day = 1;
     public Chapter getChapter() {
@@ -90,7 +95,8 @@ public class StoryManager {
     }
 
     public String getChapterFolder() {
-        return chapter.name();
+        String folder = content.chapter(chapter).folder();
+        return folder == null || folder.isBlank() ? chapter.name() : folder;
     }
 
     public String getDayFolder() {
@@ -106,7 +112,32 @@ public class StoryManager {
                 + getChapterFolder() + "/" + getDayFolder() + "/";
     }
 
+    StoryContent.DayContent getDayContent() {
+        return content.chapter(chapter).day(getDayFolder());
+    }
+
+    public GameStates getDayPhase() {
+        return getDayContent().phase() == GameStates.INVESTIGATION
+                ? GameStates.INVESTIGATION : GameStates.DAILYLIFE;
+    }
+
+    public String getDialoguePath(String filename) {
+        if (filename == null || filename.isBlank() || filename.equalsIgnoreCase("NULL")) return null;
+        if (!filename.toLowerCase(Locale.ROOT).endsWith(".json")) filename += ".json";
+
+        String folder = getDayContent().dialogues();
+        if (folder == null || folder.isBlank()) folder = "dialogues";
+        return resolvePath(resolvePath(getRoot(), folder), filename);
+    }
+
     public String getTrialPath() {
-        return "/Story/" + getChapterFolder() + "/Trial/trial1.json";
+        String path = content.chapter(chapter).trial();
+        if (path == null || path.isBlank()) path = "Trial/trial1.json";
+        return resolvePath("/Story/" + getChapterFolder(), path);
+    }
+
+    static String resolvePath(String folder, String path) {
+        if (path.startsWith("/") || Path.of(path).isAbsolute()) return path;
+        return folder.endsWith("/") ? folder + path : folder + "/" + path;
     }
 }

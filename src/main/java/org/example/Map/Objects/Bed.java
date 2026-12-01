@@ -39,15 +39,12 @@ public class Bed extends GameMapObject implements Interactable, Colideable {
     @Override
     public void interact(Interaction interaction) {
         LOG.info("INFO: Interacting with BED");
-        //save
         SaveManager.save(interaction.world());
 
-        //interact (dialogue/chngemap)
         interaction.world().getDialogueManager().startDialogue(scene);
         interaction.world().getStoryManager().nextDay();
         
-        GameWorldLoader.loadDay(interaction.world());
-        interaction.world().getPlayer().setPosition(targetXpos, targetYpos);
+        GameWorldLoader.enterDay(interaction.world(), targetXpos, targetYpos);
     }
 
     @Override

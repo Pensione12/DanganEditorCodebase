@@ -27,7 +27,24 @@ class StoryManagerTest {
 
         assertEquals(Chapter.CHAPTER1, manager.getChapter());
         assertEquals(1, manager.getDay());
-        assertEquals("/Story/CHAPTER1/Day1/", manager.getRoot());
+        assertEquals("/Story/Chapter1/Day1/", manager.getRoot());
+    }
+
+    @Test
+    void resolvesConfiguredStoryContent() {
+        var manager = new StoryManager();
+        var day = manager.getDayContent();
+
+        assertEquals("MyDorm1", day.startMap());
+        assertEquals(12.0, day.spawn().x());
+        assertEquals("/Story/PROLOGUE/Trial/trial1.json", manager.getTrialPath());
+        assertEquals("/Story/PROLOGUE/Day1/dialogues/piano.json", manager.getDialoguePath("piano.json"));
+
+        manager.nextDay();
+        assertEquals("MyDorm2", manager.getDayContent().startMap());
+        assertEquals("/Story/PROLOGUE/Day1/dialogues/piano.json",
+                manager.getDialoguePath("/Story/PROLOGUE/Day1/dialogues/piano"));
+        assertEquals("/Story/PROLOGUE/Day2/dialogues/map2.json", manager.getDialoguePath("map2"));
     }
 
     @Test

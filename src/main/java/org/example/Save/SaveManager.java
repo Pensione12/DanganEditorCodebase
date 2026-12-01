@@ -1,7 +1,9 @@
 package org.example.Save;
 
-import org.example.Map.Objects.Item;
-import org.example.Map.Objects.ItemType;
+import org.example.Inventory.InventoryItem;
+import org.example.Inventory.ItemType;
+import org.example.Map.Objects.Door;
+import org.example.Map.Objects.ItemPickup;
 import org.example.States.Chapter;
 import org.example.World.GameWorld;
 import org.example.World.GameWorldLoader;
@@ -21,27 +23,11 @@ import java.util.Properties;
 public class SaveManager {
     private static final Logger LOG = LoggerFactory.getLogger(SaveManager.class);
     private static final Path SAVE_FILE = Path.of("save.properties");
+    private static final String MAP_OBJECTS_SAVED = "mapObjects.saved";
 
     public static void save(GameWorld world) {
-        Properties save = new Properties();
         try {
-            save.setProperty("chapter", world.getCurrent_chapter().name());
-            save.setProperty("day", String.valueOf(world.getCurrent_day()));
-            save.setProperty("mapID", world.getCurrentMap().getId());
-            save.setProperty("playerX", String.valueOf(world.getPlayer().getX()));
-            save.setProperty("playerY", String.valueOf(world.getPlayer().getY()));
-
-            var items = world.getPlayer().getInventory();
-            save.setProperty("inventorySize", String.valueOf(items.size()));
-            for (int i = 0; i < items.size(); i++) {
-                Item item = items.get(i);
-                String key = "inventory." + i + ".";
-                save.setProperty(key + "name", item.getName());
-                save.setProperty(key + "type", item.getType().name());
-                save.setProperty(key + "image", item.getImage() == null ? "" : item.getImage());
-                save.setProperty(key + "description", item.getDescription());
-            }
-
+            Properties save = capture(world);
             Path temporary = Files.createTempFile(SAVE_FILE.toAbsolutePath().getParent(), "save-", ".tmp");
             try {
                 try (var out = Files.newOutputStream(temporary)) {
@@ -60,7 +46,12 @@ public class SaveManager {
         }
     }
 
-    public static void load(GameWorld world) {
+    public static boolean hasSave() {
+        return Files.isRegularFile(SAVE_FILE) && Files.isReadable(SAVE_FILE);
+    }
+
+    public static boolean load(GameWorld world) {
+        if (!hasSave()) return false;
         try {
             Properties save = new Properties();
             try (var in = Files.newInputStream(SAVE_FILE)) {
@@ -74,21 +65,17 @@ public class SaveManager {
             if (day < 1 || !Double.isFinite(x) || !Double.isFinite(y)) {
                 throw new IllegalArgumentException("Invalid day or player position");
             }
-            List<Item> items = loadInventory(save);
+            List<InventoryItem> items = loadInventory(save);
 
-            // Load the maps before replacing anything in the live world.
             GameWorld prepared = new GameWorld(world.getPlayer());
             prepared.getStoryManager().setStoryState(chapter, day);
-            GameWorldLoader.loadDay(prepared);
-            if (!prepared.getMaps().containsKey(mapId)) {
+            if (!GameWorldLoader.loadDay(prepared) || !prepared.getMaps().containsKey(mapId)) {
                 throw new IllegalArgumentException("Saved map not found: " + mapId);
             }
-            var names = new HashSet<String>();
-            items.forEach(item -> names.add(item.getName()));
-            prepared.getMaps().values().forEach(map -> map.getObjects()
-                    .removeIf(object -> object instanceof Item item && names.contains(item.getName())));
+            restoreMapObjects(prepared, save, items);
 
             world.getStoryManager().setStoryState(chapter, day);
+            world.setCurrent_phaze(prepared.getCurrent_phaze());
             world.getMaps().clear();
             world.getMaps().putAll(prepared.getMaps());
             world.getBackgrounds().clear();
@@ -99,18 +86,85 @@ public class SaveManager {
             inventory.clear();
             inventory.addAll(items);
             world.changeMap(mapId, x, y);
+            return true;
         } catch (IOException | RuntimeException exception) {
             LOG.warn("Cannot load game", exception);
+            return false;
         }
     }
 
-    private static List<Item> loadInventory(Properties save) {
+    static Properties capture(GameWorld world) {
+        Properties save = new Properties();
+        save.setProperty("chapter", world.getCurrent_chapter().name());
+        save.setProperty("day", String.valueOf(world.getCurrent_day()));
+        save.setProperty("mapID", world.getCurrentMap().getId());
+        save.setProperty("playerX", String.valueOf(world.getPlayer().getX()));
+        save.setProperty("playerY", String.valueOf(world.getPlayer().getY()));
+
+        var items = world.getPlayer().getInventory();
+        save.setProperty("inventorySize", String.valueOf(items.size()));
+        for (int i = 0; i < items.size(); i++) {
+            InventoryItem item = items.get(i);
+            String key = "inventory." + i + ".";
+            save.setProperty(key + "id", item.id());
+            save.setProperty(key + "name", item.name());
+            save.setProperty(key + "type", item.type().name());
+            save.setProperty(key + "image", item.image());
+            save.setProperty(key + "description", item.description());
+        }
+
+        save.setProperty(MAP_OBJECTS_SAVED, "true");
+        for (var map : world.getMaps().values()) {
+            for (var object : map.getObjects()) {
+                if (object instanceof ItemPickup pickup && pickup.placementId() > 0 && pickup.isPickedUp()) {
+                    save.setProperty(mapObjectKey(map.getId(), pickup.placementId()), "true");
+                } else if (object instanceof Door door && door.placementId() > 0 && !door.isLocked()) {
+                    save.setProperty(mapObjectKey(map.getId(), door.placementId()), "true");
+                }
+            }
+        }
+        return save;
+    }
+
+    static void restoreMapObjects(GameWorld world, Properties save, List<InventoryItem> inventory) {
+        boolean legacy = !save.containsKey(MAP_OBJECTS_SAVED);
+        var legacyNames = new HashSet<String>();
+        if (legacy) {
+            inventory.forEach(item -> legacyNames.add(item.name()));
+        }
+
+        for (var map : world.getMaps().values()) {
+            for (var object : map.getObjects()) {
+                if (object instanceof ItemPickup pickup) {
+                    var item = pickup.item();
+                    if (legacy ? legacyNames.contains(item.name()) || legacyNames.contains(item.id())
+                            : isObjectMarked(save, map.getId(), pickup.placementId())) {
+                        pickup.markPickedUp();
+                    }
+                } else if (object instanceof Door door && !legacy
+                        && isObjectMarked(save, map.getId(), door.placementId())) {
+                    door.setLocked(false);
+                }
+            }
+        }
+    }
+
+    private static String mapObjectKey(String mapId, int placementId) {
+        return "mapObjects." + mapId + "." + placementId;
+    }
+
+    private static boolean isObjectMarked(Properties save, String mapId, int placementId) {
+        return placementId > 0 && "true".equals(save.getProperty(mapObjectKey(mapId, placementId)));
+    }
+
+    static List<InventoryItem> loadInventory(Properties save) {
         int size = Integer.parseInt(save.getProperty("inventorySize", "0"));
         if (size < 0) throw new IllegalArgumentException("Invalid inventory size");
-        List<Item> items = new ArrayList<>();
+        List<InventoryItem> items = new ArrayList<>();
         for (int i = 0; i < size; i++) {
             String key = "inventory." + i + ".";
-            items.add(new Item(16, 16, 0, 0, required(save, key + "name"),
+            String name = required(save, key + "name");
+            items.add(new InventoryItem(save.getProperty(key + "id", name), name,
                     ItemType.valueOf(required(save, key + "type")), save.getProperty(key + "image", ""),
                     save.getProperty(key + "description", "")));
         }

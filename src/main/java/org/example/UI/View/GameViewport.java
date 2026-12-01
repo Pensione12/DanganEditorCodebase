@@ -35,7 +35,15 @@ public record GameViewport(double scale, double left, double top) {
     }
 
     /** Stretch only the middle strips of a HUD texture. Corner artwork and labels stay registered. */
-    public void frame(GraphicsContext gc, Image art, int leftCap, int rightCap, int topCap, int bottomCap) {
+    public void frame(GraphicsContext gc, Image art, double leftCap, double rightCap, double topCap, double bottomCap) {
+        if (art == null) return;
+
+        if (leftCap < 0 || rightCap < 0 || topCap < 0 || bottomCap < 0
+                || leftCap + rightCap >= BASE_WIDTH || topCap + bottomCap >= BASE_HEIGHT) {
+            gc.drawImage(art, left, top, width(), height());
+            return;
+        }
+
         double[] x = {0, leftCap, BASE_WIDTH - rightCap, BASE_WIDTH};
         double[] y = {0, topCap, BASE_HEIGHT - bottomCap, BASE_HEIGHT};
         double[] dx = {left, left + leftCap, right() - rightCap, right()};
@@ -43,6 +51,7 @@ public record GameViewport(double scale, double left, double top) {
         double sx = art.getWidth() / BASE_WIDTH, sy = art.getHeight() / BASE_HEIGHT;
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 3; col++) {
+                if (x[col + 1] == x[col] || y[row + 1] == y[row]) continue;
                 gc.drawImage(art, x[col] * sx, y[row] * sy, (x[col+1] - x[col]) * sx,
                         (y[row+1] - y[row]) * sy, dx[col], dy[row],
                         dx[col+1] - dx[col], dy[row+1] - dy[row]);
@@ -50,9 +59,10 @@ public record GameViewport(double scale, double left, double top) {
         }
     }
 
-    public void portrait(GraphicsContext gc, Image image) {
-        double h = Math.min(height() * 0.84, width() * 0.86 * image.getHeight() / image.getWidth());
+    public void portrait(GraphicsContext gc, Image image, double widthRatio, double heightRatio,
+                         double centerX, double bottomOffset) {
+        double h = Math.min(height() * heightRatio, width() * widthRatio * image.getHeight() / image.getWidth());
         double w = h * image.getWidth() / image.getHeight();
-        gc.drawImage(image, (BASE_WIDTH - w) / 2, bottom() - 50 - h, w, h);
+        gc.drawImage(image, centerX - w / 2, bottom() - bottomOffset - h, w, h);
     }
 }

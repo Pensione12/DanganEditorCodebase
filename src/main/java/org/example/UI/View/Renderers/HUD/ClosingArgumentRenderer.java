@@ -15,6 +15,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 final class ClosingArgumentRenderer {
+    private static final HudLayout LAYOUT = HudLayout.section("closingArgument");
     private static final Color INK = Color.web("#16101e");
     private static final Color PAPER = Color.web("#fff8df");
     private static final Color PINK = Color.web("#ff287e");
@@ -54,26 +55,30 @@ final class ClosingArgumentRenderer {
         displayedHealth = trial.getHealth();
 
         boolean stacked = v.height() >= v.width();
-        double width = Math.min(v.width() - 76, stacked ? 760 : 1190);
-        double left = (GameViewport.BASE_WIDTH - width) / 2;
-        double cardH = stacked ? Math.min(240, (v.height() - 340) / 3) : Math.min(322, v.height() - 300);
-        double cardW = stacked ? width : (width - 36) / 3;
-        double totalH = stacked ? 3 * cardH + 32 : cardH;
-        double top = 300 - totalH / 2 + 12;
+        double widthLimit = stacked ? LAYOUT.number("stackedMaxWidth", 760) : LAYOUT.number("rowMaxWidth", 1190);
+        double width = Math.min(v.width() - 2 * LAYOUT.number("sideInset", 38), widthLimit);
+        double left = LAYOUT.number("centerX", GameViewport.BASE_WIDTH / 2.0) - width / 2;
+        double cardH = stacked
+                ? Math.min(LAYOUT.number("stackedMaxCardHeight", 240), (v.height() - LAYOUT.number("stackedReservedHeight", 340)) / 3)
+                : Math.min(LAYOUT.number("rowMaxCardHeight", 322), v.height() - LAYOUT.number("rowReservedHeight", 300));
+        double gap = stacked ? LAYOUT.number("stackedCardGap", 16) : LAYOUT.number("rowCardGap", 18);
+        double cardW = stacked ? width : (width - 2 * gap) / 3;
+        double totalH = stacked ? 3 * cardH + 2 * gap : cardH;
+        double top = LAYOUT.number("centerY", 312) - totalH / 2;
 
         gc.save();
         gc.setFill(PAPER);
         gc.fillRect(v.left(), v.top(), v.width(), v.height());
         gc.setFill(INK);
         gc.fillRect(left, top - 27, width, 3);
-        gc.setFont(Font.font("Impact", FontWeight.EXTRA_BOLD, FontPosture.ITALIC, 49));
-        gc.fillText("Closing Argument", left, top - 40, width - 160);
+        gc.setFont(Font.font("Impact", FontWeight.EXTRA_BOLD, FontPosture.ITALIC, LAYOUT.number("titleFontSize", 49)));
+        gc.fillText("Closing Argument", left, top - LAYOUT.number("titleGap", 40), width - 160);
         gc.setFont(Font.font("Arial", FontWeight.BOLD, 15));
+        double statusX = left + width - LAYOUT.number("statusRightInset", 132);
         gc.setFill(INK);
-        gc.fillText("LIFE  " + trial.getHealth() + " / " + trial.getMaxHealth(),
-                left + width - 132, top - 41);
+        gc.fillText("LIFE  " + trial.getHealth() + " / " + trial.getMaxHealth(), statusX, top - 41);
         gc.setFill(INK);
-        gc.fillText("TIME  " + trial.getTimeLeft(), left + width - 132, top - 5);
+        gc.fillText("TIME  " + trial.getTimeLeft(), statusX, top - 5);
 
         double move = 1 - Math.pow(1 - progress(now - placedAt, CARD_MOVE), 3);
         double rejection = trial.wasWrongPanel() ? progress(now - rejectedAt, REJECT_PULSE) : 1;
@@ -89,8 +94,8 @@ final class ClosingArgumentRenderer {
             boolean selected = !locked && i == puzzle.selected();
             double settle = progress(now - openedAt - i * 24 * MILLIS, 185 * MILLIS);
             double shake = selected ? Math.sin(rejection * Math.PI * 6) * (1 - rejection) * 11 : 0;
-            double x = left + (stacked ? 0 : motion * (cardW + 18)) + shake;
-            double y = top + (stacked ? motion * (cardH + 16) : 0) + (1 - settle) * 9;
+            double x = left + (stacked ? 0 : motion * (cardW + gap)) + shake;
+            double y = top + (stacked ? motion * (cardH + gap) : 0) + (1 - settle) * 9;
             double glow = locked && !wasLocked ? 1 - move : 0;
 
             gc.save();
@@ -107,7 +112,7 @@ final class ClosingArgumentRenderer {
             gc.restore();
         }
 
-        double foot = top + totalH + 41;
+        double foot = top + totalH + LAYOUT.number("footerGap", 41);
         gc.setFont(Font.font("Arial", FontWeight.EXTRA_BOLD, 21));
         gc.setFill(trial.wasWrongPanel() ? Color.DARKRED : INK);
         String prompt = puzzle.finished() ? "CASE RECONSTRUCTED" : "What happened "
@@ -134,8 +139,8 @@ final class ClosingArgumentRenderer {
         gc.fillRect(x - 2, y - 2, w + 4, h + 4);
         gc.setFill(PAPER);
         gc.fillRect(x + 3, y + 3, w - 6, h - 6);
-        double artW = stacked ? w * .48 : w - 10;
-        double artH = stacked ? h - 10 : h - 78;
+        double artW = stacked ? w * LAYOUT.number("stackedArtWidthRatio", .48) : w - 10;
+        double artH = stacked ? h - 10 : h - LAYOUT.number("rowCaptionHeight", 78);
         double ax = x + 5, ay = y + 5;
         gc.save();
         gc.beginPath();

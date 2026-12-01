@@ -25,7 +25,7 @@ public class NPC extends GameMapCharacter implements Interactable, Colideable {
      * @param dialogueScene dialogue scene for npc
      * @param name npcs name
      */
-    public NPC(int width, int height, int x, int y, Map<SpriteStates, String> sprites, DialogueScene dialogueScene, String name,
+    public NPC(int width, int height, double x, double y, Map<SpriteStates, String> sprites, DialogueScene dialogueScene, String name,
                List<String> requiredItemNames, DialogueScene missingItemDialogueScene) {
         super(width, height, x, y, sprites, name);
         this.dialogueScene = dialogueScene;

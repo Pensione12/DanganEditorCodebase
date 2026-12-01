@@ -2,6 +2,8 @@ package org.example.World;
 
 import javafx.scene.image.WritableImage;
 import org.example.Dialogue.DialogueManager;
+import org.example.Inventory.InventoryItem;
+import org.example.Inventory.ItemType;
 import org.example.Map.Characters.GameMapCharacter;
 import org.example.Map.GameMap;
 import org.example.Map.Characters.Player;
@@ -10,6 +12,7 @@ import org.example.States.Chapter;
 import org.example.States.GameStates;
 import org.example.Trial.EvidenceManager;
 import org.example.Trial.TrialManager;
+import org.example.utils.InventoryItemsLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -26,6 +29,7 @@ import java.util.Map;
  */
 public class GameWorld {
     private static final Logger LOG = LoggerFactory.getLogger(GameWorld.class);
+    private static final Map<String, InventoryItem> ITEM_CATALOG = InventoryItemsLoader.load("/GameAssets/Items/items.json");
 
     private final Map<String, GameMap> maps = new HashMap<>();
     private List<GameMapCharacter> characters = new ArrayList<>();
@@ -37,7 +41,7 @@ public class GameWorld {
 
     private Map<String, WritableImage> backgrounds = new HashMap<>();
 
-    private final DialogueManager dialogueManager = new DialogueManager();
+    private final DialogueManager dialogueManager;
     private final TrialManager trialManager = new TrialManager();
     private final EvidenceManager evidenceManager = new EvidenceManager();
     private final StoryManager storyManager = new StoryManager();
@@ -52,6 +56,26 @@ public class GameWorld {
      */
     public GameWorld(Player player) {
         this.player = player;
+        this.dialogueManager = new DialogueManager(this::giveItem);
+    }
+
+    public InventoryItem findItem(String id) {
+        return id == null ? null : ITEM_CATALOG.get(id);
+    }
+
+    public boolean giveItem(String id) {
+        var item = findItem(id);
+        if (item == null) {
+            LOG.warn("Unknown item ID: {}", id);
+            return false;
+        }
+        return player.addItem(item);
+    }
+
+    public void giveAllGifts() {
+        ITEM_CATALOG.values().stream()
+                .filter(item -> item.type() == ItemType.GIFT)
+                .forEach(player::addItem);
     }
 
     /**
@@ -170,24 +194,14 @@ public class GameWorld {
      * @param y target player position on y
      */
     public void changeMap(String mapId, double x, double y) {
-        currentMap = maps.get(mapId);
-        if(!maps.containsKey(mapId)) {
-            LOG.error("ERROR: map not found {}", mapId);
-        }
-
         GameMap nextMap = maps.get(mapId);
-
-        LOG.info("Trying to change to: {}", mapId);
-        LOG.warn("INFO: Available maps {}", maps.keySet());
-
         if (nextMap == null) {
-            LOG.error("ERROR: map not found: {}", mapId);
+            LOG.error("Map not found: {}", mapId);
             return;
         }
 
+        currentMap = nextMap;
         player.setPosition(x, y);
-        LOG.info("INFO: Changed map to {}", nextMap.getId());
-
     }
 
     /**

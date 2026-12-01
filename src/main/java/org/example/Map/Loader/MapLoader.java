@@ -2,6 +2,8 @@ package org.example.Map.Loader;
 
 import org.example.Dialogue.DialogueLoader;
 import org.example.Dialogue.DialogueScene;
+import org.example.Inventory.InventoryItem;
+import org.example.Inventory.ItemType;
 import org.example.Map.Characters.NPC;
 import org.example.Map.GameMap;
 import org.example.Map.Loader.Data.TiledMapData;
@@ -13,7 +15,9 @@ import org.example.World.GameWorld;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -44,8 +48,9 @@ public class MapLoader {
 
         for(TiledObjectData objData : tiledData.objects) {
             GameMapObject obj = null;
-            LOG.info("INFO: Imported object typeof: {}", objData.type.toUpperCase());
-            switch (objData.type.toUpperCase()) {
+            String type = Objects.toString(objData.type, "").toUpperCase(Locale.ROOT);
+            LOG.info("INFO: Imported object typeof: {}", type);
+            switch (type) {
                 case "DOOR":
                     String targetMapID = "NULL";
                     int targetX = -1;
@@ -53,6 +58,7 @@ public class MapLoader {
 
                     boolean isLocked = false;
                     String requiredKeyName = "NULL";
+                    String requiredKeyId = null;
                     DialogueScene ds = null;
 
                     if (objData.properties.containsKey("targetMapID")) {
@@ -72,27 +78,17 @@ public class MapLoader {
                     }
 
                     if (isLocked) {
+                        requiredKeyId = Objects.toString(objData.properties.get("keyId"), "").trim();
+                        if (requiredKeyId.isEmpty()) requiredKeyId = null;
                         if (objData.properties.containsKey("keyname")) {
                             requiredKeyName = objData.properties.get("keyname").toString();
                         }
 
-                        if (objData.properties.containsKey("DIALOGUE")) {
-                            String dname = objData.properties.get("DIALOGUE").toString();
-
-                            if (!dname.equalsIgnoreCase("NULL") && !dname.isBlank()) {
-                                String dpath = "src/main/resources/Story/"
-                                        + world.getCurrent_chapter().name()
-                                        + "/Day" + world.getCurrent_day()
-                                        + "/dialogues/"
-                                        + dname;
-                                LOG.info("INFO: path for dialouge {}", dpath);
-                                ds = DialogueLoader.load(dpath);
-                            }
-                        }
+                        ds = loadDialogue(world, objData.properties.get("DIALOGUE"));
                     }
 
-                    obj = new Door(objData.width, objData.height, objData.x, objData.y, targetMapID, targetX, targetY,
-                            isLocked, requiredKeyName, ds);
+                    obj = new Door(objData.id, objData.width, objData.height, objData.x, objData.y,
+                            targetMapID, targetX, targetY, isLocked, requiredKeyName, requiredKeyId, ds);
                     break;
 
                 case "WALL":
@@ -105,41 +101,23 @@ public class MapLoader {
                     world.addCharacter(npc);
                     break;
                 case "DIALOGUE":
-                    String filename = objData.properties.get("DIALOGUE").toString();
-                    String dialogue_path = "src/main/resources/Story/"
-                            + world.getCurrent_chapter().name() + "/Day" + world.getCurrent_day() + "/dialogues/" + filename;
-                    DialogueScene dialogue_s = DialogueLoader.load(dialogue_path);
-                    obj = new DialogueTrigger(objData.width, objData.height, objData.x, objData.y, dialogue_s);
+                    DialogueScene triggerScene = loadDialogue(world, objData.properties.get("DIALOGUE"));
+                    obj = new DialogueTrigger(objData.width, objData.height, objData.x, objData.y, triggerScene);
                     break;
 
                 case "BED":
                     int bedtargetX = (int) objData.properties.get("targetX");
                     int bedtargetY = (int) objData.properties.get("targetY");
-                    String dialogue = objData.properties.get("DIALOGUE").toString();
-
-                    String dialogue_p = "src/main/resources/Story/"
-                            + world.getCurrent_chapter().name() + "/Day" + world.getCurrent_day() + "/dialogues/" + dialogue;
-                    DialogueScene scene = DialogueLoader.load(dialogue_p);
+                    DialogueScene scene = loadDialogue(world, objData.properties.get("DIALOGUE"));
 
                     obj = new Bed(objData.width, objData.height, objData.x, objData.y, bedtargetX, bedtargetY, scene);
                     break;
 
                 case "ITEM":
-                    String itemName = objData.properties.get("name").toString();
-                    String itemType = objData.properties.get("itemtype").toString().toUpperCase();
-                    String image = objData.properties.get("image").toString();
-
-                    ItemType type;
-
-                    try {
-                        type = ItemType.valueOf(itemType);
-                    } catch (Exception e) {
-                        type = ItemType.NORMAL;
+                    var item = loadItem(objData, world);
+                    if (item != null) {
+                        obj = new ItemPickup(objData.id, objData.width, objData.height, objData.x, objData.y, item);
                     }
-
-                    obj = new Item(objData.width, objData.height, objData.x, objData.y,
-                            itemName, type, image, java.util.Objects.toString(objData.properties.get("description"), ""));
-
                     break;
             }
 
@@ -151,15 +129,41 @@ public class MapLoader {
         return map;
     }
 
+    private static InventoryItem loadItem(TiledObjectData data, GameWorld world) {
+        var properties = data.properties;
+        String id = Objects.toString(properties.get("itemId"), "").trim();
+        if (!id.isEmpty()) {
+            var item = world.findItem(id);
+            if (item == null) LOG.warn("Unknown item ID {} on Tiled object {}", id, data.id);
+            return item;
+        }
+
+        String name = Objects.toString(properties.get("name"), "");
+        if (name.isBlank()) {
+            LOG.warn("Missing item name on Tiled object {}", data.id);
+            return null;
+        }
+
+        ItemType type;
+        try {
+            type = ItemType.valueOf(Objects.toString(properties.get("itemtype"), "").toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException exception) {
+            type = ItemType.NORMAL;
+        }
+        return new InventoryItem(name, name, type, Objects.toString(properties.get("image"), ""),
+                Objects.toString(properties.get("description"), ""));
+    }
+
+    private static DialogueScene loadDialogue(GameWorld world, Object name) {
+        String path = world.getStoryManager().getDialoguePath(Objects.toString(name, null));
+        return path == null ? null : DialogueLoader.load(path);
+    }
+
     private static NPC loadNPC(TiledObjectData objData, GameWorld world) {
         String characterName = objData.name;
-        String dialogueId = objData.properties.get("dialogue").toString();
-
         Map<SpriteStates, String> sprites = loadSprites(characterName);
-        String dialoguePath = dialogueId.startsWith("/Story/") ? dialogueId
-                : "/Story/" + world.getCurrent_chapter().name() + "/Day" + world.getCurrent_day() + "/dialogues/" + dialogueId;
-        DialogueScene dialogueScene = DialogueLoader.load(dialoguePath + ".json");
-        DialogueScene missingItemScene = null;
+        DialogueScene dialogueScene = loadDialogue(world, objData.properties.get("dialogue"));
+        DialogueScene missingItemScene = loadDialogue(world, objData.properties.get("missingDialogue"));
 
         List<String> requiredItems = new ArrayList<>();
 
@@ -179,19 +183,6 @@ public class MapLoader {
             }
         }
 
-        if (objData.properties.containsKey("missingDialogue")) {
-            String missingDialogueName = objData.properties.get("missingDialogue").toString();
-
-            if (!missingDialogueName.equalsIgnoreCase("NULL") && !missingDialogueName.isBlank()) {
-                String path = "src/main/resources/Story/"
-                        + world.getCurrent_chapter().name()
-                        + "/Day" + world.getCurrent_day()
-                        + "/dialogues/"
-                        + missingDialogueName;
-
-                missingItemScene = DialogueLoader.load(path);
-            }
-        }
 
         return new NPC(16, 16, objData.x / 16, objData.y / 16, sprites, dialogueScene, characterName,
                 requiredItems, missingItemScene);
@@ -208,8 +199,6 @@ public class MapLoader {
             String path = basePath + pose.name() + ".png";
             if (MapLoader.class.getResource(path) != null) sprites.put(pose, path);
         }
-        sprites.put(SpriteStates.HAPPY, basePath + "HAPPY.png");
-        sprites.put(SpriteStates.SPECIAL, basePath + "SPECIAL.png");
 
         LOG.info("INFO: Loaded sprites: {}", sprites);
         return sprites;

@@ -47,6 +47,7 @@ public class GameWorld {
     private final StoryManager storyManager = new StoryManager();
 
 
+
     private boolean inventoryOpen = false;
 
     /**
@@ -136,7 +137,10 @@ public class GameWorld {
     }
     public GameStates getCurrent_phaze() {
         if (trialManager.isActive()) return GameStates.TRIAL;
-        if (dialogueManager.isActive()) return GameStates.DIALOGUE;
+        return getBasePhase();
+    }
+
+    public GameStates getBasePhase() {
         return current_phaze;
     }
 

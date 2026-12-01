@@ -32,6 +32,7 @@ public final class GameMusic {
     private List<String> menuTracks = List.of();
     private long generation;
     private MediaPlayer player;
+    private boolean paused;
     private List<String> tracks = List.of();
     private final Map<List<String>, Integer> nextTrack = new HashMap<>();
     private String currentTrack;
@@ -131,7 +132,7 @@ public final class GameMusic {
         current.setVolume(.30);
         Runnable failed = () -> {
             if (player != current) return;
-            LOG.warn("Cannot play {}: {}", name, current.getError());
+            LOG.warn("Cannot play music {} ({})", name, current.getMedia().getSource(), current.getError());
             release();
             playTrack(skipped + 1);
         };
@@ -146,7 +147,16 @@ public final class GameMusic {
             release();
             playTrack(0);
         });
-        current.play();
+        if (!paused) current.play();
+    }
+
+    public void setPaused(boolean paused) {
+        if (this.paused == paused) return;
+        this.paused = paused;
+        if (player == null) return;
+
+        if (paused) player.pause();
+        else player.play();
     }
 
     private void release() {
@@ -156,6 +166,7 @@ public final class GameMusic {
     }
 
     public void stop() {
+        paused = false;
         generation++;
         tracks = List.of();
         nextTrack.clear();

@@ -6,6 +6,7 @@ import javafx.geometry.Point2D;
 import javafx.animation.PauseTransition;
 import javafx.util.Duration;
 import org.example.utils.SoundEffects;
+import org.example.utils.VideoPlayer;
 import org.example.Trial.TrialManager;
 import org.example.UI.View.Renderers.HUD.TruthBulletEffects;
 import org.example.UI.View.GameViewport;
@@ -44,10 +45,15 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
     private final InventoryHUDRenderer inventory;
     private RebuttalBlade.Stroke rebuttalBlade;
     private final SoundEffects effects = new SoundEffects();
+    private final VideoPlayer video = VideoPlayer.getInstance();
     private final PauseTransition impact = new PauseTransition(Duration.millis(TruthBulletEffects.TRAVEL_MILLIS));
     public GameKeyboardController(GameWorld game, InventoryHUDRenderer inventory) {
         this.game = game;
         this.inventory = inventory;
+        game.getDialogueManager().setEndVideoHandler((path, after) -> video.play(path, () -> {
+            after.run();
+            advanceTrialAfterDialogue();
+        }));
         effects.preloadAll();
     }
 
@@ -59,7 +65,12 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
     public void advanceDialogue() {
         var dialogue = game.getDialogueManager();
         dialogue.confirm(System.nanoTime());
-        if (game.getTrialManager().isActive()) {
+        advanceTrialAfterDialogue();
+    }
+
+    private void advanceTrialAfterDialogue() {
+        var dialogue = game.getDialogueManager();
+        if (!video.isActive() && game.getTrialManager().isActive()) {
             game.getTrialManager().advanceAfterDialogue(dialogue);
             handleTrialFinished();
         }

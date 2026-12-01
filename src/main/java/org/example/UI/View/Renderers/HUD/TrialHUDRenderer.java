@@ -5,6 +5,7 @@ import javafx.geometry.Bounds;
 import javafx.geometry.Rectangle2D;
 import javafx.geometry.Point2D;
 import org.example.UI.View.GameViewport;
+import org.example.UI.View.Renderers.BackgroundRenderer;
 import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
@@ -120,7 +121,8 @@ public class TrialHUDRenderer {
         visibleTextWidth = 0;
         outgoingLeft = outgoingRight = 0;
         long now = System.nanoTime();
-        if (trialBackground != null) view.cover(gc, trialBackground);
+        if (!BackgroundRenderer.drawDialogue(gc, view, world.getDialogueManager().getBackground())
+                && trialBackground != null) view.cover(gc, trialBackground);
         drawDeco(gc, now);
 
         TrialManager trialManager = world.getTrialManager();

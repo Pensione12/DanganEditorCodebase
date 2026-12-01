@@ -15,6 +15,9 @@ public class DialogueLine {
     private String id;
     private String voiceId;
     private String effect;
+    private String background;
+
+    public String getBackground() { return background; }
     public String getId() { return id; }
     public String getVoiceId() { return voiceId; }
     public String getEffect() { return effect; }

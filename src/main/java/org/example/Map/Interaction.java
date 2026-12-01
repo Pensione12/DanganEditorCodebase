@@ -21,6 +21,15 @@ public record Interaction(Player player, GameWorld world){
         if(obj == null) {
             return;
         }
-        obj.interact(this);
+        if (obj instanceof Investigatable investigation) {
+            Runnable start = () -> investigation.startInvestigation(this);
+            Cutsceneable cutscene = obj instanceof Cutsceneable withVideo ? withVideo : null;
+            Runnable after = cutscene == null ? start : () -> cutscene.playCutscene(start);
+            if (!world.getDialogueManager().startDialogue(investigation.introDialogue(), after, cutscene != null)) {
+                after.run();
+            }
+        } else {
+            obj.interact(this);
+        }
     }
 }

@@ -5,7 +5,6 @@ package org.example.States;
  */
 public enum GameStates {
     DAILYLIFE,
-    DIALOGUE,
     INVESTIGATION,
     TRIAL
 }

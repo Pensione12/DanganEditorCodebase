@@ -5,6 +5,7 @@ import org.example.Inventory.ItemType;
 import org.example.Map.Objects.Door;
 import org.example.Map.Objects.ItemPickup;
 import org.example.States.Chapter;
+import org.example.States.GameStates;
 import org.example.World.GameWorld;
 import org.example.World.GameWorldLoader;
 import org.slf4j.Logger;
@@ -75,7 +76,11 @@ public class SaveManager {
             restoreMapObjects(prepared, save, items);
 
             world.getStoryManager().setStoryState(chapter, day);
-            world.setCurrent_phaze(prepared.getCurrent_phaze());
+            world.setCurrent_phaze(switch (save.getProperty("phase", "")) {
+                case "DAILYLIFE" -> GameStates.DAILYLIFE;
+                case "INVESTIGATION" -> GameStates.INVESTIGATION;
+                default -> prepared.getBasePhase();
+            });
             world.getMaps().clear();
             world.getMaps().putAll(prepared.getMaps());
             world.getBackgrounds().clear();
@@ -97,6 +102,7 @@ public class SaveManager {
         Properties save = new Properties();
         save.setProperty("chapter", world.getCurrent_chapter().name());
         save.setProperty("day", String.valueOf(world.getCurrent_day()));
+        save.setProperty("phase", world.getBasePhase().name());
         save.setProperty("mapID", world.getCurrentMap().getId());
         save.setProperty("playerX", String.valueOf(world.getPlayer().getX()));
         save.setProperty("playerY", String.valueOf(world.getPlayer().getY()));

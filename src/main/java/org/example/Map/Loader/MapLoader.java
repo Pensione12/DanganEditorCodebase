@@ -105,6 +105,22 @@ public class MapLoader {
                     obj = new DialogueTrigger(objData.width, objData.height, objData.x, objData.y, triggerScene);
                     break;
 
+                case "CUTSCENE":
+                    String video = Objects.toString(objData.properties.get("video"), "");
+                    if (!video.isBlank()) {
+                        obj = new CutsceneTrigger(objData.width, objData.height, objData.x, objData.y, video);
+                    }
+                    break;
+
+                case "INVESTIGATION":
+                    String investigationVideo = Objects.toString(objData.properties.get("video"), "");
+                    DialogueScene investigationIntro = loadDialogue(world, objData.properties.get("dialogue"));
+                    obj = investigationVideo.isBlank()
+                            ? new InvestigationTrigger(objData.width, objData.height, objData.x, objData.y, investigationIntro)
+                            : new InvestigationCutsceneTrigger(objData.width, objData.height, objData.x, objData.y,
+                                    investigationVideo, investigationIntro);
+                    break;
+
                 case "BED":
                     int bedtargetX = (int) objData.properties.get("targetX");
                     int bedtargetY = (int) objData.properties.get("targetY");

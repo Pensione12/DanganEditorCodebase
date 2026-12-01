@@ -11,7 +11,8 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.MouseButton;
-import javafx.scene.layout.Pane;
+import javafx.scene.layout.StackPane;
+import javafx.scene.media.MediaView;
 import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 import org.example.Map.Characters.Player;
@@ -19,7 +20,9 @@ import org.example.Map.GameMap;
 import org.example.States.TrialState;
 import org.example.UI.View.Renderers.HUD.Records.DaytimeHudState;
 import org.example.utils.GameMusic;
+import org.example.utils.VideoPlayer;
 import org.example.UI.Controllers.GameKeyboardController;
+import org.example.UI.View.Renderers.BackgroundRenderer;
 import org.example.UI.View.Renderers.DynamicRenderer;
 import org.example.UI.View.Renderers.HUD.DaytimeHUDRenderer;
 import org.example.UI.View.Renderers.HUD.CaseFileRenderer;
@@ -55,6 +58,7 @@ public class GameView {
     private final Canvas canvas;
     private final AnimationTimer timer;
     private final GameMusic music = GameMusic.getInstance();
+    private final VideoPlayer video = VideoPlayer.getInstance();
     private final GameKeyboardController keyboard;
     private final InventoryHUDRenderer inventory = new InventoryHUDRenderer();
     private final EnumSet<KeyCode> movementKeys = EnumSet.noneOf(KeyCode.class);
@@ -69,15 +73,23 @@ public class GameView {
         canvas = new Canvas(GameViewport.BASE_WIDTH, GameViewport.BASE_HEIGHT);
         gc = canvas.getGraphicsContext2D();
 
-        Pane pane = new Pane(canvas);
+        var pane = new StackPane(canvas);
         canvas.setManaged(false);
         canvas.widthProperty().bind(pane.widthProperty());
         canvas.heightProperty().bind(pane.heightProperty());
+        pane.getChildren().add(videoLayer());
         scene = new Scene(pane, GameViewport.BASE_WIDTH, GameViewport.BASE_HEIGHT);
 
         keyboard = new GameKeyboardController(world, inventory);
         scene.setOnKeyPressed(keyboard);
-        scene.addEventFilter(KeyEvent.KEY_PRESSED, this::trackMovementKey);
+        scene.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            if (video.isActive()) {
+                if (event.getCode() == KeyCode.ENTER || event.getCode() == KeyCode.SPACE) video.finish();
+                event.consume();
+            } else {
+                trackMovementKey(event);
+            }
+        });
         scene.setOnKeyReleased(event -> {
             movementKeys.remove(event.getCode());
             keyboard.release(event.getCode());
@@ -87,6 +99,10 @@ public class GameView {
         scene.setOnMouseDragged(this::trackPointer);
         canvas.setOnMouseClicked(this::handleClick);
         canvas.setOnScroll(event -> {
+            if (video.isActive()) {
+                event.consume();
+                return;
+            }
             if (isExplorationInventoryOpen() && event.getDeltaY() != 0 && canvas.getWidth() > 0 && canvas.getHeight() > 0) {
                 GameViewport view = GameViewport.fit(canvas.getWidth(), canvas.getHeight());
                 inventory.scroll(view, world.getPlayer().getInventory(), view.gameX(event.getX()), event.getDeltaY());
@@ -108,12 +124,21 @@ public class GameView {
                 if (now - prevTick > 15_000_000) {
                     double elapsed = prevTick == 0 ? 0 : Math.min((now - prevTick) / 1_000_000_000.0, 0.05);
                     prevTick = now;
+                    if (video.isActive()) {
+                        pauseForVideo();
+                        return;
+                    }
                     var trial = world.getTrialManager();
                     trial.tickArgumentRound(now);
-                    music.play(world.getCurrent_phaze(), trial.getCurrentState(), trial.getCurrentMusic());
+                    var dialogue = world.getDialogueManager();
+                    if (dialogue.pausesMusic()) {
+                        music.setPaused(true);
+                    } else {
+                        music.play(world.getCurrent_phaze(), trial.getCurrentState(), trial.getCurrentMusic());
+                        music.setPaused(false);
+                    }
                     updateExploration(elapsed);
                     render();
-                    var dialogue = world.getDialogueManager();
                     if (dialogue.isActive() && dialogue.isAuto() && !dialogue.isVoicePlaying()
                             && dialogue.playback().autoReady(System.nanoTime())) keyboard.advanceDialogue();
                 }
@@ -121,7 +146,29 @@ public class GameView {
         };
     }
 
+    private StackPane videoLayer() {
+        var media = new MediaView();
+        media.mediaPlayerProperty().bind(video.playerProperty());
+        media.visibleProperty().bind(video.showingVideoProperty());
+        media.setPreserveRatio(true);
+        var layer = new StackPane(media);
+        layer.setStyle("-fx-background-color: black;");
+
+        media.fitWidthProperty().bind(layer.widthProperty());
+        media.fitHeightProperty().bind(layer.heightProperty());
+        layer.visibleProperty().bind(video.activeProperty());
+        return layer;
+    }
+
+    private void pauseForVideo() {
+        music.setPaused(true);
+        movementKeys.clear();
+        keyboard.clearKeys();
+        scene.setCursor(Cursor.DEFAULT);
+    }
+
     public void show(Stage stage) {
+        if (video.isActive()) pauseForVideo();
         stage.setScene(scene);
         stage.focusedProperty().addListener((property, wasFocused, isFocused) -> {
             if (!isFocused) {
@@ -134,11 +181,12 @@ public class GameView {
             movementKeys.clear();
             prevTick = 0;
             timer.stop();
+            video.stop();
             music.stop();
             keyboard.stopEffects();
         });
-        timer.start();
         canvas.requestFocus();
+        timer.start();
     }
 
     public void render() {
@@ -171,9 +219,24 @@ public class GameView {
             return;
         }
 
-        if (world.getCurrentMap() == null) {
-            return;
+        if (!BackgroundRenderer.drawDialogue(gc, view, world.getDialogueManager().getBackground())) {
+            drawMap(view);
         }
+
+        DaytimeHudState hud = new DaytimeHudState(
+                world.getCurrent_chapter().toString(),
+                world.getCurrent_phaze().toString(),
+                explorationSeconds,
+                music.getCurrentTrack()
+        );
+
+        DaytimeHUDRenderer.render(gc, view, hud);
+        if (isExplorationInventoryOpen()) inventory.render(gc, view, world.getPlayer().getInventory());
+        DialogueHUDRenderer.render(gc, world, view);
+    }
+
+    private void drawMap(GameViewport view) {
+        if (world.getCurrentMap() == null) return;
 
         WritableImage background = backgrounds.get(world.getCurrentMap().getId());
         if (background == null) {
@@ -190,17 +253,6 @@ public class GameView {
         gc.drawImage(background, 0, 0);
         DynamicRenderer.render(gc, world, explorationSeconds);
         gc.restore();
-
-        DaytimeHudState hud = new DaytimeHudState(
-                world.getCurrent_chapter().toString(),
-                world.getCurrent_phaze().toString(),
-                explorationSeconds,
-                music.getCurrentTrack()
-        );
-
-        DaytimeHUDRenderer.render(gc, view, hud);
-        if (isExplorationInventoryOpen()) inventory.render(gc, view, world.getPlayer().getInventory());
-        DialogueHUDRenderer.render(gc, world, view);
     }
 
     private void trackMovementKey(KeyEvent event) {
@@ -218,7 +270,7 @@ public class GameView {
     void updateExploration(double elapsed) {
         Player player = world.getPlayer();
         GameMap map = world.getCurrentMap();
-        if (world.getTrialManager().isActive() || map == null) {
+        if (video.isActive() || world.getTrialManager().isActive() || map == null) {
             movementKeys.clear();
             player.updateWalk(0, 0, elapsed);
             return;
@@ -259,7 +311,8 @@ public class GameView {
     private void handleClick(MouseEvent event) {
         boolean primary = event.getButton() == MouseButton.PRIMARY;
         boolean secondary = event.getButton() == MouseButton.SECONDARY;
-        if (!event.isStillSincePress() || (!primary && !secondary)) return;
+        if (!event.isStillSincePress() || (!primary && !secondary)
+                || video.isActive()) return;
 
         var trial = world.getTrialManager();
         if (isExplorationInventoryOpen()) {

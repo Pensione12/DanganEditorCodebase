@@ -6,6 +6,13 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
 import javafx.scene.image.WritableImage;
 import javafx.scene.paint.Color;
+import org.example.UI.View.GameViewport;
+import org.example.utils.ResourceLoader;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.io.IOException;
+import java.util.Objects;
 import org.example.Map.Loader.Data.TiledMapData;
 import org.example.Map.Loader.Data.TiledTileSet;
 /**
@@ -16,6 +23,34 @@ import org.example.Map.Loader.Data.TiledTileSet;
  * from dynamic rendering
  */
 public class BackgroundRenderer {
+    private static final Logger LOG = LoggerFactory.getLogger(BackgroundRenderer.class);
+    private static String lastDialoguePath;
+    private static Image dialogueImage;
+
+    public static boolean drawDialogue(GraphicsContext gc, GameViewport view, String path) {
+        if (!Objects.equals(path, lastDialoguePath)) {
+            lastDialoguePath = path;
+            dialogueImage = path == null ? null : loadDialogueImage(path);
+        }
+        if (dialogueImage == null) return false;
+
+        view.cover(gc, dialogueImage);
+        return true;
+    }
+
+    private static Image loadDialogueImage(String path) {
+        try {
+            var url = ResourceLoader.find(path);
+            if (url != null) {
+                var image = new Image(url.toExternalForm());
+                if (!image.isError()) return image;
+            }
+            LOG.warn("Cannot load dialogue background {}", path);
+        } catch (IOException | RuntimeException exception) {
+            LOG.warn("Cannot load dialogue background {}", path, exception);
+        }
+        return null;
+    }
 
     /**
      * Renders background of a map into an image

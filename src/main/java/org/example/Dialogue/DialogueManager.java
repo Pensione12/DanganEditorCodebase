@@ -3,6 +3,7 @@ package org.example.Dialogue;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
@@ -16,8 +17,12 @@ public class DialogueManager {
     private boolean active = false;
     private final DialoguePlayback playback = new DialoguePlayback();
     private boolean auto;
+    private boolean pauseMusic;
+    private String background;
     private javafx.scene.media.AudioClip voice;
     private final Consumer<String> giveItem;
+    private BiConsumer<String, Runnable> endVideoHandler = (path, after) -> after.run();
+    private Runnable onFinished;
 
     public DialogueManager() {
         this(id -> {});
@@ -25,6 +30,10 @@ public class DialogueManager {
 
     public DialogueManager(Consumer<String> giveItem) {
         this.giveItem = giveItem;
+    }
+
+    public void setEndVideoHandler(BiConsumer<String, Runnable> handler) {
+        endVideoHandler = handler;
     }
 
     private void stopVoice() {
@@ -36,6 +45,7 @@ public class DialogueManager {
 
     public DialoguePlayback playback() { return playback; }
     public boolean isAuto() { return auto; }
+    public boolean pausesMusic() { return pauseMusic; }
     public void toggleAuto() { auto = !auto; }
     public void confirm(long now) {
         if (playback.advance(now)) nextLine();
@@ -46,15 +56,28 @@ public class DialogueManager {
      * @param scene Dialougescene to begin
      */
     public void startDialogue(DialogueScene scene) {
+        startDialogue(scene, () -> {});
+    }
+
+    /** Runs after a completed dialogue and its optional ending video. */
+    public boolean startDialogue(DialogueScene scene, Runnable after) {
+        return startDialogue(scene, after, false);
+    }
+
+    public boolean startDialogue(DialogueScene scene, Runnable after, boolean pauseMusic) {
         if (scene == null || scene.getLines() == null || scene.getLines().isEmpty()) {
-            return;
+            return false;
         }
 
         this.activeScene = scene;
         this.currentIndex = 0;
         this.active = true;
+        this.background = null;
+        this.onFinished = after;
+        this.pauseMusic = pauseMusic;
 
-        printCurrentLine();
+        enterLine();
+        return true;
     }
 
     /**
@@ -70,14 +93,18 @@ public class DialogueManager {
 
         if (currentIndex >= activeScene.getLines().size()) {
             String reward = activeScene.getRewardItemId();
+            String video = activeScene.getEndVideo();
+            var after = onFinished;
             endDialogue();
             if (reward != null && !reward.isBlank()) {
                 giveItem.accept(reward);
             }
+            if (video != null && !video.isBlank()) endVideoHandler.accept(video, after);
+            else after.run();
             return;
         }
 
-        printCurrentLine();
+        enterLine();
     }
 
     public DialogueLine getCurrentLine() {
@@ -99,6 +126,9 @@ public class DialogueManager {
         stopVoice();
         active = false;
         activeScene = null;
+        onFinished = null;
+        pauseMusic = false;
+        background = null;
         currentIndex = 0;
     }
 
@@ -114,11 +144,23 @@ public class DialogueManager {
         return currentIndex;
     }
 
+    public String getBackground() { return background; }
+
+
+    private void enterLine() {
+        var line = getCurrentLine();
+        if (line.getBackground() != null) {
+            background = line.getBackground().isBlank() ? null : line.getBackground();
+        }
+        stopVoice();
+        printCurrentLine();
+    }
+
     private void printCurrentLine() {
         DialogueLine curLine = getCurrentLine();
 
         if (curLine != null) {
-            stopVoice();
+
             if (curLine.getVoiceId() != null) {
                 var resource = DialogueManager.class.getResource("/Sounds/" + curLine.getVoiceId());
                 if (resource != null) {

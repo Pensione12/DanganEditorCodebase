@@ -9,6 +9,7 @@ public class DialogueScene {
     private final String id;
     private final List<DialogueLine> lines;
     private final String rewardItemId;
+    private final String endVideo;
 
     /**
      * Handles dialogue scene behavior.
@@ -21,9 +22,18 @@ public class DialogueScene {
     }
 
     public DialogueScene(String id, List<DialogueLine> lines, String rewardItemId) {
+        this(id, lines, rewardItemId, null);
+    }
+
+    public DialogueScene(String id, List<DialogueLine> lines, String rewardItemId, String endVideo) {
         this.id = id;
         this.lines = lines;
         this.rewardItemId = rewardItemId;
+        this.endVideo = endVideo;
+    }
+
+    public String getEndVideo() {
+        return endVideo;
     }
 
     public String getRewardItemId() {

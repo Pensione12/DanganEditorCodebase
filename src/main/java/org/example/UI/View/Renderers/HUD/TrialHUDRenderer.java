@@ -5,6 +5,8 @@ import javafx.geometry.Bounds;
 import javafx.geometry.Rectangle2D;
 import javafx.geometry.Point2D;
 import org.example.UI.View.GameViewport;
+import org.example.UI.View.Renderers.HUD.Records.DebateMotionSample;
+import org.example.UI.View.Renderers.HUD.Records.DebatePose;
 import org.example.UI.View.Renderers.BackgroundRenderer;
 import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
@@ -70,8 +72,8 @@ public class TrialHUDRenderer {
     private static NonStopDebate currentDebate;
     private static int statementSeed;
     private static DebateMotion.Entrance entrance = DebateMotion.Entrance.SNAP;
-    private static DebateMotion.Pose statementPose = new DebateMotion.Pose(0, 0, 0);
-    private static DebateMotion.Pose interruptedPose;
+    private static DebatePose statementPose = new DebatePose(0, 0, 0);
+    private static DebatePose interruptedPose;
     private static boolean speakerChanged;
     private static NonStopDebateStatement interrupted;
     private static double interruptedX, interruptedY, interruptedMaxWidth, lastBaseline, lastMaxWidth;
@@ -83,7 +85,7 @@ public class TrialHUDRenderer {
     private static double currentStatementW;
     private static double visibleTextWidth;
     private static double outgoingLeft, outgoingRight, outgoingTop, outgoingBottom;
-    private static DebateMotion.Pose outgoingPose;
+    private static DebatePose outgoingPose;
     private static double currentStatementH;
 
     private static Runnable onCounterShown;
@@ -98,7 +100,6 @@ public class TrialHUDRenderer {
     private static long bulletShotStartedAt;
     private static double bulletTargetX;
     private static double bulletTargetY;
-
 
     /**
      * Renders the current class trial screen.
@@ -296,8 +297,6 @@ public class TrialHUDRenderer {
             gc.fillText(choices.get(i).getText(), startX + textInset, y + optionBaseline, boxW - textInset - TRIAL.number("choiceTextRightInset", 30));
         }
     }
-
-
 
     private static void renderNonstopDebateMode(GraphicsContext gc, GameWorld world, GameViewport view, long now) {
         long shotAge = now - bulletShotStartedAt;
@@ -610,7 +609,7 @@ public class TrialHUDRenderer {
         double opacity = 1;
         if (!correctHitActive) {
             double drift = progress(age - timing.entry(), Math.max(1, timing.fadeFrom() - timing.entry()));
-            DebateMotion.Sample motion = entrance.at(progress(age, timing.entry()), drift,
+            DebateMotionSample motion = entrance.at(progress(age, timing.entry()), drift,
                     progress(age - timing.fadeFrom(), NonStopDebate.STATEMENT_EXIT));
             double lane = DEBATE.number("statementFirstLane", 0.14) + DEBATE.number("statementLaneSpacing", 0.16) * Math.floorMod(statementSeed, 3);
             double homeX = Math.max(DEBATE.number("statementMinX", 58), (GameViewport.BASE_WIDTH - width) * lane + DEBATE.number("statementXOffset", 22));
@@ -623,7 +622,7 @@ public class TrialHUDRenderer {
                 x -= 12 * Math.cos(recovery * 7) * (1 - recovery) * (1 - recovery);
             }
             opacity = motion.opacity();
-            statementPose = new DebateMotion.Pose(x + width / 2, baseline - bounds.getHeight() / 3, motion.angle());
+            statementPose = new DebatePose(x + width / 2, baseline - bounds.getHeight() / 3, motion.angle());
         }
 
         currentStatementX = x;

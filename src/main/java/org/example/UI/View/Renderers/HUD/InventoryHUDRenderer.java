@@ -9,8 +9,12 @@ import javafx.scene.text.FontWeight;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextAlignment;
 import org.example.Inventory.InventoryItem;
+import org.example.UI.View.Renderers.HUD.Records.InventoryLayout;
 import org.example.UI.View.GameViewport;
 import org.example.utils.ImageLoader;
+
+import static org.example.UI.View.Renderers.HUD.Records.InventoryLayout.COLUMNS;
+import static org.example.UI.View.Renderers.HUD.Records.InventoryLayout.GAP;
 
 import java.util.HashMap;
 import java.util.List;
@@ -19,12 +23,8 @@ import java.util.Map;
 /** Canvas menu. Selection belongs to the current view, independent of saved items. */
 public final class InventoryHUDRenderer {
     private static final HudLayout UI = HudLayout.section("inventory");
-    private static final int COLUMNS = Math.max(1, (int) UI.number("gridColumns", 3));
     private static final int ROWS = Math.max(1, (int) UI.number("gridRows", 4));
-    private static final double GAP = Math.max(0, UI.number("cellGap", 10));
     private static final double ROW_HEIGHT = Math.max(GAP + 1, UI.number("rowHeight", 88));
-    private static final double PANEL_PADDING = UI.number("panelPadding", 24);
-    private static final double COLUMN_GAP = UI.number("columnGap", 35);
     private static final double DESCRIPTION_HEIGHT = Math.max(1, UI.number("descriptionHeight", 156));
     private static final Color INK = Color.web("#14111d");
     private static final Color PAPER = Color.web("#f5ecf2");
@@ -43,23 +43,6 @@ public final class InventoryHUDRenderer {
     private InventoryItem describedItem;
     private Image descriptionImage;
 
-    private record Layout(double x, double y, double w, double h, double gridWidth, double cellWidth) {
-        static Layout fit(GameViewport view) {
-            double w = Math.min(view.width() - UI.number("windowMarginX", 54), UI.number("panelMaxWidth", 1120));
-            double h = UI.number("panelHeight", 530);
-            double grid = (w - 2 * PANEL_PADDING - COLUMN_GAP) * UI.number("gridRatio", .51);
-            double cell = Math.max(1, (grid - (COLUMNS - 1) * GAP) / COLUMNS);
-            double centerX = UI.number("panelCenterX", 400);
-            double centerY = UI.number("panelCenterY", 300);
-            return new Layout(centerX - w / 2, centerY - h / 2, w, h, grid, cell);
-        }
-
-        double gridX() { return x + PANEL_PADDING; }
-        double gridY() { return y + UI.number("contentTop", 89); }
-        double detailX() { return gridX() + gridWidth + COLUMN_GAP; }
-        double detailWidth() { return x + w - PANEL_PADDING - detailX(); }
-    }
-
     public void move(List<InventoryItem> items, int columns, int rows) {
         sync(items);
         if (items.isEmpty()) return;
@@ -71,21 +54,21 @@ public final class InventoryHUDRenderer {
 
     public void selectAt(GameViewport view, List<InventoryItem> items, double x, double y) {
         sync(items);
-        Layout layout = Layout.fit(view);
+        InventoryLayout layout = InventoryLayout.fit(view);
         double dx = x - layout.gridX(), dy = y - layout.gridY();
         if (dx < 0 || dy < 0) return;
-        int col = (int) (dx / (layout.cellWidth + GAP));
+        int col = (int) (dx / (layout.cellWidth() + GAP));
         int row = (int) (dy / ROW_HEIGHT);
         int index = (firstRow + row) * COLUMNS + col;
         if (col < COLUMNS && row < ROWS && index < items.size()
-                && dx % (layout.cellWidth + GAP) < layout.cellWidth
+                && dx % (layout.cellWidth() + GAP) < layout.cellWidth()
                 && dy % ROW_HEIGHT < ROW_HEIGHT - GAP) {
             select(index);
         }
     }
 
     public void scroll(GameViewport view, List<InventoryItem> items, double x, double delta) {
-        if (x >= Layout.fit(view).detailX() && descriptionImage != null) {
+        if (x >= InventoryLayout.fit(view).detailX() && descriptionImage != null) {
             scrollDescriptionBy(-delta);
         } else {
             move(items, 0, delta < 0 ? 1 : -1);
@@ -118,7 +101,7 @@ public final class InventoryHUDRenderer {
 
     public void render(GraphicsContext gc, GameViewport view, List<InventoryItem> items) {
         sync(items);
-        Layout l = Layout.fit(view);
+        InventoryLayout l = InventoryLayout.fit(view);
         gc.save();
         gc.setTextAlign(TextAlignment.LEFT);
         gc.setFill(Color.web("#100b18", .88));
@@ -127,20 +110,20 @@ public final class InventoryHUDRenderer {
         double headerHeight = UI.number("headerHeight", 65);
         double headerCut = UI.number("headerCornerCut", 25);
         gc.setFill(INK);
-        gc.fillPolygon(new double[]{l.x, l.x + l.w, l.x + l.w, l.x + l.w - corner, l.x},
-                new double[]{l.y, l.y, l.y + l.h - corner, l.y + l.h, l.y + l.h}, 5);
+        gc.fillPolygon(new double[]{l.x(), l.x() + l.w(), l.x() + l.w(), l.x() + l.w() - corner, l.x()},
+                new double[]{l.y(), l.y(), l.y() + l.h() - corner, l.y() + l.h(), l.y() + l.h()}, 5);
         gc.setFill(Color.web("#2b2035"));
-        gc.fillPolygon(new double[]{l.x, l.x + l.w, l.x + l.w - headerCut, l.x},
-                new double[]{l.y, l.y, l.y + headerHeight, l.y + headerHeight}, 4);
+        gc.fillPolygon(new double[]{l.x(), l.x() + l.w(), l.x() + l.w() - headerCut, l.x()},
+                new double[]{l.y(), l.y(), l.y() + headerHeight, l.y() + headerHeight}, 4);
         gc.setFill(PINK);
-        gc.fillRect(l.x, l.y, UI.number("headerAccentWidth", 6), headerHeight);
+        gc.fillRect(l.x(), l.y(), UI.number("headerAccentWidth", 6), headerHeight);
         gc.setFill(PAPER);
         gc.setFont(TITLE);
-        gc.fillText("INVENTORY", l.gridX(), l.y + UI.number("titleY", 46));
+        gc.fillText("INVENTORY", l.gridX(), l.y() + UI.number("titleY", 46));
 
         double dividerX = l.detailX() - UI.number("dividerOffset", 17);
         gc.setStroke(Color.web("#58445f"));
-        gc.strokeLine(dividerX, l.gridY(), dividerX, l.y + l.h - UI.number("footerHeight", 65));
+        gc.strokeLine(dividerX, l.gridY(), dividerX, l.y() + l.h() - UI.number("footerHeight", 65));
         drawGrid(gc, l, items);
         if (items.isEmpty()) {
             describedItem = null;
@@ -152,17 +135,17 @@ public final class InventoryHUDRenderer {
             drawDetails(gc, l, items.get(selected));
         }
 
-        double footerY = l.y + l.h - UI.number("footerBaselineInset", 23);
+        double footerY = l.y() + l.h() - UI.number("footerBaselineInset", 23);
         gc.setFont(LABEL);
         gc.setFill(MUTED);
         gc.fillText("Click / Arrows   Select     ·     Wheel / PgUp / PgDn   Scroll", l.gridX(), footerY);
         gc.setTextAlign(TextAlignment.RIGHT);
         gc.setFill(MINT);
-        gc.fillText("Tab / Esc   Close", l.x + l.w - UI.number("closeHintRightInset", 28), footerY);
+        gc.fillText("Tab / Esc   Close", l.x() + l.w() - UI.number("closeHintRightInset", 28), footerY);
         gc.restore();
     }
 
-    private void drawGrid(GraphicsContext gc, Layout l, List<InventoryItem> items) {
+    private void drawGrid(GraphicsContext gc, InventoryLayout l, List<InventoryItem> items) {
         double corner = UI.number("tileCornerCut", 10);
         double iconPadding = UI.number("tileIconPadding", 9);
         double iconTop = UI.number("tileIconTop", 5);
@@ -171,9 +154,9 @@ public final class InventoryHUDRenderer {
         double labelPadding = UI.number("tileLabelPadding", 7.5);
         for (int slot = 0; slot < COLUMNS * ROWS; slot++) {
             int index = firstRow * COLUMNS + slot;
-            double x = l.gridX() + slot % COLUMNS * (l.cellWidth + GAP);
+            double x = l.gridX() + slot % COLUMNS * (l.cellWidth() + GAP);
             double y = l.gridY() + slot / COLUMNS * ROW_HEIGHT;
-            double w = l.cellWidth, h = ROW_HEIGHT - GAP;
+            double w = l.cellWidth(), h = ROW_HEIGHT - GAP;
             boolean active = index == selected && index < items.size();
             gc.setFill(active ? Color.web("#4e264b") : Color.web("#241c2d"));
             gc.fillPolygon(new double[]{x, x + w, x + w, x + w - corner, x},
@@ -194,7 +177,7 @@ public final class InventoryHUDRenderer {
         }
         int totalRows = (items.size() + COLUMNS - 1) / COLUMNS;
         if (totalRows > ROWS) {
-            double trackX = l.gridX() + l.gridWidth + UI.number("gridScrollbarOffset", 8);
+            double trackX = l.gridX() + l.gridWidth() + UI.number("gridScrollbarOffset", 8);
             double trackWidth = UI.number("scrollbarWidth", 3);
             double h = ROWS * ROW_HEIGHT - GAP;
             gc.setFill(Color.web("#32263b"));
@@ -204,7 +187,7 @@ public final class InventoryHUDRenderer {
         }
     }
 
-    private void drawDetails(GraphicsContext gc, Layout l, InventoryItem item) {
+    private void drawDetails(GraphicsContext gc, InventoryLayout l, InventoryItem item) {
         double x = l.detailX(), y = l.gridY(), w = l.detailWidth();
         gc.setFill(MINT);
         gc.setFont(LABEL);

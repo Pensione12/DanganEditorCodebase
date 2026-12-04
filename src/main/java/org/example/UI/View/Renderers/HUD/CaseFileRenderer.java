@@ -7,6 +7,8 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontPosture;
 import javafx.scene.text.FontWeight;
 import org.example.Trial.TrialManager;
+import org.example.UI.View.Renderers.HUD.Records.Box;
+import org.example.UI.View.Renderers.HUD.Records.CaseFileListLayout;
 import org.example.Trial.TruthBullet;
 import org.example.UI.View.GameViewport;
 import org.example.utils.ImageLoader;
@@ -14,11 +16,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import static org.example.UI.View.Renderers.HUD.Records.CaseFileListLayout.LIST_LEFT;
+
 /** Full-window exhibit viewer. The list uses the same geometry for drawing and pointing. */
 public final class CaseFileRenderer {
     private static final HudLayout UI = HudLayout.section("caseFile");
-    private static final double LIST_LEFT = UI.number("listLeft", 32);
-    private static final double LIST_PITCH = Math.max(1, UI.number("listRowPitch", 72));
     private static final Color BLACK = Color.web("#181421"), PANEL = Color.web("#2d2433");
     private static final Color IVORY = Color.web("#fff7df"), AMBER = Color.web("#ffcf49"), PINK = Color.web("#ff4f96");
     private static final Map<String, Image> IMAGES = new HashMap<>();
@@ -27,35 +29,10 @@ public final class CaseFileRenderer {
 
     private CaseFileRenderer() {}
 
-    private record Box(double x, double y, double w, double h) {
-        boolean contains(double px, double py) {
-            return px >= x && px < x + w && py >= y && py < y + h;
-        }
-    }
-
-    private record ListLayout(boolean strip, int first, int count, double span, double pitch) {
-        static ListLayout fit(GameViewport v, int selected, int total) {
-            boolean strip = v.height() >= v.width();
-            double span = strip ? v.width() - LIST_LEFT - UI.number("stripRightInset", 32)
-                    : Math.min(UI.number("listMaxWidth", 375), v.width() * UI.number("listWidthRatio", .32));
-            int visible = strip ? Math.max(1, (int) UI.number("stripItems", 3))
-                    : Math.max(1, (int) ((v.height() - UI.number("listReservedHeight", 190)) / LIST_PITCH));
-            int count = Math.min(total, visible);
-            int first = Math.max(0, Math.min(total - count, selected - count / 2));
-            return new ListLayout(strip, first, count, span, strip ? span / Math.max(1, count) : LIST_PITCH);
-        }
-        Box slot(int i) {
-            return strip ? new Box(LIST_LEFT + i * pitch, UI.number("stripTop", 108),
-                    pitch - UI.number("stripItemGap", 5), UI.number("stripItemHeight", 56))
-                    : new Box(LIST_LEFT, UI.number("listTop", 116) + i * pitch,
-                    span, UI.number("listRowHeight", 64));
-        }
-    }
-
     public static void selectAt(GameViewport view, TrialManager trial, double gameX, double gameY) {
         List<TruthBullet> entries = trial.getAllTruthBullets();
         if (entries.isEmpty()) return;
-        ListLayout layout = ListLayout.fit(view, entries.indexOf(trial.getInspectedTruthBullet()), entries.size());
+        CaseFileListLayout layout = CaseFileListLayout.fit(view, entries.indexOf(trial.getInspectedTruthBullet()), entries.size());
         for (int i = 0; i < layout.count(); i++) {
             if (layout.slot(i).contains(gameX - view.left(), gameY - view.top())) {
                 trial.selectEvidence(layout.first() + i);
@@ -69,7 +46,7 @@ public final class CaseFileRenderer {
         if (selected == null) return;
         List<TruthBullet> entries = trial.getAllTruthBullets();
         int index = entries.indexOf(selected);
-        ListLayout layout = ListLayout.fit(v, index, entries.size());
+        CaseFileListLayout layout = CaseFileListLayout.fit(v, index, entries.size());
         long now = System.nanoTime();
         if (previous != selected) {
             previous = selected;

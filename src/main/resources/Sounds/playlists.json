@@ -1,6 +1,8 @@
 {
+  "Menu": ["mainMenuSound.mp3"],
   "GameStates": {
     "DAILYLIFE": ["beautifulmorning.mp3", "BeutifulLie.mp3", "BecomingFriends.mp3", "CoolMorning.mp3", "BeutifulDeath.mp3"],
+    "INVESTIGATION": ["DespairSearching.mp3"],
     "TRIAL": [
       "trialTheSun.mp3", "LivingInALazyParallelWorld.mp3", "NewClassMatesOfTheDead.mp3", "ReboysLifeOfDespair.mp3",
       "ClassTrialFuture.mp3"

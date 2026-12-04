@@ -1,8 +1,11 @@
 package org.example.World;
 
+import org.example.Map.Characters.Player;
 import org.example.Map.GameMap;
 import org.example.Map.Loader.MapLoader;
 import org.example.Map.Loader.TiledLoader;
+import org.example.States.Chapter;
+import org.example.States.SpriteStates;
 import org.example.UI.View.Renderers.BackgroundRenderer;
 import org.example.utils.ResourceLoader;
 import org.slf4j.Logger;
@@ -10,9 +13,25 @@ import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Map;
 
 public class GameWorldLoader {
     private static final Logger LOG = LoggerFactory.getLogger(GameWorldLoader.class);
+
+    public static GameWorld newGame() {
+        String basePath = "/sprites/characters/Nagito Komaeda";
+        Map<SpriteStates, String> sprites = new HashMap<>();
+        sprites.put(SpriteStates.STILL, basePath + "/STILL.png");
+        sprites.put(SpriteStates.WALK1, basePath + "/WALK1.png");
+
+        var world = new GameWorld(new Player(16, 16, 12, 7, sprites, "Nagito Komaeda"));
+        world.giveAllGifts();
+        world.setCurrent_chapter(Chapter.PROLOGUE);
+        world.setCurrent_day(1);
+        enterDay(world);
+        return world;
+    }
 
     public static void enterDay(GameWorld world) {
         var player = world.getPlayer();

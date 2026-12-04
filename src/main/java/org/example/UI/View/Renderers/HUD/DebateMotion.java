@@ -1,8 +1,7 @@
 package org.example.UI.View.Renderers.HUD;
 
-import javafx.geometry.Point2D;
-import javafx.scene.canvas.GraphicsContext;
 import org.example.Trial.NonStopDebateStatement;
+import org.example.UI.View.Renderers.HUD.Records.DebateMotionSample;
 
 final class DebateMotion {
     enum Entrance {
@@ -25,7 +24,7 @@ final class DebateMotion {
             this.travelAngle = travelAngle;
         }
 
-        Sample at(double entry, double reading, double exit) {
+        DebateMotionSample at(double entry, double reading, double exit) {
             double remaining = 1 - entry;
             double approach = remaining * remaining * remaining;
             double settle = Math.sin(Math.PI * entry) * entry * entry;
@@ -33,38 +32,11 @@ final class DebateMotion {
             double leave = exit * exit;
             double bend = this == ARC ? -22 * Math.sin(Math.PI * entry) : 0;
             double direction = travelX > 0 ? 1 : -1;
-            return new Sample(
+            return new DebateMotionSample(
                     entryX * (approach - .22 * settle) + travelX * glide + direction * 44 * leave,
                     entryY * approach + bend + travelY * glide - 7 * leave,
                     entryAngle * (approach - .3 * settle) + travelAngle * glide + direction * 2 * leave,
                     (1 - remaining * remaining) * (1 - leave));
-        }
-    }
-
-    record Sample(double x, double y, double angle, double opacity) {}
-
-    record Pose(double pivotX, double pivotY, double angle) {
-        void apply(GraphicsContext gc) {
-            gc.translate(pivotX, pivotY);
-            gc.rotate(angle);
-            gc.translate(-pivotX, -pivotY);
-        }
-
-        Point2D toLocal(double x, double y) {
-            return rotate(x, y, -angle);
-        }
-
-        Pose shifted(double x, double y, double tilt) {
-            return new Pose(pivotX + x, pivotY + y, angle + tilt);
-        }
-
-        private Point2D rotate(double x, double y, double degrees) {
-            double radians = Math.toRadians(degrees);
-            double cos = Math.cos(radians);
-            double sin = Math.sin(radians);
-            double dx = x - pivotX;
-            double dy = y - pivotY;
-            return new Point2D(pivotX + dx * cos - dy * sin, pivotY + dx * sin + dy * cos);
         }
     }
 

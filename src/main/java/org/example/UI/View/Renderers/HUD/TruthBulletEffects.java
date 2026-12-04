@@ -5,6 +5,7 @@ import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.ArcType;
 import org.example.UI.View.GameViewport;
+import org.example.UI.View.Renderers.HUD.Records.TruthBulletPiece;
 
 /** Animates a truth bullet nose-first from the right edge to the captured reticle. */
 public final class TruthBulletEffects {
@@ -21,14 +22,13 @@ public final class TruthBulletEffects {
 
     // Each outline clips a different piece of the same 64-unit, nose-left sprite.
     // Adjacent pieces share their jagged edges so they fit together at contact.
-    private record Piece(double pivotX, double pivotY, double dx, double dy, double spin, double[] outline) {}
-    private static final Piece[] PIECES = {
-            new Piece(11, 0, -133, -27, -115, new double[]{-5,-25, 26,-25, 18,-2, 23,3, 13,25, -5,25}),
-            new Piece(29,-5, -84,-106, 151, new double[]{26,-25, 47,-25, 34,-5, 38,0, 23,3, 18,-2}),
-            new Piece(29, 6, -65, 72,-138, new double[]{23,3, 38,0, 32,8, 44,25, 13,25}),
-            new Piece(46,-5, 42,-83,-174, new double[]{47,-25, 61,-25, 50,-3, 56,4, 38,0, 34,-5}),
-            new Piece(47, 7, 23, 93, 130, new double[]{38,0, 56,4, 48,25, 44,25, 32,8}),
-            new Piece(58, 0, 99, 17, 210, new double[]{61,-25, 75,-25, 75,25, 48,25, 56,4, 50,-3})
+    private static final TruthBulletPiece[] PIECES = {
+            new TruthBulletPiece(11, 0, -133, -27, -115, new double[]{-5,-25, 26,-25, 18,-2, 23,3, 13,25, -5,25}),
+            new TruthBulletPiece(29,-5, -84,-106, 151, new double[]{26,-25, 47,-25, 34,-5, 38,0, 23,3, 18,-2}),
+            new TruthBulletPiece(29, 6, -65, 72,-138, new double[]{23,3, 38,0, 32,8, 44,25, 13,25}),
+            new TruthBulletPiece(46,-5, 42,-83,-174, new double[]{47,-25, 61,-25, 50,-3, 56,4, 38,0, 34,-5}),
+            new TruthBulletPiece(47, 7, 23, 93, 130, new double[]{38,0, 56,4, 48,25, 44,25, 32,8}),
+            new TruthBulletPiece(58, 0, 99, 17, 210, new double[]{61,-25, 75,-25, 75,25, 48,25, 56,4, 50,-3})
     };
 
     private TruthBulletEffects() {}
@@ -127,12 +127,12 @@ public final class TruthBulletEffects {
         double travel = t * (2 - t);
         gc.save();
         gc.setGlobalAlpha(1 - t * t);
-        for (Piece piece : PIECES) {
+        for (TruthBulletPiece piece : PIECES) {
             gc.save();
-            gc.translate(piece.pivotX + piece.dx * travel, piece.pivotY + piece.dy * travel + 48 * t * t);
-            gc.rotate(piece.spin * t);
-            gc.translate(-piece.pivotX, -piece.pivotY);
-            double[] edge = piece.outline;
+            gc.translate(piece.pivotX() + piece.dx() * travel, piece.pivotY() + piece.dy() * travel + 48 * t * t);
+            gc.rotate(piece.spin() * t);
+            gc.translate(-piece.pivotX(), -piece.pivotY());
+            double[] edge = piece.outline();
             gc.beginPath();
             gc.moveTo(edge[0], edge[1]);
             for (int i = 2; i < edge.length; i += 2) gc.lineTo(edge[i], edge[i + 1]);

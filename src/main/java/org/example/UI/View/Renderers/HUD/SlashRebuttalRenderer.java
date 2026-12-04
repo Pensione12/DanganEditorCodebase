@@ -9,6 +9,11 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.TextAlignment;
 import org.example.Dialogue.DialogueLine;
+import org.example.UI.View.Renderers.HUD.Records.RebuttalBladeStroke;
+import org.example.UI.View.Renderers.HUD.Records.RebuttalHit;
+import org.example.UI.View.Renderers.HUD.Records.RebuttalPhrase;
+import org.example.UI.View.Renderers.HUD.Records.RebuttalSection;
+import org.example.UI.View.Renderers.HUD.Records.RebuttalStrike;
 import org.example.Dialogue.DialoguePlayback;
 import org.example.States.DialogueType;
 import org.example.Trial.SlashRebuttal;
@@ -26,7 +31,6 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 public final class SlashRebuttalRenderer {
-    public record Hit(int section, boolean target) {}
 
     private static final HudLayout LAYOUT = HudLayout.section("rebuttal");
     private static final Color INK = Color.web("#140f1d");
@@ -47,41 +51,17 @@ public final class SlashRebuttalRenderer {
     private static final double TRAY_HEIGHT = LAYOUT.number("trayHeight", 78);
     private static final Pattern WORD = Pattern.compile("(?U)\\S+");
 
-    private static Phrase frame;
-    private static RebuttalBlade.Stroke blade;
-    private static Strike effect;
-    private static final Deque<Strike> fragments = new ArrayDeque<>();
-    private static Hit pendingHit = new Hit(-1, false);
+    private static RebuttalPhrase frame;
+    private static RebuttalBladeStroke blade;
+    private static RebuttalStrike effect;
+    private static final Deque<RebuttalStrike> fragments = new ArrayDeque<>();
+    private static RebuttalHit pendingHit = new RebuttalHit(-1, false);
     private static SlashRebuttal board;
     private static final DialoguePlayback replyPlayback = new DialoguePlayback(true);
     private static int replyRound = -1;
     private static double barrierX = GameViewport.BASE_WIDTH * .5;
     private static long barrierFrame, boardStarted, replyStarted;
     private static final Map<String, Image> EVIDENCE_IMAGES = new HashMap<>();
-
-    private record Strike(SlashRebuttal round, Phrase phrase, int section, Point2D start, Point2D end,
-                          SlashRebuttal.Strike result, long time) {}
-
-    private record Section(String text, double left, double right, boolean cut) {}
-
-    private record Phrase(SlashRebuttal round, SlashRebuttal.Line line, double x, double y,
-                          double tilt, double opacity, List<Section> sections, double top, double bottom,
-                          double targetLeft, double targetRight, boolean targetOpen) {
-        Point2D local(Point2D point) {
-            double radians = Math.toRadians(tilt);
-            double dx = point.getX() - x;
-            double dy = point.getY() - y;
-            return new Point2D(dx * Math.cos(radians) + dy * Math.sin(radians),
-                    -dx * Math.sin(radians) + dy * Math.cos(radians));
-        }
-
-        Point2D sectionCenter(int section) {
-            Section part = sections.get(section);
-            double distance = (part.left() + part.right()) * .5;
-            double radians = Math.toRadians(tilt);
-            return new Point2D(x + distance * Math.cos(radians), y + distance * Math.sin(radians) - 14);
-        }
-    }
 
     private SlashRebuttalRenderer() {}
 
@@ -119,11 +99,11 @@ public final class SlashRebuttalRenderer {
         frame = hold || finishing || interlude != null ? null : measure(gc, view, round, recoil);
         boolean aiming = frame != null && blade != null && !isStrikeAnimating(round, now);
         if (aiming) drawOrbit(gc, blade);
-        Hit preview = aiming ? findHit(round, blade) : new Hit(-1, false);
+        RebuttalHit preview = aiming ? findHit(round, blade) : new RebuttalHit(-1, false);
         if (frame != null) drawPhrase(gc, frame, preview);
         if (aiming) drawBladeLine(gc, blade, preview);
         fragments.removeIf(strike -> strike.round() != round || now - strike.time() >= 320 * MILLIS);
-        for (Strike strike : fragments) {
+        for (RebuttalStrike strike : fragments) {
             drawSplit(gc, strike, clamp((now - strike.time()) / (320.0 * MILLIS)));
         }
 
@@ -141,30 +121,30 @@ public final class SlashRebuttalRenderer {
         return board == round && replyRound == round.getRoundIndex() && replyPlayback.advance(now);
     }
 
-    public static void setBlade(RebuttalBlade.Stroke stroke) {
+    public static void setBlade(RebuttalBladeStroke stroke) {
         blade = stroke;
     }
 
-    public static Hit hit(SlashRebuttal round, RebuttalBlade.Stroke stroke) {
+    public static RebuttalHit hit(SlashRebuttal round, RebuttalBladeStroke stroke) {
         pendingHit = findHit(round, stroke);
         return pendingHit;
     }
 
-    private static Hit findHit(SlashRebuttal round, RebuttalBlade.Stroke stroke) {
+    private static RebuttalHit findHit(SlashRebuttal round, RebuttalBladeStroke stroke) {
         if (stroke == null || frame == null || frame.round() != round || round.getInterlude() != null
                 || frame.line() != round.getCurrentLine()
-                || frame.opacity() < .4) return new Hit(-1, false);
+                || frame.opacity() < .4) return new RebuttalHit(-1, false);
         Point2D from = frame.local(stroke.from());
         Point2D to = frame.local(stroke.to());
         if (frame.targetOpen() && intersects(from, to, frame.targetLeft() - 4, frame.targetRight() + 4,
                 frame.top() - 5, frame.bottom() + 5)) {
-            return new Hit(0, true);
+            return new RebuttalHit(0, true);
         }
         int nearest = -1;
         double distance = Double.POSITIVE_INFINITY;
         Point2D handle = frame.local(stroke.handle());
         for (int index = 0; index < frame.sections().size(); index++) {
-            Section part = frame.sections().get(index);
+            RebuttalSection part = frame.sections().get(index);
             if (part.cut() || !intersects(from, to, part.left() - 4, part.right() + 4,
                     frame.top() - 5, frame.bottom() + 5)) continue;
             double away = Math.abs(handle.getX() - (part.left() + part.right()) * .5);
@@ -173,18 +153,18 @@ public final class SlashRebuttalRenderer {
                 nearest = index;
             }
         }
-        return new Hit(nearest, false);
+        return new RebuttalHit(nearest, false);
     }
 
     public static void showStrike(SlashRebuttal round, Point2D start, Point2D end,
                                   SlashRebuttal.Strike result, long now) {
-        Phrase struck = frame != null && frame.round() == round && pendingHit.section() >= 0 ? frame : null;
-        effect = new Strike(round, struck, struck == null ? -1 : pendingHit.section(), start, end, result, now);
+        RebuttalPhrase struck = frame != null && frame.round() == round && pendingHit.section() >= 0 ? frame : null;
+        effect = new RebuttalStrike(round, struck, struck == null ? -1 : pendingHit.section(), start, end, result, now);
         if (struck != null && (result == SlashRebuttal.Strike.PARTIAL || result == SlashRebuttal.Strike.CUT
                 || result == SlashRebuttal.Strike.SUCCESS)) {
             fragments.addLast(effect);
         }
-        pendingHit = new Hit(-1, false);
+        pendingHit = new RebuttalHit(-1, false);
     }
 
     public static boolean isStrikeAnimating(SlashRebuttal round, long now) {
@@ -201,10 +181,10 @@ public final class SlashRebuttalRenderer {
     public static void hide() {
         frame = null;
         blade = null;
-        pendingHit = new Hit(-1, false);
+        pendingHit = new RebuttalHit(-1, false);
     }
 
-    private static Phrase measure(GraphicsContext gc, GameViewport view, SlashRebuttal round, double recoil) {
+    private static RebuttalPhrase measure(GraphicsContext gc, GameViewport view, SlashRebuttal round, double recoil) {
         SlashRebuttal.Line line = round.getCurrentLine();
         if (line == null) return null;
         gc.setFont(PHRASE);
@@ -228,15 +208,15 @@ public final class SlashRebuttalRenderer {
             right = textScale * CanvasText.bounds(gc, line.text().substring(0, line.targetEnd())).getWidth()
                     - width / 2;
         }
-        List<Section> sections = measureSections(gc, round, line.text(), width, textScale);
-        return new Phrase(round, line, x, y, tilt, opacity, sections, bounds.getMinY(), bounds.getMaxY(),
+        List<RebuttalSection> sections = measureSections(gc, round, line.text(), width, textScale);
+        return new RebuttalPhrase(round, line, x, y, tilt, opacity, sections, bounds.getMinY(), bounds.getMaxY(),
                 left, right, round.isTargetOpen());
     }
 
-    private static List<Section> measureSections(GraphicsContext gc, SlashRebuttal round, String text,
+    private static List<RebuttalSection> measureSections(GraphicsContext gc, SlashRebuttal round, String text,
                                                  double width, double textScale) {
         int count = round.getRequiredCuts();
-        if (count == 1) return List.of(new Section(text, -width / 2, width / 2, round.isSectionCut(0)));
+        if (count == 1) return List.of(new RebuttalSection(text, -width / 2, width / 2, round.isSectionCut(0)));
 
         List<Integer> starts = new ArrayList<>();
         List<Integer> ends = new ArrayList<>();
@@ -245,14 +225,14 @@ public final class SlashRebuttalRenderer {
             starts.add(words.start());
             ends.add(words.end());
         }
-        List<Section> sections = new ArrayList<>(count);
+        List<RebuttalSection> sections = new ArrayList<>(count);
         for (int index = 0; index < count; index++) {
             int start = starts.get(index * starts.size() / count);
             int end = ends.get((index + 1) * ends.size() / count - 1);
             double left = CanvasText.bounds(gc, text.substring(0, start)).getWidth() * textScale - width / 2;
             String part = text.substring(start, end);
             double right = left + CanvasText.bounds(gc, part).getWidth() * textScale;
-            sections.add(new Section(part, left, right, round.isSectionCut(index)));
+            sections.add(new RebuttalSection(part, left, right, round.isSectionCut(index)));
         }
         return sections;
     }
@@ -428,13 +408,13 @@ public final class SlashRebuttalRenderer {
         gc.setTextAlign(TextAlignment.LEFT);
     }
 
-    private static void drawPhrase(GraphicsContext gc, Phrase phrase, Hit preview) {
+    private static void drawPhrase(GraphicsContext gc, RebuttalPhrase phrase, RebuttalHit preview) {
         for (int i = 0; i < phrase.sections().size(); i++) {
             if (!phrase.sections().get(i).cut()) drawSection(gc, phrase, i, 0, 0, 0, phrase.opacity(), true, preview.section() == i);
         }
     }
 
-    private static void drawOrbit(GraphicsContext gc, RebuttalBlade.Stroke stroke) {
+    private static void drawOrbit(GraphicsContext gc, RebuttalBladeStroke stroke) {
         Point2D center = stroke.center();
         double r = stroke.radius();
         double x = center.getX() - r, y = center.getY() - r;
@@ -455,7 +435,7 @@ public final class SlashRebuttalRenderer {
         gc.restore();
     }
 
-    private static void drawBladeLine(GraphicsContext gc, RebuttalBlade.Stroke stroke, Hit preview) {
+    private static void drawBladeLine(GraphicsContext gc, RebuttalBladeStroke stroke, RebuttalHit preview) {
         Point2D from = stroke.from(), to = stroke.to();
         Point2D center = stroke.center(), handle = stroke.handle();
         Color tint = preview.target() ? GOLD : preview.section() >= 0 ? PAPER : CYAN;
@@ -486,7 +466,7 @@ public final class SlashRebuttalRenderer {
         gc.restore();
     }
 
-    private static void drawSection(GraphicsContext gc, Phrase phrase, int index, double dx, double dy, double tilt,
+    private static void drawSection(GraphicsContext gc, RebuttalPhrase phrase, int index, double dx, double dy, double tilt,
                                     double alpha, boolean drawGuide, boolean aimed) {
         gc.save();
         gc.translate(phrase.x() + dx, phrase.y() + dy);
@@ -496,7 +476,7 @@ public final class SlashRebuttalRenderer {
         gc.setStroke(INK);
         gc.setLineWidth(8);
         gc.setFill(PAPER);
-        Section part = phrase.sections().get(index);
+        RebuttalSection part = phrase.sections().get(index);
         double width = part.right() - part.left();
         if (aimed && !phrase.line().isWeakPoint()) {
             gc.setFill(Color.web("#242c44", .92));
@@ -524,7 +504,7 @@ public final class SlashRebuttalRenderer {
         gc.restore();
     }
 
-    private static void drawSplit(GraphicsContext gc, Strike strike, double t) {
+    private static void drawSplit(GraphicsContext gc, RebuttalStrike strike, double t) {
         Point2D direction = strike.end().subtract(strike.start());
         if (direction.magnitude() < 1) direction = new Point2D(1, -1);
         Point2D along = direction.normalize().multiply(3000);
@@ -549,7 +529,7 @@ public final class SlashRebuttalRenderer {
         }
     }
 
-    private static void drawStrike(GraphicsContext gc, GameViewport view, Strike strike, long age) {
+    private static void drawStrike(GraphicsContext gc, GameViewport view, RebuttalStrike strike, long age) {
         double t = clamp(age / (200.0 * MILLIS));
         Color tint = switch (strike.result()) {
             case SUCCESS -> GOLD;
@@ -573,7 +553,7 @@ public final class SlashRebuttalRenderer {
         gc.restore();
     }
 
-    private static void drawBladeTrail(GraphicsContext gc, Strike strike, Color tint, double width) {
+    private static void drawBladeTrail(GraphicsContext gc, RebuttalStrike strike, Color tint, double width) {
         Point2D start = strike.start(), end = strike.end();
         Point2D axis = end.subtract(start).normalize();
         Point2D normal = new Point2D(-axis.getY(), axis.getX());
@@ -590,7 +570,7 @@ public final class SlashRebuttalRenderer {
                 new double[]{start.getY(), shoulder.getY() + wing.getY(), end.getY(), shoulder.getY() - wing.getY()}, 4);
     }
 
-    private static void drawSparks(GraphicsContext gc, Strike strike, Color tint, double t) {
+    private static void drawSparks(GraphicsContext gc, RebuttalStrike strike, Color tint, double t) {
         Point2D path = strike.end().subtract(strike.start());
         Point2D center = strike.phrase().sectionCenter(strike.section());
         double projection = path.dotProduct(path);

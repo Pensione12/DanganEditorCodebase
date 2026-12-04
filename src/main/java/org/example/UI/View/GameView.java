@@ -1,6 +1,7 @@
 package org.example.UI.View;
 
 import javafx.animation.AnimationTimer;
+import javafx.beans.value.ChangeListener;
 import javafx.geometry.Point2D;
 import javafx.scene.Cursor;
 import javafx.scene.Scene;
@@ -65,7 +66,10 @@ public class GameView {
 
     private final Map<String, WritableImage> backgrounds;
 
-    public GameView(GameWorld world)  {
+    private final ChangeListener<Boolean> focusListener;
+    private Stage stage;
+
+    public GameView(GameWorld world, Runnable backToMenu) {
         LOG.info("INFO: Starting UI...");
         this.world = world;
         this.backgrounds = world.getBackgrounds();
@@ -81,8 +85,16 @@ public class GameView {
         scene = new Scene(pane, GameViewport.BASE_WIDTH, GameViewport.BASE_HEIGHT);
 
         keyboard = new GameKeyboardController(world, inventory);
+        focusListener = (property, wasFocused, isFocused) -> {
+            if (!isFocused) clearInput();
+        };
         scene.setOnKeyPressed(keyboard);
         scene.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            if (event.isControlDown() && event.getCode() == KeyCode.M) {
+                event.consume();
+                backToMenu.run();
+                return;
+            }
             if (video.isActive()) {
                 if (event.getCode() == KeyCode.ENTER || event.getCode() == KeyCode.SPACE) video.finish();
                 event.consume();
@@ -168,25 +180,34 @@ public class GameView {
     }
 
     public void show(Stage stage) {
+        this.stage = stage;
         if (video.isActive()) pauseForVideo();
         stage.setScene(scene);
-        stage.focusedProperty().addListener((property, wasFocused, isFocused) -> {
-            if (!isFocused) {
-                movementKeys.clear();
-                keyboard.clearKeys();
-            }
-        });
+        stage.focusedProperty().addListener(focusListener);
         stage.show();
-        stage.setOnHidden(event -> {
-            movementKeys.clear();
-            prevTick = 0;
-            timer.stop();
-            video.stop();
-            music.stop();
-            keyboard.stopEffects();
-        });
         canvas.requestFocus();
         timer.start();
+    }
+
+    public void close() {
+        if (stage == null) return;
+        stage.focusedProperty().removeListener(focusListener);
+        stage = null;
+        timer.stop();
+        prevTick = 0;
+        clearInput();
+        world.getTrialManager().stopTrialTimer();
+        world.getDialogueManager().endDialogue();
+        video.stop();
+        music.stop();
+        keyboard.stopEffects();
+        TrialHUDRenderer.resetCorrectHitFinished();
+        SlashRebuttalRenderer.hide();
+    }
+
+    private void clearInput() {
+        movementKeys.clear();
+        keyboard.clearKeys();
     }
 
     public void render() {

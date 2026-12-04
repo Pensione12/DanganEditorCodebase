@@ -1,11 +1,11 @@
 package org.example.UI.Controllers;
 
-
 import javafx.event.EventHandler;
 import javafx.geometry.Point2D;
 import javafx.animation.PauseTransition;
 import javafx.util.Duration;
 import org.example.utils.SoundEffects;
+import org.example.UI.View.Renderers.HUD.Records.RebuttalBladeStroke;
 import org.example.utils.VideoPlayer;
 import org.example.Trial.TrialManager;
 import org.example.UI.View.Renderers.HUD.TruthBulletEffects;
@@ -43,7 +43,7 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
 
     private final GameWorld game;
     private final InventoryHUDRenderer inventory;
-    private RebuttalBlade.Stroke rebuttalBlade;
+    private RebuttalBladeStroke rebuttalBlade;
     private final SoundEffects effects = new SoundEffects();
     private final VideoPlayer video = VideoPlayer.getInstance();
     private final PauseTransition impact = new PauseTransition(Duration.millis(TruthBulletEffects.TRAVEL_MILLIS));
@@ -216,7 +216,6 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
         }
     }
 
-
     /**
      * Handles keyboard input during trial.
      * This method supports trial dialogue progression,
@@ -380,5 +379,5 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
         game.setCurrent_phaze(game.getStoryManager().getDayPhase());
         GameWorldLoader.enterDay(game);
     }
-}
 
+}

@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit;
 public final class VideoPlayer {
     private static final VideoPlayer INSTANCE = new VideoPlayer();
     private static final Logger LOG = LoggerFactory.getLogger(VideoPlayer.class);
-    private static final long BLACKOUT_NANOS = TimeUnit.MILLISECONDS.toNanos(4500);
+    private static final double DEFAULT_BLACKOUT_SECONDS = 4.5;
 
     private final ScheduledExecutorService loader = Executors.newSingleThreadScheduledExecutor(
             Thread.ofPlatform().daemon().name("video-loader").factory());
@@ -61,9 +61,27 @@ public final class VideoPlayer {
     }
 
     public void play(String path, Runnable finished) {
+        playAfter(path, DEFAULT_BLACKOUT_SECONDS, finished);
+    }
+
+    public void playImmediately(String path) {
+        playAfter(path, 0);
+    }
+
+    public void playAfter(String path, double seconds) {
+        playAfter(path, seconds, null);
+    }
+
+    /** Plays when the media is ready and the delay since this request has elapsed. */
+    public void playAfter(String path, double seconds, Runnable finished) {
+        double delayNanos = seconds * TimeUnit.SECONDS.toNanos(1);
+        if (!Double.isFinite(delayNanos) || delayNanos < 0 || delayNanos >= Long.MAX_VALUE) {
+            throw new IllegalArgumentException("Video delay must be non-negative and fit in nanoseconds");
+        }
+
         stop();
         onFinished = finished;
-        earliestPlayback = System.nanoTime() + BLACKOUT_NANOS;
+        earliestPlayback = System.nanoTime() + Math.round(delayNanos);
         active.set(true);
         long request = generation;
         loader.execute(() -> prepare(path, request, true));

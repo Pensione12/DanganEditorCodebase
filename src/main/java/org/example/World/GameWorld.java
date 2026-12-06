@@ -45,6 +45,7 @@ public class GameWorld {
     private final TrialManager trialManager = new TrialManager();
     private final EvidenceManager evidenceManager = new EvidenceManager();
     private final StoryManager storyManager = new StoryManager();
+    private final DaytimeEvents daytimeEvents = new DaytimeEvents();
 
 
 
@@ -148,6 +149,19 @@ public class GameWorld {
         this.current_phaze = current_phaze;
     }
 
+    public DaytimeEvents getDaytimeEvents() {
+        return daytimeEvents;
+    }
+
+    public boolean isFreeTime() {
+        return getCurrent_phaze() == GameStates.DAILYLIFE && daytimeEvents.activeId().isEmpty();
+    }
+
+    public boolean isInteractionAvailable(Interactable object) {
+        return daytimeEvents.eventFor(object) == null
+                || (getCurrent_phaze() == GameStates.DAILYLIFE && daytimeEvents.isActive(object));
+    }
+
     public DialogueManager getDialogueManager() {
         return dialogueManager;
     }
@@ -216,7 +230,7 @@ public class GameWorld {
      * @return nearest interactable object in interaction range, if not found = null
      */
     public Interactable getInteractableAt(double x, double y) {
-        return currentMap.getInteractable(x,y);
+        return currentMap.getInteractable(x, y, this::isInteractionAvailable);
     }
 
     public GameMapCharacter getCharacterByName(String name) {
@@ -256,4 +270,3 @@ public class GameWorld {
         return storyManager;
     }
 }
-

@@ -2,11 +2,15 @@ package org.example.Map;
 
 import org.example.Map.Characters.GameMapCharacter;
 import org.example.Map.Objects.GameMapObject;
+import org.example.World.DaytimeEvents.Event;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Predicate;
 
 /**
  * Represents a single map in the game.
@@ -23,6 +27,7 @@ public class GameMap {
     private final int height;
 
     private final List<GameMapObject> objs = new ArrayList<>();
+    private final Map<Interactable, Event> storyEvents = new HashMap<>();
     private final List<GameMapCharacter> characters = new ArrayList<>();
     private List<int[][]> layers = new ArrayList<>();
 
@@ -54,6 +59,14 @@ public class GameMap {
 
     public List<GameMapObject> getObjects() {
         return this.objs;
+    }
+
+    public void addStoryEvent(Interactable object, Event event) {
+        storyEvents.put(object, event);
+    }
+
+    public Map<Interactable, Event> getStoryEvents() {
+        return Map.copyOf(storyEvents);
     }
 
     public void setLayers(List<int[][]> layers) {
@@ -155,6 +168,10 @@ public class GameMap {
      * @return nearest interactable object in interaction range, if not found = null
      */
     public Interactable getInteractable(double playerX, double playerY) {
+        return getInteractable(playerX, playerY, object -> true);
+    }
+
+    public Interactable getInteractable(double playerX, double playerY, Predicate<Interactable> available) {
         Interactable closest = null;
         double minDist = Double.MAX_VALUE;
 
@@ -166,7 +183,7 @@ public class GameMap {
         double maxDist = 32;
 
         for (GameMapObject obj : objs) {
-            if (obj instanceof Interactable interactable && interactable.canBeInteracted()) {
+            if (obj instanceof Interactable interactable && interactable.canBeInteracted() && available.test(interactable)) {
                 double objCenterX = obj.getX() + obj.getWidth() / 2.0;
                 double objCenterY = obj.getY() + obj.getHeight() / 2.0;
 
@@ -182,7 +199,7 @@ public class GameMap {
         }
 
         for (GameMapCharacter character : characters) {
-            if (character instanceof Interactable interactable && interactable.canBeInteracted()) {
+            if (character instanceof Interactable interactable && interactable.canBeInteracted() && available.test(interactable)) {
                 double charCenterX = character.getX() * tileSize + character.getWidth() / 2.0;
                 double charCenterY = character.getY() * tileSize + character.getHeight() / 2.0;
 

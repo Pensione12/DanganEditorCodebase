@@ -25,6 +25,7 @@ public class SaveManager {
     private static final Logger LOG = LoggerFactory.getLogger(SaveManager.class);
     private static final Path SAVE_FILE = Path.of("save.properties");
     private static final String MAP_OBJECTS_SAVED = "mapObjects.saved";
+    private static final String DAYTIME_EVENT = "daytime.eventId";
 
     public static void save(GameWorld world) {
         try {
@@ -83,6 +84,8 @@ public class SaveManager {
             });
             world.getMaps().clear();
             world.getMaps().putAll(prepared.getMaps());
+            world.getDaytimeEvents().load(world.getMaps().values(),
+                    save.getProperty(DAYTIME_EVENT, prepared.getDaytimeEvents().activeId()));
             world.getBackgrounds().clear();
             world.getBackgrounds().putAll(prepared.getBackgrounds());
             world.getCharacters().clear();
@@ -103,6 +106,7 @@ public class SaveManager {
         save.setProperty("chapter", world.getCurrent_chapter().name());
         save.setProperty("day", String.valueOf(world.getCurrent_day()));
         save.setProperty("phase", world.getBasePhase().name());
+        save.setProperty(DAYTIME_EVENT, world.getDaytimeEvents().activeId());
         save.setProperty("mapID", world.getCurrentMap().getId());
         save.setProperty("playerX", String.valueOf(world.getPlayer().getX()));
         save.setProperty("playerY", String.valueOf(world.getPlayer().getY()));

@@ -1,55 +1,62 @@
 package org.example.UI.Controllers;
 
+import javafx.animation.PauseTransition;
 import javafx.event.EventHandler;
 import javafx.geometry.Point2D;
-import javafx.animation.PauseTransition;
-import javafx.util.Duration;
-import org.example.utils.SoundEffects;
-import org.example.UI.View.Renderers.HUD.Records.RebuttalBladeStroke;
-import org.example.utils.VideoPlayer;
-import org.example.Trial.TrialManager;
-import org.example.UI.View.Renderers.HUD.TruthBulletEffects;
-import org.example.UI.View.GameViewport;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.ScrollEvent;
+import javafx.util.Duration;
 import org.example.Map.GameMap;
 import org.example.Map.Interactable;
 import org.example.Map.Interaction;
 import org.example.Save.SaveManager;
 import org.example.States.TrialState;
 import org.example.Trial.Choice;
-import org.example.Trial.NonStopDebate;
+import org.example.Trial.TrialManager;
+import org.example.UI.View.GameViewport;
+import org.example.UI.View.Renderers.HUD.CaseFileRenderer;
 import org.example.UI.View.Renderers.HUD.InventoryHUDRenderer;
-import org.example.UI.View.Renderers.HUD.TrialHUDRenderer;
-import org.example.UI.View.Renderers.HUD.SlashRebuttalRenderer;
 import org.example.UI.View.Renderers.HUD.RebuttalBlade;
+import org.example.UI.View.Renderers.HUD.Records.DaytimeHudState;
+import org.example.UI.View.Renderers.HUD.Records.RebuttalBladeStroke;
+import org.example.UI.View.Renderers.HUD.SlashRebuttalRenderer;
+import org.example.UI.View.Renderers.HUD.TrialHUDRenderer;
+import org.example.UI.View.Renderers.HUD.TruthBulletEffects;
 import org.example.World.GameWorld;
 import org.example.World.GameWorldLoader;
+import org.example.utils.GameMusic;
 import org.example.utils.LoggerController;
+import org.example.utils.SoundEffects;
+import org.example.utils.VideoPlayer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * Handles keyboard input during gameplay
- * This controller processes movement keys (W, A, S, D)
- * and interaction key (E), updating the player position
- * and triggering interactions with nearby objects
- * T for test class trial
- * U for load last save
- * L for switching toggle logs
- */
+import java.util.EnumSet;
+
+/** Handles gameplay input and updates the current session each frame. */
 public class GameKeyboardController implements EventHandler<KeyEvent> {
     private static final Logger LOG = LoggerFactory.getLogger(GameKeyboardController.class);
 
     private final GameWorld game;
     private final InventoryHUDRenderer inventory;
+    private final Runnable backToMenu;
+    private final GameMusic music = GameMusic.getInstance();
+    private final EnumSet<KeyCode> held = EnumSet.noneOf(KeyCode.class);
+    private final EnumSet<KeyCode> movementKeys = EnumSet.noneOf(KeyCode.class);
+    private double walkSpeed = 5.0;
+    private double explorationSeconds;
+    private Point2D pointer;
     private RebuttalBladeStroke rebuttalBlade;
     private final SoundEffects effects = new SoundEffects();
     private final VideoPlayer video = VideoPlayer.getInstance();
     private final PauseTransition impact = new PauseTransition(Duration.millis(TruthBulletEffects.TRAVEL_MILLIS));
-    public GameKeyboardController(GameWorld game, InventoryHUDRenderer inventory) {
+    public GameKeyboardController(GameWorld game, InventoryHUDRenderer inventory, Runnable backToMenu) {
         this.game = game;
         this.inventory = inventory;
+        this.backToMenu = backToMenu;
         game.getDialogueManager().setEndVideoHandler((path, after) -> video.play(path, () -> {
             after.run();
             advanceTrialAfterDialogue();
@@ -57,14 +64,211 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
         effects.preloadAll();
     }
 
-    private final java.util.EnumSet<KeyCode> held = java.util.EnumSet.noneOf(KeyCode.class);
+    public void release(KeyCode key) {
+        held.remove(key);
+        movementKeys.remove(key);
+    }
 
-    public void release(KeyCode key) { held.remove(key); }
-    public void clearKeys() { held.clear(); }
+    public void clearKeys() {
+        held.clear();
+        movementKeys.clear();
+    }
 
-    public void advanceDialogue() {
+    public boolean pauseForVideo() {
+        if (!video.isActive()) return false;
+        music.setPaused(true);
+        clearKeys();
+        return true;
+    }
+
+    public boolean update(long now, double elapsed) {
+        if (pauseForVideo()) return false;
+
+        var trial = game.getTrialManager();
+        trial.tickArgumentRound(now);
+        var dialogue = game.getDialogueManager();
+        if (dialogue.pausesMusic()) {
+            music.setPaused(true);
+        } else {
+            music.play(game.getCurrent_phaze(), trial.getCurrentState(), trial.getCurrentMusic());
+            music.setPaused(false);
+        }
+        updateExploration(elapsed);
+        return true;
+    }
+
+    public void afterRender() {
+        var trial = game.getTrialManager();
+        if (trial.isActive() && !trial.hasFailed()) {
+            if (TrialHUDRenderer.isCorrectHitFinished()) {
+                TrialHUDRenderer.resetCorrectHitFinished();
+                finishTrialMinigame();
+            } else if (!trial.isCaseFileOpen() && trial.getActiveRebuttal() != null
+                    && SlashRebuttalRenderer.isSuccessAnimationFinished(trial.getActiveRebuttal(), System.nanoTime())) {
+                finishTrialMinigame();
+            }
+        }
+
+        var dialogue = game.getDialogueManager();
+        if (dialogue.isActive() && dialogue.isAuto() && !dialogue.isVoicePlaying()
+                && dialogue.playback().autoReady(System.nanoTime())) advanceDialogue();
+    }
+
+    public DaytimeHudState daytimeHud() {
+        return new DaytimeHudState(game.getCurrent_chapter().toString(), game.getCurrent_phaze().toString(),
+                explorationSeconds, music.getCurrentTrack());
+    }
+
+    public boolean isExplorationInventoryOpen() {
+        return game.isInventoryOpen() && !game.getTrialManager().isActive() && !game.getDialogueManager().isActive();
+    }
+
+    public boolean usesCustomCursor() {
+        var trial = game.getTrialManager();
+        if (!trial.isActive() || trial.isCaseFileOpen() || trial.hasFailed()) return false;
+
+        var rebuttal = trial.getActiveRebuttal();
+        return trial.getCurrentState() == TrialState.NONSTOP_DEBATE
+                || (rebuttal != null && rebuttal.getInterlude() == null && !rebuttal.isFinished());
+    }
+
+    public void close() {
+        clearKeys();
+        clearPointer();
+        game.getTrialManager().stopTrialTimer();
+        game.getDialogueManager().endDialogue();
+        video.stop();
+        music.stop();
+        stopEffects();
+        TrialHUDRenderer.resetCorrectHitFinished();
+        SlashRebuttalRenderer.hide();
+    }
+
+    public void setWalkSpeed(double speed) {
+        walkSpeed = speed;
+    }
+
+    public double getWalkSpeed() {
+        return walkSpeed;
+    }
+
+    private void updateExploration(double elapsed) {
+        var player = game.getPlayer();
+        var map = game.getCurrentMap();
+        if (player == null) return;
+        if (game.getTrialManager().isActive() || map == null) {
+            movementKeys.clear();
+            player.updateWalk(0, 0, elapsed);
+            return;
+        }
+        explorationSeconds += elapsed;
+        if (game.getDialogueManager().isActive() || game.isInventoryOpen()) {
+            movementKeys.clear();
+        }
+
+        int horizontal = (movementKeys.contains(KeyCode.D) ? 1 : 0)
+                - (movementKeys.contains(KeyCode.A) ? 1 : 0);
+        int vertical = (movementKeys.contains(KeyCode.S) ? 1 : 0)
+                - (movementKeys.contains(KeyCode.W) ? 1 : 0);
+        double length = Math.hypot(horizontal, vertical);
+        if (length == 0 || elapsed == 0) {
+            player.updateWalk(0, 0, elapsed);
+            return;
+        }
+
+        double speed = movementKeys.contains(KeyCode.SHIFT) ? walkSpeed * 1.6 : walkSpeed;
+        double distance = speed * elapsed / length;
+        double originalX = player.getX();
+        double originalY = player.getY();
+        double x = originalX + horizontal * distance;
+        double y = originalY + vertical * distance;
+        if (horizontal != 0 && map.canMoveTo(x, originalY)) {
+            player.setPosition(x, originalY);
+        }
+        if (vertical != 0 && map.canMoveTo(player.getX(), y)) {
+            player.setPosition(player.getX(), y);
+        }
+        player.updateWalk(player.getX() - originalX, player.getY() - originalY, elapsed);
+    }
+
+    public void trackPointer(GameViewport view, Point2D position) {
+        pointer = position;
+        updateAim(view);
+    }
+
+    public void clearPointer() {
+        pointer = null;
+        updateAim(null);
+    }
+
+    public void updateAim(GameViewport view) {
+        var trial = game.getTrialManager();
+        if (!trial.isActive() || trial.getActiveRebuttal() == null || trial.isCaseFileOpen() || trial.hasFailed()) {
+            SlashRebuttalRenderer.hide();
+        }
+
+        if (view == null || pointer == null || pointer.getX() < 0 || pointer.getY() < 0
+                || pointer.getX() > view.width() * view.scale() || pointer.getY() > view.height() * view.scale()) {
+            TrialHUDRenderer.setMousePosition(Double.NaN, Double.NaN);
+            updateRebuttalBlade(null, null);
+            return;
+        }
+
+        Point2D aim = new Point2D(view.gameX(pointer.getX()), view.gameY(pointer.getY()));
+        TrialHUDRenderer.setMousePosition(aim.getX(), aim.getY());
+        updateRebuttalBlade(view, aim);
+    }
+
+    public void handleClick(GameViewport view, MouseEvent event) {
+        boolean primary = event.getButton() == MouseButton.PRIMARY;
+        boolean secondary = event.getButton() == MouseButton.SECONDARY;
+        if (view == null || !event.isStillSincePress() || (!primary && !secondary) || video.isActive()) return;
+
+        var trial = game.getTrialManager();
+        if (isExplorationInventoryOpen()) {
+            if (primary) {
+                inventory.selectAt(view, game.getPlayer().getInventory(), view.gameX(event.getX()), view.gameY(event.getY()));
+            }
+        } else if (trial.isCaseFileOpen()) {
+            if (primary) {
+                CaseFileRenderer.selectAt(view, trial, view.gameX(event.getX()), view.gameY(event.getY()));
+            }
+        } else if (trial.getActiveRebuttal() != null) {
+            if (trial.getActiveRebuttal().getInterlude() != null && primary) {
+                confirmRebuttalInterlude();
+            } else {
+                trackPointer(view, new Point2D(event.getX(), event.getY()));
+                slash(secondary || event.isShiftDown());
+            }
+        } else if (primary) {
+            if (game.getDialogueManager().isActive()) {
+                advanceDialogue();
+            } else if (trial.isActive() && !trial.hasFailed() && trial.getCurrentState() == TrialState.NONSTOP_DEBATE) {
+                trackPointer(view, new Point2D(event.getX(), event.getY()));
+                shootTruthBullet();
+            }
+        }
+        event.consume();
+    }
+
+    public void handleScroll(GameViewport view, ScrollEvent event) {
+        if (video.isActive()) {
+            event.consume();
+        } else if (event.getDeltaY() != 0) {
+            if (view != null && isExplorationInventoryOpen()) {
+                inventory.scroll(view, game.getPlayer().getInventory(), view.gameX(event.getX()), event.getDeltaY());
+                event.consume();
+            } else if (game.getTrialManager().isCaseFileOpen()) {
+                game.getTrialManager().moveEvidenceSelection(event.getDeltaY() < 0 ? 1 : -1);
+                event.consume();
+            }
+        }
+    }
+
+    private void advanceDialogue() {
         var dialogue = game.getDialogueManager();
         dialogue.confirm(System.nanoTime());
+        effects.play("textadvance.wav", 1);
         advanceTrialAfterDialogue();
     }
 
@@ -76,7 +280,7 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
         }
     }
 
-    public void updateRebuttalBlade(GameViewport view, Point2D pointer) {
+    private void updateRebuttalBlade(GameViewport view, Point2D pointer) {
         var trial = game.getTrialManager();
         var round = trial.getActiveRebuttal();
         boolean aiming = pointer != null && round != null && round.getInterlude() == null
@@ -85,7 +289,7 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
         SlashRebuttalRenderer.setBlade(rebuttalBlade);
     }
 
-    public void slash(boolean evidence) {
+    private void slash(boolean evidence) {
         var trial = game.getTrialManager();
         var rebuttal = trial.getActiveRebuttal();
         long now = System.nanoTime();
@@ -99,13 +303,13 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
         SlashRebuttalRenderer.showStrike(rebuttal, rebuttalBlade.from(), rebuttalBlade.to(), result, now);
         switch (result) {
             case MISS -> effects.play("switching.wav", .35);
-            case PARTIAL, CUT -> effects.play("hit1.wav", .6);
+            case PARTIAL, CUT -> effects.play("slice.wav", .6);
             case DEFLECTED -> effects.play("wronghit.wav", .55);
-            case SUCCESS -> effects.play("hit2.wav", .7);
+            case SUCCESS -> effects.play("finalslice.wav", .7);
         }
     }
 
-    public void confirmRebuttalInterlude() {
+    private void confirmRebuttalInterlude() {
         var trial = game.getTrialManager();
         var round = trial.getActiveRebuttal();
         long now = System.nanoTime();
@@ -117,12 +321,12 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
         }
     }
 
-    public void finishTrialMinigame() {
+    private void finishTrialMinigame() {
         game.getTrialManager().continueAfterMinigame(game.getDialogueManager());
         handleTrialFinished();
     }
 
-    public void stopEffects() {
+    private void stopEffects() {
         impact.stop();
         effects.stop();
     }
@@ -135,7 +339,20 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
      */
     @Override
     public void handle(KeyEvent keyEvent) {
-        boolean firstPress = held.add(keyEvent.getCode());
+        KeyCode code = keyEvent.getCode();
+        if (keyEvent.isControlDown() && code == KeyCode.M) {
+            keyEvent.consume();
+            backToMenu.run();
+            return;
+        }
+        if (video.isActive()) {
+            if (code == KeyCode.ENTER || code == KeyCode.SPACE) video.finish();
+            keyEvent.consume();
+            return;
+        }
+
+        if (trackMovementKey(keyEvent)) return;
+        boolean firstPress = held.add(code);
         var dialogue = game.getDialogueManager();
         boolean trialActive = game.getTrialManager().isActive();
         if (game.isInventoryOpen() && !dialogue.isActive() && !trialActive) {
@@ -149,7 +366,9 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
         if (dialogue.isActive()) {
             switch (keyEvent.getCode()) {
                 case F -> dialogue.toggleAuto();
-                case SPACE, ENTER -> advanceDialogue();
+                case SPACE, ENTER -> {
+                    advanceDialogue();
+                }
                 default -> { }
             }
             keyEvent.consume();
@@ -161,6 +380,20 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
         }
 
         handleMapInput(keyEvent);
+    }
+
+    private boolean trackMovementKey(KeyEvent event) {
+        if (game.isInventoryOpen() || game.getTrialManager().isActive() || game.getDialogueManager().isActive()) {
+            return false;
+        }
+        switch (event.getCode()) {
+            case W, A, S, D, SHIFT -> {
+                movementKeys.add(event.getCode());
+                event.consume();
+                return true;
+            }
+            default -> { return false; }
+        }
     }
 
     private void handleInventoryInput(KeyEvent event, boolean firstPress) {
@@ -210,6 +443,7 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
                     game.getDialogueManager(),
                     game.getEvidenceManager()
             );
+            case SHIFT -> setWalkSpeed(8);
             case TAB -> handleInventoryInput(keyEvent, true);
             case U -> SaveManager.load(game);
             case L -> LoggerController.toggle();
@@ -287,48 +521,7 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
                         trial.setCaseFileOpen(true);
                     }
                 }
-                case SPACE -> {
-                    var debate = game.getTrialManager().getActiveDebate();
-                    if (debate == null || debate.getCurrentStatement() == null || !TrialHUDRenderer.hasAimPosition()
-                            || TrialHUDRenderer.isBulletShotActive() || TrialHUDRenderer.isCorrectHitActive()) {
-                        return;
-                    }
-
-                    effects.play("shot.wav", 0.5);
-                    var statement = debate.getCurrentStatement();
-                    boolean hitWeakPoint = TrialHUDRenderer.isCursorOnCurrentStatement(statement);
-                    boolean hitText = TrialHUDRenderer.isCursorOnDebateText(statement);
-                    var result = trial.shootCurrentStatement(hitText, hitWeakPoint);
-                    boolean collided = result != TrialManager.ShotResult.MISSED;
-
-                    boolean correct;
-                    switch (result) {
-                        case CORRECT -> {
-                            correct = true;
-                            impact.setOnFinished(event -> effects.play("hit2.wav", .5));
-                            impact.playFromStart();
-                        }
-                        case WRONG_EVIDENCE, HIT_TEXT -> {
-                            correct = false;
-                            impact.setOnFinished(event -> effects.play("wronghit.wav", .5));
-                            impact.playFromStart();
-                            effects.play("hit1.wav", 0.5);
-                        }
-                        default -> correct = false;
-                    }
-
-                    TrialHUDRenderer.startBulletShot(correct, collided);
-
-                    if (correct) {
-                        TrialHUDRenderer.startCorrectHitSequence(() -> {
-                            effects.play("thatswrongsup.wav", 0.6);
-                            effects.play("thatswrong.wav", 1);
-                        });
-                        game.getTrialManager().heal(1);
-                    } else if (collided) {
-                        game.getTrialManager().damage(1);
-                    }
-                }
+                case SPACE -> shootTruthBullet();
             }
         }
 
@@ -361,6 +554,50 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
                     }
                 }
             }
+        }
+    }
+
+    private void shootTruthBullet() {
+        var trial = game.getTrialManager();
+        var debate = trial.getActiveDebate();
+        if (debate == null || debate.getCurrentStatement() == null || !TrialHUDRenderer.hasAimPosition()
+                || TrialHUDRenderer.isBulletShotActive() || TrialHUDRenderer.isCorrectHitActive()) {
+            return;
+        }
+
+        effects.play("shot.wav", 0.5);
+        var statement = debate.getCurrentStatement();
+        boolean hitWeakPoint = TrialHUDRenderer.isCursorOnCurrentStatement(statement);
+        boolean hitText = TrialHUDRenderer.isCursorOnDebateText(statement);
+        var result = trial.shootCurrentStatement(hitText, hitWeakPoint);
+        boolean collided = result != TrialManager.ShotResult.MISSED;
+
+        boolean correct;
+        switch (result) {
+            case CORRECT -> {
+                correct = true;
+                impact.setOnFinished(event -> effects.play("hit2.wav", .5));
+                impact.playFromStart();
+            }
+            case WRONG_EVIDENCE, HIT_TEXT -> {
+                correct = false;
+                impact.setOnFinished(event -> effects.play("wronghit.wav", .5));
+                impact.playFromStart();
+                effects.play("hit1.wav", 0.5);
+            }
+            default -> correct = false;
+        }
+
+        TrialHUDRenderer.startBulletShot(correct, collided);
+
+        if (correct) {
+            TrialHUDRenderer.startCorrectHitSequence(() -> {
+                effects.play("thatswrongsup.wav", 0.6);
+                effects.play("thatswrong.wav", 1);
+            });
+            game.getTrialManager().heal(1);
+        } else if (collided) {
+            game.getTrialManager().damage(1);
         }
     }
 

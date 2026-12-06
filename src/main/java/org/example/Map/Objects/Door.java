@@ -97,6 +97,11 @@ public class Door extends GameMapObject implements Interactable, Colideable {
      */
     @Override
     public void interact(Interaction interaction) {
+        interact(interaction, () -> {});
+    }
+
+    @Override
+    public void interact(Interaction interaction, Runnable after) {
         var world = interaction.world();
         boolean changesMap = !"NULL".equalsIgnoreCase(targetmapID);
         if (changesMap && world.getMaps().get(targetmapID) == null) {
@@ -118,6 +123,7 @@ public class Door extends GameMapObject implements Interactable, Colideable {
         if (changesMap) {
             world.changeMap(targetmapID, targetXpos, targetYpos);
         }
+        after.run();
     }
 
 }

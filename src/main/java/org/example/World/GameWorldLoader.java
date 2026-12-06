@@ -93,6 +93,7 @@ public class GameWorldLoader {
             }
             world.setCurrentMap(map);
             world.setCurrent_phaze(story.getDayPhase());
+            world.getDaytimeEvents().load(world.getMaps().values(), day.startEventId());
             return true;
         } catch (IOException exception) {
             LOG.warn("Cannot read maps for {}", root, exception);

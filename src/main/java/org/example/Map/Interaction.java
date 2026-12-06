@@ -1,6 +1,8 @@
 package org.example.Map;
 
+import org.example.Dialogue.DialogueScene;
 import org.example.Map.Characters.Player;
+import org.example.States.GameStates;
 import org.example.World.GameWorld;
 
 /**
@@ -18,18 +20,29 @@ public record Interaction(Player player, GameWorld world){
      * @param obj object the player is trying to interact with
      */
     public void doInteraction(Interactable obj) {
-        if(obj == null) {
-            return;
-        }
+        if (obj == null || !world.isInteractionAvailable(obj)) return;
+
+        var daytime = world.getDaytimeEvents();
+        var event = daytime.eventFor(obj);
         if (obj instanceof Investigatable investigation) {
             Runnable start = () -> investigation.startInvestigation(this);
             Cutsceneable cutscene = obj instanceof Cutsceneable withVideo ? withVideo : null;
             Runnable after = cutscene == null ? start : () -> cutscene.playCutscene(start);
-            if (!world.getDialogueManager().startDialogue(investigation.introDialogue(), after, cutscene != null)) {
-                after.run();
-            }
-        } else {
+            playDialogue(investigation.introDialogue(), after, cutscene != null);
+        } else if (event == null) {
             obj.interact(this);
+        } else {
+            obj.interact(this, () -> {
+                if (world.getCurrent_phaze() == GameStates.DAILYLIFE) daytime.complete(obj, event);
+            });
         }
+    }
+
+    public void playDialogue(DialogueScene scene, Runnable after) {
+        playDialogue(scene, after, false);
+    }
+
+    private void playDialogue(DialogueScene scene, Runnable after, boolean pauseMusic) {
+        if (!world.getDialogueManager().startDialogue(scene, after, pauseMusic)) after.run();
     }
 }

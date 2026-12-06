@@ -50,6 +50,11 @@ public class NPC extends GameMapCharacter implements Interactable, Colideable {
      */
     @Override
     public void interact(Interaction interaction) {
+        interact(interaction, () -> {});
+    }
+
+    @Override
+    public void interact(Interaction interaction, Runnable after) {
         if (!requiredItemNames.isEmpty() && !hasAllRequiredItems(interaction)) {
             if (missingItemDialogueScene != null) {
                 interaction.world().getDialogueManager().startDialogue(missingItemDialogueScene);
@@ -60,7 +65,7 @@ public class NPC extends GameMapCharacter implements Interactable, Colideable {
             return;
         }
 
-        interaction.world().getDialogueManager().startDialogue(dialogueScene);
+        interaction.playDialogue(dialogueScene, after);
     }
 
     /**

@@ -34,7 +34,12 @@ public class DialogueTrigger extends GameMapObject implements Interactable {
 
     @Override
     public void interact(Interaction interaction) {
+        interact(interaction, () -> {});
+    }
+
+    @Override
+    public void interact(Interaction interaction, Runnable after) {
         LOG.info("INFO: Interacting with DIALOGUETRIGGER");
-        interaction.world().getDialogueManager().startDialogue(scene);
+        interaction.playDialogue(scene, after);
     }
 }

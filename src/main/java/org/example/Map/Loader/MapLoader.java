@@ -6,10 +6,12 @@ import org.example.Inventory.InventoryItem;
 import org.example.Inventory.ItemType;
 import org.example.Map.Characters.NPC;
 import org.example.Map.GameMap;
+import org.example.Map.Interactable;
 import org.example.Map.Loader.Data.TiledMapData;
 import org.example.Map.Loader.Data.TiledObjectData;
 import org.example.Map.Objects.*;
 import org.example.States.SpriteStates;
+import org.example.World.DaytimeEvents.Event;
 import org.example.World.GameWorld;
 
 import java.util.ArrayList;
@@ -99,6 +101,7 @@ public class MapLoader {
                     NPC npc = loadNPC(objData, world);
                     map.addCharacter(npc);
                     world.addCharacter(npc);
+                    addStoryEvent(map, npc, objData);
                     break;
                 case "DIALOGUE":
                     DialogueScene triggerScene = loadDialogue(world, objData.properties.get("DIALOGUE"));
@@ -137,12 +140,19 @@ public class MapLoader {
                     break;
             }
 
-            if(obj != null) {
-                map.addObject(obj);
+            if (obj != null && map.addObject(obj) && obj instanceof Interactable interaction) {
+                addStoryEvent(map, interaction, objData);
             }
         }
 
         return map;
+    }
+
+    private static void addStoryEvent(GameMap map, Interactable interaction, TiledObjectData data) {
+        String id = Objects.toString(data.properties.get("eventId"), "").strip();
+        String nextId = Objects.toString(data.properties.get("nextEventId"), "").strip();
+        if (!id.isEmpty()) map.addStoryEvent(interaction, new Event(id, nextId));
+        else if (!nextId.isEmpty()) LOG.warn("Missing eventId on {} object {}", map.getId(), data.id);
     }
 
     private static InventoryItem loadItem(TiledObjectData data, GameWorld world) {
@@ -231,4 +241,3 @@ public class MapLoader {
         return filename.replace(".tmj", "");
     }
 }
-

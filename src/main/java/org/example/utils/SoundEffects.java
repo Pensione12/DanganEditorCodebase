@@ -43,5 +43,8 @@ public final class SoundEffects {
         preload("thatswrong.wav");
         preload("thatswrongsup.wav");
         preload("switching.wav");
+        preload("textadvance.wav");
+        preload("slice.wav");
+        preload("finalslice.wav");
     }
 }

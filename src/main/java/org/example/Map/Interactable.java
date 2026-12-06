@@ -22,6 +22,11 @@ public interface Interactable {
      */
     void interact(Interaction interaction);
 
+    default void interact(Interaction interaction, Runnable after) {
+        interact(interaction);
+        after.run();
+    }
+
     double getX();
     double getY();
 

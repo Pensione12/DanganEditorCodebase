@@ -20,4 +20,9 @@ public interface Cutsceneable extends Interactable {
     default void interact(Interaction interaction) {
         playCutscene(null);
     }
+
+    @Override
+    default void interact(Interaction interaction, Runnable after) {
+        playCutscene(after);
+    }
 }

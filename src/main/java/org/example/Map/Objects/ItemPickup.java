@@ -38,8 +38,14 @@ public class ItemPickup extends GameMapObject implements Interactable {
 
     @Override
     public void interact(Interaction interaction) {
+        interact(interaction, () -> {});
+    }
+
+    @Override
+    public void interact(Interaction interaction, Runnable after) {
         if (!pickedUp && interaction.player().addItem(item)) {
             markPickedUp();
+            after.run();
         }
     }
 }

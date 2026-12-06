@@ -36,11 +36,11 @@ record StoryContent(Map<Chapter, ChapterContent> chapters) {
     record ChapterContent(String folder, String trial, Map<String, DayContent> days) {
         DayContent day(String name) {
             var content = days == null ? null : days.get(name);
-            return content != null ? content : new DayContent(null, null, null, null, null);
+            return content != null ? content : new DayContent(null, null, null, null, null, null);
         }
     }
 
-    record DayContent(List<String> maps, String startMap, String dialogues, Spawn spawn, GameStates phase) {}
+    record DayContent(List<String> maps, String startMap, String dialogues, Spawn spawn, GameStates phase, String startEventId) {}
 
     record Spawn(Double x, Double y) {
         boolean isValid() {

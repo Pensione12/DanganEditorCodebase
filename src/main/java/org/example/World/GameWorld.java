@@ -4,7 +4,9 @@ import javafx.scene.image.WritableImage;
 import org.example.Dialogue.DialogueManager;
 import org.example.Inventory.InventoryItem;
 import org.example.Inventory.ItemType;
+import org.example.Inventory.Preferences;
 import org.example.Map.Characters.GameMapCharacter;
+import org.example.Map.Characters.NPC;
 import org.example.Map.GameMap;
 import org.example.Map.Characters.Player;
 import org.example.Map.Interactable;
@@ -31,6 +33,8 @@ public class GameWorld {
     private static final Logger LOG = LoggerFactory.getLogger(GameWorld.class);
     private static final Map<String, InventoryItem> ITEM_CATALOG = InventoryItemsLoader.load("/GameAssets/Items/items.json");
 
+    private static final Preferences GIFT_PREFERENCES = Preferences.load();
+
     private final Map<String, GameMap> maps = new HashMap<>();
     private List<GameMapCharacter> characters = new ArrayList<>();
 
@@ -45,6 +49,7 @@ public class GameWorld {
     private final TrialManager trialManager = new TrialManager();
     private final EvidenceManager evidenceManager = new EvidenceManager();
     private final StoryManager storyManager = new StoryManager();
+    private final FreeTimeManager freeTime = new FreeTimeManager(this);
     private final DaytimeEvents daytimeEvents = new DaytimeEvents();
 
 
@@ -59,6 +64,23 @@ public class GameWorld {
     public GameWorld(Player player) {
         this.player = player;
         this.dialogueManager = new DialogueManager(this::giveItem);
+    }
+
+    public Preferences getPreferences() {
+        return GIFT_PREFERENCES;
+    }
+
+    public List<InventoryItem> giftItems() {
+        return player.getInventory().stream().filter(item -> item.type() == ItemType.GIFT).toList();
+    }
+
+    public boolean giveDialogueGift(InventoryItem item) {
+        var gift = dialogueManager.pendingGift();
+        if (gift == null || item == null || item.type() != ItemType.GIFT
+                || !player.getInventory().remove(item)) return false;
+
+        dialogueManager.completeGift(getPreferences().reactionFor(gift.recipient(), item.id()));
+        return true;
     }
 
     public InventoryItem findItem(String id) {
@@ -153,13 +175,18 @@ public class GameWorld {
         return daytimeEvents;
     }
 
+    public FreeTimeManager getFreeTimeManager() {
+        return freeTime;
+    }
+
     public boolean isFreeTime() {
         return getCurrent_phaze() == GameStates.DAILYLIFE && daytimeEvents.activeId().isEmpty();
     }
 
     public boolean isInteractionAvailable(Interactable object) {
         return daytimeEvents.eventFor(object) == null
-                || (getCurrent_phaze() == GameStates.DAILYLIFE && daytimeEvents.isActive(object));
+                || (getCurrent_phaze() == GameStates.DAILYLIFE && daytimeEvents.isActive(object))
+                || (object instanceof NPC npc && freeTime.isAvailable(npc.getName()));
     }
 
     public DialogueManager getDialogueManager() {

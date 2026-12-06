@@ -16,11 +16,15 @@ public class DialogueLine {
     private String voiceId;
     private String effect;
     private String background;
+    private String nextLineId;
+    private DialogueChoiceEvent choice;
 
     public String getBackground() { return background; }
     public String getId() { return id; }
     public String getVoiceId() { return voiceId; }
     public String getEffect() { return effect; }
+    public String getNextLineId() { return nextLineId; }
+    public DialogueChoiceEvent getChoice() { return choice; }
 
     /**
      * Constuctor.

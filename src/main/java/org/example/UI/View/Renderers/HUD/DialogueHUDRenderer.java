@@ -51,7 +51,9 @@ public class DialogueHUDRenderer {
         double width = view.right() - LAYOUT.number("textRight", 112) - left;
         boolean complete = dialogue.playback().draw(gc, left, view.bottom() - LAYOUT.number("textBottom", 109),
                 width, LAYOUT.number("textHeight", 70), now);
-        if (complete) {
+        if (dialogue.pendingChoice() != null) {
+            DialogueChoiceRenderer.render(gc, view, dialogue);
+        } else if (complete) {
             gc.save();
             gc.setTextAlign(TextAlignment.RIGHT);
             gc.setFill(getDialogueColor(DialogueType.HELP));

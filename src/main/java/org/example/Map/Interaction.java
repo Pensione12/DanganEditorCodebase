@@ -1,6 +1,7 @@
 package org.example.Map;
 
 import org.example.Dialogue.DialogueScene;
+import org.example.Map.Characters.NPC;
 import org.example.Map.Characters.Player;
 import org.example.States.GameStates;
 import org.example.World.GameWorld;
@@ -22,6 +23,11 @@ public record Interaction(Player player, GameWorld world){
     public void doInteraction(Interactable obj) {
         if (obj == null || !world.isInteractionAvailable(obj)) return;
 
+        if (obj instanceof NPC npc
+                && world.getFreeTimeManager().tryStartMeeting(npc.getName())) {
+            return;
+        }
+
         var daytime = world.getDaytimeEvents();
         var event = daytime.eventFor(obj);
         if (obj instanceof Investigatable investigation) {
@@ -31,7 +37,7 @@ public record Interaction(Player player, GameWorld world){
             playDialogue(investigation.introDialogue(), after, cutscene != null);
         } else if (event == null) {
             obj.interact(this);
-        } else {
+        } else if (daytime.isActive(obj)) {
             obj.interact(this, () -> {
                 if (world.getCurrent_phaze() == GameStates.DAILYLIFE) daytime.complete(obj, event);
             });

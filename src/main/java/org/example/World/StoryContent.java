@@ -30,10 +30,10 @@ record StoryContent(Map<Chapter, ChapterContent> chapters) {
 
     ChapterContent chapter(Chapter chapter) {
         var content = chapters.get(chapter);
-        return content != null ? content : new ChapterContent(null, null, null);
+        return content != null ? content : new ChapterContent(null, null, null, null);
     }
 
-    record ChapterContent(String folder, String trial, Map<String, DayContent> days) {
+    record ChapterContent(String folder, String trial, Map<String, DayContent> days, FreeTimeContent freeTime) {
         DayContent day(String name) {
             var content = days == null ? null : days.get(name);
             return content != null ? content : new DayContent(null, null, null, null, null, null);
@@ -41,6 +41,15 @@ record StoryContent(Map<Chapter, ChapterContent> chapters) {
     }
 
     record DayContent(List<String> maps, String startMap, String dialogues, Spawn spawn, GameStates phase, String startEventId) {}
+
+    record FreeTimeContent(Map<String, List<String>> availability) {
+        boolean allows(String day, String character) {
+            if (availability == null) return true;
+
+            var characters = availability.get(day);
+            return characters != null && characters.stream().anyMatch(character::equalsIgnoreCase);
+        }
+    }
 
     record Spawn(Double x, Double y) {
         boolean isValid() {

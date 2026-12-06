@@ -233,9 +233,13 @@ public class TrialHUDRenderer {
         gc.setFont(Font.font("Arial", FontWeight.BOLD, TRIAL.number("dialogueFontSize", 22)));
         double left = TRIAL.number("dialogueTextLeft", 116);
         double right = TRIAL.number("dialogueTextRight", 149);
-        if (world.getDialogueManager().playback().draw(gc,
+        var dialogue = world.getDialogueManager();
+        boolean complete = dialogue.playback().draw(gc,
                 view.left() + left, view.bottom() - TRIAL.number("dialogueTextBottom", 109),
-                view.width() - left - right, TRIAL.number("dialogueTextHeight", 76), now)) {
+                view.width() - left - right, TRIAL.number("dialogueTextHeight", 76), now);
+        if (dialogue.pendingChoice() != null) {
+            DialogueChoiceRenderer.render(gc, view, dialogue);
+        } else if (complete) {
             drawHelpText(gc, view);
         }
     }

@@ -116,6 +116,10 @@ public class StoryManager {
         return content.chapter(chapter).day(getDayFolder());
     }
 
+    StoryContent.FreeTimeContent getFreeTimeContent() {
+        return content.chapter(chapter).freeTime();
+    }
+
     public GameStates getDayPhase() {
         return getDayContent().phase() == GameStates.INVESTIGATION
                 ? GameStates.INVESTIGATION : GameStates.DAILYLIFE;

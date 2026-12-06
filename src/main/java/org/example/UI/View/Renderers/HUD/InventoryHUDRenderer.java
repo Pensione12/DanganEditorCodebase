@@ -52,11 +52,16 @@ public final class InventoryHUDRenderer {
         sync(items);
     }
 
-    public void selectAt(GameViewport view, List<InventoryItem> items, double x, double y) {
+    public InventoryItem selectedItem(List<InventoryItem> items) {
+        sync(items);
+        return items.isEmpty() ? null : items.get(selected);
+    }
+
+    public boolean selectAt(GameViewport view, List<InventoryItem> items, double x, double y) {
         sync(items);
         InventoryLayout layout = InventoryLayout.fit(view);
         double dx = x - layout.gridX(), dy = y - layout.gridY();
-        if (dx < 0 || dy < 0) return;
+        if (dx < 0 || dy < 0) return false;
         int col = (int) (dx / (layout.cellWidth() + GAP));
         int row = (int) (dy / ROW_HEIGHT);
         int index = (firstRow + row) * COLUMNS + col;
@@ -64,7 +69,9 @@ public final class InventoryHUDRenderer {
                 && dx % (layout.cellWidth() + GAP) < layout.cellWidth()
                 && dy % ROW_HEIGHT < ROW_HEIGHT - GAP) {
             select(index);
+            return true;
         }
+        return false;
     }
 
     public void scroll(GameViewport view, List<InventoryItem> items, double x, double delta) {
@@ -100,6 +107,14 @@ public final class InventoryHUDRenderer {
     }
 
     public void render(GraphicsContext gc, GameViewport view, List<InventoryItem> items) {
+        render(gc, view, items, false);
+    }
+
+    public void renderGifts(GraphicsContext gc, GameViewport view, List<InventoryItem> items) {
+        render(gc, view, items, true);
+    }
+
+    private void render(GraphicsContext gc, GameViewport view, List<InventoryItem> items, boolean gifts) {
         sync(items);
         InventoryLayout l = InventoryLayout.fit(view);
         gc.save();
@@ -119,7 +134,7 @@ public final class InventoryHUDRenderer {
         gc.fillRect(l.x(), l.y(), UI.number("headerAccentWidth", 6), headerHeight);
         gc.setFill(PAPER);
         gc.setFont(TITLE);
-        gc.fillText("INVENTORY", l.gridX(), l.y() + UI.number("titleY", 46));
+        gc.fillText(gifts ? "CHOOSE A GIFT" : "INVENTORY", l.gridX(), l.y() + UI.number("titleY", 46));
 
         double dividerX = l.detailX() - UI.number("dividerOffset", 17);
         gc.setStroke(Color.web("#58445f"));
@@ -130,7 +145,7 @@ public final class InventoryHUDRenderer {
             descriptionImage = null;
             gc.setFill(MUTED);
             gc.setFont(BODY);
-            gc.fillText("No items collected.", l.detailX(), l.gridY() + UI.number("emptyMessageY", 28));
+            gc.fillText(gifts ? "No gifts available." : "No items collected.", l.detailX(), l.gridY() + UI.number("emptyMessageY", 28));
         } else {
             drawDetails(gc, l, items.get(selected));
         }
@@ -138,10 +153,12 @@ public final class InventoryHUDRenderer {
         double footerY = l.y() + l.h() - UI.number("footerBaselineInset", 23);
         gc.setFont(LABEL);
         gc.setFill(MUTED);
-        gc.fillText("Click / Arrows   Select     ·     Wheel / PgUp / PgDn   Scroll", l.gridX(), footerY);
+        String controls = gifts ? "Click / Arrows   Select     ·     Enter / Double-click   Give"
+                : "Click / Arrows   Select     ·     Wheel / PgUp / PgDn   Scroll";
+        gc.fillText(controls, l.gridX(), footerY);
         gc.setTextAlign(TextAlignment.RIGHT);
         gc.setFill(MINT);
-        gc.fillText("Tab / Esc   Close", l.x() + l.w() - UI.number("closeHintRightInset", 28), footerY);
+        gc.fillText(gifts ? "Esc   Back" : "Tab / Esc   Close", l.x() + l.w() - UI.number("closeHintRightInset", 28), footerY);
         gc.restore();
     }
 

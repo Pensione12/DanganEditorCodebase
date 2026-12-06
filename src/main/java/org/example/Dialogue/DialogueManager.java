@@ -1,8 +1,10 @@
 package org.example.Dialogue;
 
+import org.example.States.ReactionState;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
@@ -23,6 +25,9 @@ public class DialogueManager {
     private final Consumer<String> giveItem;
     private BiConsumer<String, Runnable> endVideoHandler = (path, after) -> after.run();
     private Runnable onFinished;
+    private boolean choosing;
+    private DialogueChoiceEvent.Option giftOption;
+    private int selectedOption;
 
     public DialogueManager() {
         this(id -> {});
@@ -48,7 +53,55 @@ public class DialogueManager {
     public boolean pausesMusic() { return pauseMusic; }
     public void toggleAuto() { auto = !auto; }
     public void confirm(long now) {
-        if (playback.advance(now)) nextLine();
+        if (giftOption != null) return;
+        if (choosing) choose(selectedOption);
+        else if (active && playback.advance(now)) nextLine();
+    }
+
+    public DialogueChoiceEvent pendingChoice() {
+        return choosing && giftOption == null ? getCurrentLine().getChoice() : null;
+    }
+
+    public DialogueGiftEvent pendingGift() {
+        return giftOption == null ? null : giftOption.gift();
+    }
+
+    public void cancelGift() {
+        giftOption = null;
+    }
+
+    public void completeGift(ReactionState reaction) {
+        if (giftOption == null) return;
+        jumpTo(giftOption.gift().lineFor(reaction, giftOption.nextLineId()));
+    }
+
+    public int selectedOption() {
+        return selectedOption;
+    }
+
+    public void moveChoice(int amount) {
+        if (pendingChoice() != null) {
+            selectedOption = Math.floorMod(selectedOption + amount, pendingChoice().options().size());
+        }
+    }
+
+    public boolean choose(int index) {
+        var choice = pendingChoice();
+        if (choice == null || index < 0 || index >= choice.options().size()) return false;
+
+        var option = choice.options().get(index);
+        if (option.gift() == null) {
+            jumpTo(option.nextLineId());
+        } else {
+            selectedOption = index;
+            giftOption = option;
+        }
+        return true;
+    }
+
+    private void jumpTo(String id) {
+        currentIndex = findLine(activeScene.getLines(), id);
+        enterLine();
     }
 
     /**
@@ -69,6 +122,8 @@ public class DialogueManager {
             return false;
         }
 
+        if (!validateBranches(scene)) return false;
+
         this.activeScene = scene;
         this.currentIndex = 0;
         this.active = true;
@@ -85,13 +140,18 @@ public class DialogueManager {
      * if reached end, will ignore and inform
      */
     public void nextLine() {
-        if (!active || activeScene == null) {
+        var line = getCurrentLine();
+        if (line == null || choosing) return;
+        if (line.getChoice() != null) {
+            choosing = true;
             return;
         }
 
-        currentIndex++;
+        var lines = activeScene.getLines();
+        String next = line.getNextLineId();
+        currentIndex = next == null ? currentIndex + 1 : findLine(lines, next);
 
-        if (currentIndex >= activeScene.getLines().size()) {
+        if (currentIndex >= lines.size()) {
             String reward = activeScene.getRewardItemId();
             String video = activeScene.getEndVideo();
             var after = onFinished;
@@ -130,6 +190,9 @@ public class DialogueManager {
         pauseMusic = false;
         background = null;
         currentIndex = 0;
+        choosing = false;
+        giftOption = null;
+        selectedOption = 0;
     }
 
     public boolean isActive() {
@@ -147,7 +210,48 @@ public class DialogueManager {
     public String getBackground() { return background; }
 
 
+    private static boolean validateBranches(DialogueScene scene) {
+        var lines = scene.getLines();
+        for (var line : lines) {
+            if (line.getNextLineId() != null && findLine(lines, line.getNextLineId()) < 0) {
+                LOG.warn("Dialogue {} has an invalid nextLineId: {}", scene.getId(), line.getNextLineId());
+                return false;
+            }
+            var choice = line.getChoice();
+            if (choice != null && (choice.options() == null || choice.options().isEmpty()
+                    || choice.options().stream().anyMatch(option -> option == null || option.text() == null
+                            || option.text().isBlank() || findLine(lines, option.nextLineId()) < 0
+                            || !validateGift(option.gift(), lines)))) {
+                LOG.warn("Dialogue {} has an invalid choice on line: {}", scene.getId(), line.getId());
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean validateGift(DialogueGiftEvent gift, List<DialogueLine> lines) {
+        if (gift == null) return true;
+        if (gift.recipient() == null || gift.recipient().isBlank()) return false;
+        return gift.reactionLines() == null || gift.reactionLines().entrySet().stream()
+                .allMatch(entry -> entry.getKey() != null && findLine(lines, entry.getValue()) >= 0);
+    }
+
+    private static int findLine(List<DialogueLine> lines, String id) {
+        if (id == null || id.isBlank()) return -1;
+
+        int match = -1;
+        for (int i = 0; i < lines.size(); i++) {
+            if (!id.equals(lines.get(i).getId())) continue;
+            if (match >= 0) return -1;
+            match = i;
+        }
+        return match;
+    }
+
     private void enterLine() {
+        choosing = false;
+        giftOption = null;
+        selectedOption = 0;
         var line = getCurrentLine();
         if (line.getBackground() != null) {
             background = line.getBackground().isBlank() ? null : line.getBackground();

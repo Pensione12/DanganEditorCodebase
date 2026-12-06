@@ -18,6 +18,7 @@ import org.example.Trial.Choice;
 import org.example.Trial.TrialManager;
 import org.example.UI.View.GameViewport;
 import org.example.UI.View.Renderers.HUD.CaseFileRenderer;
+import org.example.UI.View.Renderers.HUD.DialogueChoiceRenderer;
 import org.example.UI.View.Renderers.HUD.InventoryHUDRenderer;
 import org.example.UI.View.Renderers.HUD.RebuttalBlade;
 import org.example.UI.View.Renderers.HUD.Records.DaytimeHudState;
@@ -110,7 +111,7 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
         }
 
         var dialogue = game.getDialogueManager();
-        if (dialogue.isActive() && dialogue.isAuto() && !dialogue.isVoicePlaying()
+        if (dialogue.isActive() && dialogue.pendingChoice() == null && dialogue.pendingGift() == null && dialogue.isAuto() && !dialogue.isVoicePlaying()
                 && dialogue.playback().autoReady(System.nanoTime())) advanceDialogue();
     }
 
@@ -225,7 +226,18 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
         if (view == null || !event.isStillSincePress() || (!primary && !secondary) || video.isActive()) return;
 
         var trial = game.getTrialManager();
-        if (isExplorationInventoryOpen()) {
+        var dialogue = game.getDialogueManager();
+        if (dialogue.pendingGift() != null) {
+            if (primary && inventory.selectAt(view, game.giftItems(), view.gameX(event.getX()), view.gameY(event.getY()))
+                    && event.getClickCount() == 2) {
+                giveSelectedGift();
+            }
+        } else if (dialogue.pendingChoice() != null) {
+            if (primary && dialogue.choose(DialogueChoiceRenderer.optionAt(view, dialogue,
+                    view.gameX(event.getX()), view.gameY(event.getY())))) {
+                playDialogueAdvance();
+            }
+        } else if (isExplorationInventoryOpen()) {
             if (primary) {
                 inventory.selectAt(view, game.getPlayer().getInventory(), view.gameX(event.getX()), view.gameY(event.getY()));
             }
@@ -255,7 +267,14 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
         if (video.isActive()) {
             event.consume();
         } else if (event.getDeltaY() != 0) {
-            if (view != null && isExplorationInventoryOpen()) {
+            var dialogue = game.getDialogueManager();
+            if (dialogue.pendingGift() != null && view != null) {
+                inventory.scroll(view, game.giftItems(), view.gameX(event.getX()), event.getDeltaY());
+                event.consume();
+            } else if (dialogue.pendingChoice() != null) {
+                dialogue.moveChoice(event.getDeltaY() < 0 ? 1 : -1);
+                event.consume();
+            } else if (view != null && isExplorationInventoryOpen()) {
                 inventory.scroll(view, game.getPlayer().getInventory(), view.gameX(event.getX()), event.getDeltaY());
                 event.consume();
             } else if (game.getTrialManager().isCaseFileOpen()) {
@@ -268,6 +287,10 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
     private void advanceDialogue() {
         var dialogue = game.getDialogueManager();
         dialogue.confirm(System.nanoTime());
+        playDialogueAdvance();
+    }
+
+    private void playDialogueAdvance() {
         effects.play("textadvance.wav", 1);
         advanceTrialAfterDialogue();
     }
@@ -355,7 +378,7 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
         boolean firstPress = held.add(code);
         var dialogue = game.getDialogueManager();
         boolean trialActive = game.getTrialManager().isActive();
-        if (game.isInventoryOpen() && !dialogue.isActive() && !trialActive) {
+        if (dialogue.pendingGift() != null || isExplorationInventoryOpen()) {
             handleInventoryInput(keyEvent, firstPress);
             return;
         }
@@ -366,6 +389,8 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
         if (dialogue.isActive()) {
             switch (keyEvent.getCode()) {
                 case F -> dialogue.toggleAuto();
+                case W, UP -> dialogue.moveChoice(-1);
+                case S, DOWN -> dialogue.moveChoice(1);
                 case SPACE, ENTER -> {
                     advanceDialogue();
                 }
@@ -397,10 +422,18 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
     }
 
     private void handleInventoryInput(KeyEvent event, boolean firstPress) {
-        var items = game.getPlayer().getInventory();
+        var dialogue = game.getDialogueManager();
+        boolean gifts = dialogue.pendingGift() != null;
+        var items = gifts ? game.giftItems() : game.getPlayer().getInventory();
         switch (event.getCode()) {
             case TAB, ESCAPE -> {
-                if (firstPress) game.toggleInventory();
+                if (firstPress) {
+                    if (gifts) dialogue.cancelGift();
+                    else game.toggleInventory();
+                }
+            }
+            case ENTER -> {
+                if (gifts && firstPress) giveSelectedGift();
             }
             case LEFT, A -> inventory.move(items, -1, 0);
             case RIGHT, D -> inventory.move(items, 1, 0);
@@ -410,6 +443,10 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
             case PAGE_DOWN -> inventory.scrollDescription(1);
         }
         event.consume();
+    }
+
+    private void giveSelectedGift() {
+        if (game.giveDialogueGift(inventory.selectedItem(game.giftItems()))) playDialogueAdvance();
     }
 
     /**
@@ -443,7 +480,6 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
                     game.getDialogueManager(),
                     game.getEvidenceManager()
             );
-            case SHIFT -> setWalkSpeed(8);
             case TAB -> handleInventoryInput(keyEvent, true);
             case U -> SaveManager.load(game);
             case L -> LoggerController.toggle();

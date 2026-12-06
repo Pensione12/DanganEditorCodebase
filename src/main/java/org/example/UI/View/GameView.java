@@ -6,6 +6,7 @@ import javafx.scene.Cursor;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.media.MediaView;
 import javafx.scene.paint.Color;
@@ -58,6 +59,7 @@ public class GameView {
         };
 
         scene.setOnKeyPressed(controller);
+        scene.addEventFilter(KeyEvent.KEY_RELEASED, event -> controller.release(event.getCode()));
         scene.setOnMouseMoved(event -> controller.trackPointer(viewport(),
                 canvas.sceneToLocal(event.getSceneX(), event.getSceneY())));
         scene.setOnMouseDragged(scene.getOnMouseMoved());
@@ -134,6 +136,7 @@ public class GameView {
         gc.fillRect(view.left(), view.top(), view.width(), view.height());
         if (trialActive) {
             TrialHUDRenderer.render(gc, world, view);
+            drawGiftInventory(view);
             return;
         }
 
@@ -146,6 +149,13 @@ public class GameView {
             inventory.render(gc, view, world.getPlayer().getInventory());
         }
         DialogueHUDRenderer.render(gc, world, view);
+        drawGiftInventory(view);
+    }
+
+    private void drawGiftInventory(GameViewport view) {
+        if (world.getDialogueManager().pendingGift() != null) {
+            inventory.renderGifts(gc, view, world.giftItems());
+        }
     }
 
     private void drawMap(GameViewport view, double explorationSeconds) {

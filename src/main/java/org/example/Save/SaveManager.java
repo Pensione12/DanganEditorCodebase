@@ -17,6 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Properties;
@@ -26,6 +27,7 @@ public class SaveManager {
     private static final Path SAVE_FILE = Path.of("save.properties");
     private static final String MAP_OBJECTS_SAVED = "mapObjects.saved";
     private static final String DAYTIME_EVENT = "daytime.eventId";
+    private static final String FREE_TIME_COMPLETED = "freeTime.completed.";
 
     public static void save(GameWorld world) {
         try {
@@ -68,6 +70,14 @@ public class SaveManager {
                 throw new IllegalArgumentException("Invalid day or player position");
             }
             List<InventoryItem> items = loadInventory(save);
+            var meetingsCompleted = new HashMap<String, Integer>();
+            for (String key : save.stringPropertyNames()) {
+                if (!key.startsWith(FREE_TIME_COMPLETED)) continue;
+                String character = key.substring(FREE_TIME_COMPLETED.length());
+                int count = Integer.parseInt(save.getProperty(key));
+                if (character.isBlank() || count < 0) throw new IllegalArgumentException("Invalid Free Time progress: " + key);
+                if (count > 0) meetingsCompleted.put(character, count);
+            }
 
             GameWorld prepared = new GameWorld(world.getPlayer());
             prepared.getStoryManager().setStoryState(chapter, day);
@@ -94,6 +104,7 @@ public class SaveManager {
             inventory.clear();
             inventory.addAll(items);
             world.changeMap(mapId, x, y);
+            world.getFreeTimeManager().restoreCompletedMeetings(meetingsCompleted);
             return true;
         } catch (IOException | RuntimeException exception) {
             LOG.warn("Cannot load game", exception);
@@ -107,6 +118,8 @@ public class SaveManager {
         save.setProperty("day", String.valueOf(world.getCurrent_day()));
         save.setProperty("phase", world.getBasePhase().name());
         save.setProperty(DAYTIME_EVENT, world.getDaytimeEvents().activeId());
+        world.getFreeTimeManager().completedMeetings().forEach((character, count) ->
+                save.setProperty(FREE_TIME_COMPLETED + character, String.valueOf(count)));
         save.setProperty("mapID", world.getCurrentMap().getId());
         save.setProperty("playerX", String.valueOf(world.getPlayer().getX()));
         save.setProperty("playerY", String.valueOf(world.getPlayer().getY()));

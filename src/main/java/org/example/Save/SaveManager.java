@@ -1,5 +1,8 @@
 package org.example.Save;
 
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
+import org.example.Dialogue.Backlog;
 import org.example.Inventory.InventoryItem;
 import org.example.Inventory.ItemType;
 import org.example.Map.Objects.Door;
@@ -20,9 +23,11 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Properties;
 
 public class SaveManager {
+    private static final Gson JSON = new Gson();
     private static final Logger LOG = LoggerFactory.getLogger(SaveManager.class);
     private static final Path SAVE_FILE = Path.of("save.properties");
     private static final String MAP_OBJECTS_SAVED = "mapObjects.saved";
@@ -70,6 +75,8 @@ public class SaveManager {
                 throw new IllegalArgumentException("Invalid day or player position");
             }
             List<InventoryItem> items = loadInventory(save);
+            var history = readHistory(save);
+            var gifts = readGifts(save);
             var meetingsCompleted = new HashMap<String, Integer>();
             for (String key : save.stringPropertyNames()) {
                 if (!key.startsWith(FREE_TIME_COMPLETED)) continue;
@@ -105,10 +112,34 @@ public class SaveManager {
             inventory.addAll(items);
             world.changeMap(mapId, x, y);
             world.getFreeTimeManager().restoreCompletedMeetings(meetingsCompleted);
+            world.getFreeTimeManager().restoreGiftHistory(gifts);
+            world.getDialogueManager().backlog().restore(history);
             return true;
         } catch (IOException | RuntimeException exception) {
             LOG.warn("Cannot load game", exception);
             return false;
+        }
+    }
+
+    static List<Backlog.Entry> readHistory(Properties save) {
+        try {
+            return List.copyOf(JSON.fromJson(save.getProperty("dialogue.history", "[]"),
+                    new TypeToken<List<Backlog.Entry>>() {}));
+        } catch (RuntimeException e) {
+            LOG.warn("Ignoring malformed dialogue history", e);
+            return List.of();
+        }
+    }
+
+    static Map<String, List<String>> readGifts(Properties save) {
+        try {
+            var gifts = JSON.fromJson(save.getProperty("freeTime.gifts", "{}"),
+                    new TypeToken<Map<String, List<String>>>() {});
+            gifts.replaceAll((key, ids) -> List.copyOf(ids));
+            return Map.copyOf(gifts);
+        } catch (RuntimeException e) {
+            LOG.warn("Ignoring malformed gift history", e);
+            return Map.of();
         }
     }
 
@@ -118,6 +149,8 @@ public class SaveManager {
         save.setProperty("day", String.valueOf(world.getCurrent_day()));
         save.setProperty("phase", world.getBasePhase().name());
         save.setProperty(DAYTIME_EVENT, world.getDaytimeEvents().activeId());
+        save.setProperty("dialogue.history", JSON.toJson(world.getDialogueManager().backlog().entries()));
+        save.setProperty("freeTime.gifts", JSON.toJson(world.getFreeTimeManager().giftHistory()));
         world.getFreeTimeManager().completedMeetings().forEach((character, count) ->
                 save.setProperty(FREE_TIME_COMPLETED + character, String.valueOf(count)));
         save.setProperty("mapID", world.getCurrentMap().getId());

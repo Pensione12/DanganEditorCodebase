@@ -34,6 +34,7 @@ public class GameView {
     private final AnimationTimer timer;
     private final VideoPlayer video = VideoPlayer.getInstance();
     private final InventoryHUDRenderer inventory = new InventoryHUDRenderer();
+    private final InventoryHUDRenderer giftInventory = new InventoryHUDRenderer();
     private final GameKeyboardController controller;
     private final ChangeListener<Boolean> focusListener;
     private Stage stage;
@@ -53,7 +54,7 @@ public class GameView {
         pane.getChildren().add(videoLayer());
         scene = new Scene(pane, GameViewport.BASE_WIDTH, GameViewport.BASE_HEIGHT);
 
-        controller = new GameKeyboardController(world, inventory, backToMenu);
+        controller = new GameKeyboardController(world, inventory, giftInventory, backToMenu);
         focusListener = (property, wasFocused, isFocused) -> {
             if (!isFocused) controller.clearKeys();
         };
@@ -127,6 +128,11 @@ public class GameView {
         GameViewport view = viewport();
         if (view == null) return;
         view.apply(gc);
+        if (controller.handbook().isOpen()) {
+            scene.setCursor(Cursor.DEFAULT);
+            controller.handbook().render(gc, view);
+            return;
+        }
 
         controller.updateAim(view);
         scene.setCursor(controller.usesCustomCursor() ? Cursor.NONE : Cursor.DEFAULT);
@@ -154,7 +160,7 @@ public class GameView {
 
     private void drawGiftInventory(GameViewport view) {
         if (world.getDialogueManager().pendingGift() != null) {
-            inventory.renderGifts(gc, view, world.giftItems());
+            giftInventory.renderGifts(gc, view, world.giftItems());
         }
     }
 

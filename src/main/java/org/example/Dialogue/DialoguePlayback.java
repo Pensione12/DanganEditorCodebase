@@ -69,6 +69,15 @@ public final class DialoguePlayback {
         return completedAt != PAGE_IN_PROGRESS && now - completedAt >= AUTO_PAUSE;
     }
 
+    String visibleText() {
+        return line == null || line.getText() == null ? "" : line.getText().substring(0, revealedThrough);
+    }
+
+    public void resumeAfter(long pausedNanos) {
+        if (flow != null) started += pausedNanos;
+        if (completedAt != PAGE_IN_PROGRESS) completedAt += pausedNanos;
+    }
+
     public boolean draw(GraphicsContext gc, double x, double y, double width, double height, long now) {
         if (width <= 0 || height <= 0) return false;
         if (flow == null || this.width != width || this.height != height

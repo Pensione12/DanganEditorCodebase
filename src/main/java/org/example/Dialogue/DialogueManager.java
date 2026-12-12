@@ -4,7 +4,6 @@ import org.example.States.ReactionState;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
@@ -18,6 +17,7 @@ public class DialogueManager {
     private int currentIndex = 0;
     private boolean active = false;
     private final DialoguePlayback playback = new DialoguePlayback();
+    private final Backlog backlog = new Backlog();
     private boolean auto;
     private boolean pauseMusic;
     private String background;
@@ -41,12 +41,38 @@ public class DialogueManager {
         endVideoHandler = handler;
     }
 
-    private void stopVoice() {
+    public void stopVoice() {
         if (voice != null) voice.stop();
         voice = null;
     }
 
     public boolean isVoicePlaying() { return voice != null && voice.isPlaying(); }
+
+    public Backlog backlog() { return backlog; }
+
+    public java.util.List<Backlog.Entry> visibleHistory() {
+        return backlog.withCurrent(choosing ? null : getCurrentLine(), playback.visibleText());
+    }
+
+    public static boolean hasVoice(String id) {
+        return id != null && !id.isBlank() && DialogueManager.class.getResource("/Sounds/" + id) != null;
+    }
+
+    /** Replaying sound must never re-enter the scene, award items or restart typing. */
+    public boolean playVoice(String id) {
+        stopVoice();
+        if (!hasVoice(id)) return false;
+        try {
+            var resource = DialogueManager.class.getResource("/Sounds/" + id);
+            voice = new javafx.scene.media.AudioClip(resource.toExternalForm());
+            voice.play();
+            return true;
+        } catch (RuntimeException | LinkageError exception) {
+            LOG.warn("Cannot play dialogue voice {}", id, exception);
+            voice = null;
+            return false;
+        }
+    }
 
     public DialoguePlayback playback() { return playback; }
     public boolean isAuto() { return auto; }
@@ -72,6 +98,7 @@ public class DialogueManager {
 
     public void completeGift(ReactionState reaction) {
         if (giftOption == null) return;
+        backlog.append(new Backlog.Entry("You", giftOption.text(), null));
         jumpTo(giftOption.gift().lineFor(reaction, giftOption.nextLineId()));
     }
 
@@ -91,6 +118,7 @@ public class DialogueManager {
 
         var option = choice.options().get(index);
         if (option.gift() == null) {
+            backlog.append(new Backlog.Entry("You", option.text(), null));
             jumpTo(option.nextLineId());
         } else {
             selectedOption = index;
@@ -100,7 +128,7 @@ public class DialogueManager {
     }
 
     private void jumpTo(String id) {
-        currentIndex = findLine(activeScene.getLines(), id);
+        currentIndex = DialogueValidator.findLine(activeScene.getLines(), id);
         enterLine();
     }
 
@@ -122,7 +150,11 @@ public class DialogueManager {
             return false;
         }
 
-        if (!validateBranches(scene)) return false;
+        var problems = DialogueValidator.validate(scene);
+        if (!problems.isEmpty()) {
+            LOG.warn("Cannot start dialogue {}: {}", scene.getId(), String.join(" | ", problems));
+            return false;
+        }
 
         this.activeScene = scene;
         this.currentIndex = 0;
@@ -142,6 +174,7 @@ public class DialogueManager {
     public void nextLine() {
         var line = getCurrentLine();
         if (line == null || choosing) return;
+        backlog.append(Backlog.Entry.from(line, line.getText()));
         if (line.getChoice() != null) {
             choosing = true;
             return;
@@ -149,7 +182,7 @@ public class DialogueManager {
 
         var lines = activeScene.getLines();
         String next = line.getNextLineId();
-        currentIndex = next == null ? currentIndex + 1 : findLine(lines, next);
+        currentIndex = next == null ? currentIndex + 1 : DialogueValidator.findLine(lines, next);
 
         if (currentIndex >= lines.size()) {
             String reward = activeScene.getRewardItemId();
@@ -210,44 +243,6 @@ public class DialogueManager {
     public String getBackground() { return background; }
 
 
-    private static boolean validateBranches(DialogueScene scene) {
-        var lines = scene.getLines();
-        for (var line : lines) {
-            if (line.getNextLineId() != null && findLine(lines, line.getNextLineId()) < 0) {
-                LOG.warn("Dialogue {} has an invalid nextLineId: {}", scene.getId(), line.getNextLineId());
-                return false;
-            }
-            var choice = line.getChoice();
-            if (choice != null && (choice.options() == null || choice.options().isEmpty()
-                    || choice.options().stream().anyMatch(option -> option == null || option.text() == null
-                            || option.text().isBlank() || findLine(lines, option.nextLineId()) < 0
-                            || !validateGift(option.gift(), lines)))) {
-                LOG.warn("Dialogue {} has an invalid choice on line: {}", scene.getId(), line.getId());
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private static boolean validateGift(DialogueGiftEvent gift, List<DialogueLine> lines) {
-        if (gift == null) return true;
-        if (gift.recipient() == null || gift.recipient().isBlank()) return false;
-        return gift.reactionLines() == null || gift.reactionLines().entrySet().stream()
-                .allMatch(entry -> entry.getKey() != null && findLine(lines, entry.getValue()) >= 0);
-    }
-
-    private static int findLine(List<DialogueLine> lines, String id) {
-        if (id == null || id.isBlank()) return -1;
-
-        int match = -1;
-        for (int i = 0; i < lines.size(); i++) {
-            if (!id.equals(lines.get(i).getId())) continue;
-            if (match >= 0) return -1;
-            match = i;
-        }
-        return match;
-    }
-
     private void enterLine() {
         choosing = false;
         giftOption = null;
@@ -256,7 +251,6 @@ public class DialogueManager {
         if (line.getBackground() != null) {
             background = line.getBackground().isBlank() ? null : line.getBackground();
         }
-        stopVoice();
         printCurrentLine();
     }
 
@@ -265,17 +259,7 @@ public class DialogueManager {
 
         if (curLine != null) {
 
-            if (curLine.getVoiceId() != null) {
-                var resource = DialogueManager.class.getResource("/Sounds/" + curLine.getVoiceId());
-                if (resource != null) {
-                    try {
-                        voice = new javafx.scene.media.AudioClip(resource.toExternalForm());
-                        voice.play();
-                    } catch (RuntimeException exception) {
-                        LOG.warn("Cannot play dialogue voice {}", curLine.getVoiceId(), exception);
-                    }
-                }
-            }
+            playVoice(curLine.getVoiceId());
             playback.begin(curLine);
             LOG.info("INFO: cur_line: {}", curLine.getText());
         }

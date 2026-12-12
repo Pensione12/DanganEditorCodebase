@@ -1,6 +1,8 @@
 package org.example;
 
 import javafx.application.Application;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
 import javafx.stage.Stage;
 import org.example.UI.Controllers.ScreenController;
 
@@ -10,6 +12,7 @@ public class Main extends Application {
     @Override
     public void start(Stage primaryStage) {
         primaryStage.setTitle("Mystery");
+        primaryStage.setFullScreenExitKeyCombination(new KeyCodeCombination(KeyCode.F11));
         primaryStage.setFullScreen(true);
         screens = new ScreenController(primaryStage);
         screens.showMenu();

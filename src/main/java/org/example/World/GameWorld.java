@@ -79,6 +79,7 @@ public class GameWorld {
         if (gift == null || item == null || item.type() != ItemType.GIFT
                 || !player.getInventory().remove(item)) return false;
 
+        freeTime.rememberGift(gift.recipient(), item.id());
         dialogueManager.completeGift(getPreferences().reactionFor(gift.recipient(), item.id()));
         return true;
     }

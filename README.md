@@ -39,8 +39,14 @@ Hra je rozdělena na **kapitoly** a **dny**.
 | **D**   | Pohyb doprava                      |
 | **E**   | Interakce s objektem nebo postavou |
 | **TAB** | Otevřít / zavřít inventář          |
+| **R** | Karty postav, přátelství a dárky |
+| **B** | Historie dialogů, i během rozhovoru |
 | **T**   | Spustit trial                      |
 | **L**   | Zapnout / vypnout logování         |
+
+Na kartách a v historii vybírej šipkami, posouvej kolečkem nebo PgUp/PgDn a vrať se přes Esc.
+Enter v historii přehraje hlas vybrané repliky, pokud má dostupnou nahrávku.
+Hra ukládá nejvýše 200 záznamů. Každé dokončené setkání ve volném čase zvyšuje úroveň přátelství.
 
 Hráč nemůže procházet skrz objekty, které blokují pohyb.
 

@@ -4,7 +4,16 @@ target/
 !**/src/test/**/target/
 .kotlin
 
-src/main/resources/
+src/main/resources/**
+!src/main/resources/GameAssets/
+!src/main/resources/GameAssets/HUD/
+!src/main/resources/GameAssets/HUD/layout.json
+!src/main/resources/GameAssets/report-cards.json
+!src/main/resources/GameAssets/Items/preferences.json
+!src/main/resources/GameAssets/Items/
+!src/main/resources/GameAssets/Items/items.json
+!src/main/resources/GameAssets/Items/icons/
+!src/main/resources/GameAssets/Items/icons/*.png
 
 ### IntelliJ IDEA ###
 .idea/modules.xml

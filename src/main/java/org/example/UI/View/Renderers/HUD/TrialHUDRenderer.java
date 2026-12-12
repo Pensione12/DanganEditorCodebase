@@ -826,7 +826,7 @@ public class TrialHUDRenderer {
         gc.setTextAlign(TextAlignment.RIGHT);
         gc.setFill(Color.LIGHTGREEN);
         gc.setFont(Font.font("Arial", FontWeight.BOLD, 15));
-        gc.fillText("ENTER · F AUTO", view.right() - TRIAL.number("dialogueHelpRight", 149), view.bottom() - TRIAL.number("dialogueHelpBottom", 15));
+        gc.fillText("ENTER · F AUTO · B LOG", view.right() - TRIAL.number("dialogueHelpRight", 149), view.bottom() - TRIAL.number("dialogueHelpBottom", 15));
         gc.restore();
     }
 

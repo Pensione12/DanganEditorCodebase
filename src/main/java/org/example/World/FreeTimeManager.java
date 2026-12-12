@@ -12,12 +12,15 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.LinkedHashSet;
 
 public final class FreeTimeManager {
     private static final Logger LOG = LoggerFactory.getLogger(FreeTimeManager.class);
 
     private final GameWorld world;
     private final Map<String, Integer> completed = new HashMap<>();
+    private final Map<String, Set<String>> gifts = new HashMap<>();
 
     FreeTimeManager(GameWorld world) {
         this.world = world;
@@ -44,13 +47,36 @@ public final class FreeTimeManager {
         if (path == null) return false;
 
         var scene = DialogueLoader.load(path);
-        String key = character.strip().toLowerCase(Locale.ROOT);
+        String key = characterKey(character);
         int meeting = completedMeetings(character) + 1;
         return dialogue.startDialogue(scene, () -> completed.put(key, meeting));
     }
 
     public int completedMeetings(String character) {
-        return completed.getOrDefault(character.strip().toLowerCase(Locale.ROOT), 0);
+        return completed.getOrDefault(characterKey(character), 0);
+    }
+
+    public int friendshipLevel(String character) {
+        return completedMeetings(character);
+    }
+
+    void rememberGift(String character, String id) {
+        gifts.computeIfAbsent(characterKey(character), key -> new LinkedHashSet<>()).add(id);
+    }
+
+    public Set<String> giftsFor(String character) {
+        return Set.copyOf(gifts.getOrDefault(characterKey(character), Set.of()));
+    }
+
+    public Map<String, List<String>> giftHistory() {
+        var result = new HashMap<String, List<String>>();
+        gifts.forEach((name, ids) -> result.put(name, List.copyOf(ids)));
+        return Map.copyOf(result);
+    }
+
+    public void restoreGiftHistory(Map<String, List<String>> history) {
+        gifts.clear();
+        history.forEach((name, ids) -> ids.forEach(id -> rememberGift(name, id)));
     }
 
     public Map<String, Integer> completedMeetings() {
@@ -59,7 +85,11 @@ public final class FreeTimeManager {
 
     public void restoreCompletedMeetings(Map<String, Integer> counts) {
         completed.clear();
-        completed.putAll(counts);
+        counts.forEach((character, count) -> completed.merge(characterKey(character), count, Math::max));
+    }
+
+    private static String characterKey(String character) {
+        return character == null ? "" : character.strip().toLowerCase(Locale.ROOT);
     }
 
     private String nextDialogue(String character) {

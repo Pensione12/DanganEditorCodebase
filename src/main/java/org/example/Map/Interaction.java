@@ -49,6 +49,7 @@ public record Interaction(Player player, GameWorld world){
     }
 
     private void playDialogue(DialogueScene scene, Runnable after, boolean pauseMusic) {
-        if (!world.getDialogueManager().startDialogue(scene, after, pauseMusic)) after.run();
+        if (scene == null) after.run();
+        else world.getDialogueManager().startDialogue(scene, after, pauseMusic);
     }
 }

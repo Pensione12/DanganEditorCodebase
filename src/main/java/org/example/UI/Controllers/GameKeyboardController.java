@@ -19,9 +19,11 @@ import org.example.Trial.TrialManager;
 import org.example.UI.View.GameViewport;
 import org.example.UI.View.Renderers.HUD.CaseFileRenderer;
 import org.example.UI.View.Renderers.HUD.DialogueChoiceRenderer;
+import org.example.UI.View.Renderers.HUD.HandbookRenderer;
 import org.example.UI.View.Renderers.HUD.InventoryHUDRenderer;
 import org.example.UI.View.Renderers.HUD.RebuttalBlade;
 import org.example.UI.View.Renderers.HUD.Records.DaytimeHudState;
+import org.example.UI.View.Renderers.HUD.Records.InventoryLayout;
 import org.example.UI.View.Renderers.HUD.Records.RebuttalBladeStroke;
 import org.example.UI.View.Renderers.HUD.SlashRebuttalRenderer;
 import org.example.UI.View.Renderers.HUD.TrialHUDRenderer;
@@ -42,7 +44,9 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
     private static final Logger LOG = LoggerFactory.getLogger(GameKeyboardController.class);
 
     private final GameWorld game;
+    private final HandbookRenderer handbook;
     private final InventoryHUDRenderer inventory;
+    private final InventoryHUDRenderer giftInventory;
     private final Runnable backToMenu;
     private final GameMusic music = GameMusic.getInstance();
     private final EnumSet<KeyCode> held = EnumSet.noneOf(KeyCode.class);
@@ -54,9 +58,12 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
     private final SoundEffects effects = new SoundEffects();
     private final VideoPlayer video = VideoPlayer.getInstance();
     private final PauseTransition impact = new PauseTransition(Duration.millis(TruthBulletEffects.TRAVEL_MILLIS));
-    public GameKeyboardController(GameWorld game, InventoryHUDRenderer inventory, Runnable backToMenu) {
+    public GameKeyboardController(GameWorld game, InventoryHUDRenderer inventory,
+                                  InventoryHUDRenderer giftInventory, Runnable backToMenu) {
         this.game = game;
+        this.handbook = new HandbookRenderer(game);
         this.inventory = inventory;
+        this.giftInventory = giftInventory;
         this.backToMenu = backToMenu;
         game.getDialogueManager().setEndVideoHandler((path, after) -> video.play(path, () -> {
             after.run();
@@ -64,6 +71,8 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
         }));
         effects.preloadAll();
     }
+
+    public HandbookRenderer handbook() { return handbook; }
 
     public void release(KeyCode key) {
         held.remove(key);
@@ -84,6 +93,7 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
 
     public boolean update(long now, double elapsed) {
         if (pauseForVideo()) return false;
+        if (handbook.isOpen()) return true;
 
         var trial = game.getTrialManager();
         trial.tickArgumentRound(now);
@@ -99,6 +109,7 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
     }
 
     public void afterRender() {
+        if (handbook.isOpen()) return;
         var trial = game.getTrialManager();
         if (trial.isActive() && !trial.hasFailed()) {
             if (TrialHUDRenderer.isCorrectHitFinished()) {
@@ -134,6 +145,7 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
     }
 
     public void close() {
+        handbook.close();
         clearKeys();
         clearPointer();
         game.getTrialManager().stopTrialTimer();
@@ -203,6 +215,7 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
     }
 
     public void updateAim(GameViewport view) {
+        if (handbook.isOpen()) return;
         var trial = game.getTrialManager();
         if (!trial.isActive() || trial.getActiveRebuttal() == null || trial.isCaseFileOpen() || trial.hasFailed()) {
             SlashRebuttalRenderer.hide();
@@ -210,12 +223,16 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
 
         if (view == null || pointer == null || pointer.getX() < 0 || pointer.getY() < 0
                 || pointer.getX() > view.width() * view.scale() || pointer.getY() > view.height() * view.scale()) {
+            inventory.pointAt(Double.NaN, Double.NaN);
+            giftInventory.pointAt(Double.NaN, Double.NaN);
             TrialHUDRenderer.setMousePosition(Double.NaN, Double.NaN);
             updateRebuttalBlade(null, null);
             return;
         }
 
         Point2D aim = new Point2D(view.gameX(pointer.getX()), view.gameY(pointer.getY()));
+        if (game.getDialogueManager().pendingGift() != null) giftInventory.pointAt(aim.getX(), aim.getY());
+        else if (isExplorationInventoryOpen()) inventory.pointAt(aim.getX(), aim.getY());
         TrialHUDRenderer.setMousePosition(aim.getX(), aim.getY());
         updateRebuttalBlade(view, aim);
     }
@@ -224,22 +241,21 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
         boolean primary = event.getButton() == MouseButton.PRIMARY;
         boolean secondary = event.getButton() == MouseButton.SECONDARY;
         if (view == null || !event.isStillSincePress() || (!primary && !secondary) || video.isActive()) return;
+        if (handbook.isOpen()) {
+            if (secondary) handbook.close();
+            else handbook.click(view, view.gameX(event.getX()), view.gameY(event.getY()), event.getClickCount());
+            event.consume();
+            return;
+        }
 
         var trial = game.getTrialManager();
         var dialogue = game.getDialogueManager();
-        if (dialogue.pendingGift() != null) {
-            if (primary && inventory.selectAt(view, game.giftItems(), view.gameX(event.getX()), view.gameY(event.getY()))
-                    && event.getClickCount() == 2) {
-                giveSelectedGift();
-            }
+        if (dialogue.pendingGift() != null || isExplorationInventoryOpen()) {
+            if (primary) handleInventoryClick(view, event);
         } else if (dialogue.pendingChoice() != null) {
             if (primary && dialogue.choose(DialogueChoiceRenderer.optionAt(view, dialogue,
                     view.gameX(event.getX()), view.gameY(event.getY())))) {
                 playDialogueAdvance();
-            }
-        } else if (isExplorationInventoryOpen()) {
-            if (primary) {
-                inventory.selectAt(view, game.getPlayer().getInventory(), view.gameX(event.getX()), view.gameY(event.getY()));
             }
         } else if (trial.isCaseFileOpen()) {
             if (primary) {
@@ -266,16 +282,20 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
     public void handleScroll(GameViewport view, ScrollEvent event) {
         if (video.isActive()) {
             event.consume();
+        } else if (handbook.isOpen()) {
+            if (view != null) handbook.wheel(view, view.gameX(event.getX()), event.getDeltaY());
+            event.consume();
         } else if (event.getDeltaY() != 0) {
             var dialogue = game.getDialogueManager();
             if (dialogue.pendingGift() != null && view != null) {
-                inventory.scroll(view, game.giftItems(), view.gameX(event.getX()), event.getDeltaY());
+                giftInventory.scroll(view, game.giftItems(), view.gameX(event.getX()), view.gameY(event.getY()), event.getDeltaY());
                 event.consume();
             } else if (dialogue.pendingChoice() != null) {
                 dialogue.moveChoice(event.getDeltaY() < 0 ? 1 : -1);
                 event.consume();
             } else if (view != null && isExplorationInventoryOpen()) {
-                inventory.scroll(view, game.getPlayer().getInventory(), view.gameX(event.getX()), event.getDeltaY());
+                inventory.scroll(view, game.getPlayer().getInventory(),
+                        view.gameX(event.getX()), view.gameY(event.getY()), event.getDeltaY());
                 event.consume();
             } else if (game.getTrialManager().isCaseFileOpen()) {
                 game.getTrialManager().moveEvidenceSelection(event.getDeltaY() < 0 ? 1 : -1);
@@ -374,10 +394,29 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
             return;
         }
 
+        if (handbook.isOpen()) {
+            handbook.key(code, held.add(code));
+            keyEvent.consume();
+            return;
+        }
         if (trackMovementKey(keyEvent)) return;
         boolean firstPress = held.add(code);
         var dialogue = game.getDialogueManager();
-        boolean trialActive = game.getTrialManager().isActive();
+        var trial = game.getTrialManager();
+        boolean trialActive = trial.isActive();
+        boolean reading = dialogue.isActive() && dialogue.pendingGift() == null
+                && (!trialActive || trial.getCurrentState() == TrialState.DIALOGUE
+                    || trial.getCurrentState() == TrialState.CHOICE);
+        boolean exploring = !trialActive && !dialogue.isActive();
+        if (!keyEvent.isShortcutDown() && ((code == KeyCode.B && (reading || exploring))
+                || (code == KeyCode.R && exploring))) {
+            if (firstPress) {
+                movementKeys.clear();
+                handbook.open(code == KeyCode.R);
+            }
+            keyEvent.consume();
+            return;
+        }
         if (dialogue.pendingGift() != null || isExplorationInventoryOpen()) {
             handleInventoryInput(keyEvent, firstPress);
             return;
@@ -421,10 +460,25 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
         }
     }
 
+    private void handleInventoryClick(GameViewport view, MouseEvent event) {
+        double x = view.gameX(event.getX()), y = view.gameY(event.getY());
+        var dialogue = game.getDialogueManager();
+        boolean gifts = dialogue.pendingGift() != null;
+        if (InventoryLayout.fit(view).closeButton().contains(x, y)) {
+            if (gifts) dialogue.cancelGift();
+            else game.toggleInventory();
+            return;
+        }
+        var menu = gifts ? giftInventory : inventory;
+        var items = gifts ? game.giftItems() : game.getPlayer().getInventory();
+        if (menu.selectAt(view, items, x, y) && gifts && event.getClickCount() == 2) giveSelectedGift();
+    }
+
     private void handleInventoryInput(KeyEvent event, boolean firstPress) {
         var dialogue = game.getDialogueManager();
         boolean gifts = dialogue.pendingGift() != null;
         var items = gifts ? game.giftItems() : game.getPlayer().getInventory();
+        var menu = gifts ? giftInventory : inventory;
         switch (event.getCode()) {
             case TAB, ESCAPE -> {
                 if (firstPress) {
@@ -435,18 +489,20 @@ public class GameKeyboardController implements EventHandler<KeyEvent> {
             case ENTER -> {
                 if (gifts && firstPress) giveSelectedGift();
             }
-            case LEFT, A -> inventory.move(items, -1, 0);
-            case RIGHT, D -> inventory.move(items, 1, 0);
-            case UP, W -> inventory.move(items, 0, -1);
-            case DOWN, S -> inventory.move(items, 0, 1);
-            case PAGE_UP -> inventory.scrollDescription(-1);
-            case PAGE_DOWN -> inventory.scrollDescription(1);
+            case LEFT, A -> menu.move(items, -1, 0);
+            case RIGHT, D -> menu.move(items, 1, 0);
+            case UP, W -> menu.move(items, 0, -1);
+            case DOWN, S -> menu.move(items, 0, 1);
+            case Q -> menu.changePage(items, -1);
+            case E -> menu.changePage(items, 1);
+            case PAGE_UP -> menu.scrollDescription(-1);
+            case PAGE_DOWN -> menu.scrollDescription(1);
         }
         event.consume();
     }
 
     private void giveSelectedGift() {
-        if (game.giveDialogueGift(inventory.selectedItem(game.giftItems()))) playDialogueAdvance();
+        if (game.giveDialogueGift(giftInventory.selectedItem(game.giftItems()))) playDialogueAdvance();
     }
 
     /**

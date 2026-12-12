@@ -58,7 +58,7 @@ public class DialogueHUDRenderer {
             gc.setTextAlign(TextAlignment.RIGHT);
             gc.setFill(getDialogueColor(DialogueType.HELP));
             gc.setFont(Font.font("Arial", FontWeight.BOLD, LAYOUT.number("hintFontSize", 14)));
-            gc.fillText("ENTER · F AUTO", view.right() - LAYOUT.number("hintRight", 112),
+            gc.fillText("ENTER · F AUTO · B LOG", view.right() - LAYOUT.number("hintRight", 112),
                     view.bottom() - LAYOUT.number("hintBottom", 24));
             gc.restore();
         }
